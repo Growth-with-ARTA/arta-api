@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -16,8 +17,10 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 
+	"arta-api/internal/auth"
 	"arta-api/internal/config"
 	"arta-api/internal/httpx"
+	"arta-api/internal/mail"
 )
 
 func main() {
@@ -48,10 +51,16 @@ func run(log *slog.Logger) error {
 	db.SetConnMaxIdleTime(5 * time.Minute)
 
 	gin.SetMode(gin.ReleaseMode)
-	router, err := httpx.NewRouter(log, cfg.WebOrigins, db.PingContext)
+	router, err := httpx.NewRouter(log, cfg.WebOrigins, cfg.TrustedProxies, db.PingContext)
 	if err != nil {
 		return err
 	}
+	accounts, err := newAuth(cfg, db, log)
+	if err != nil {
+		return err
+	}
+	accounts.Register(router.Group("/api/v1"))
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,
@@ -61,6 +70,12 @@ func run(log *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	go daily(ctx, func(ctx context.Context) {
+		if err := accounts.Cleanup(ctx); err != nil && ctx.Err() == nil {
+			log.Error("cleanup failed", "error", err)
+		}
+	})
 
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
@@ -77,5 +92,55 @@ func run(log *slog.Logger) error {
 	if err := server.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	// Let mail that is already on its way finish, but never hang on it.
+	sent := make(chan struct{})
+	go func() { accounts.Wait(); close(sent) }()
+	select {
+	case <-sent:
+	case <-shutdownCtx.Done():
+		log.Warn("stopped with unsent mail")
+	}
 	return nil
+}
+
+func newAuth(cfg config.Config, db *sql.DB, log *slog.Logger) (*auth.Service, error) {
+	admin := ""
+	if cfg.AdminEmail == "" {
+		log.Warn("ADMIN_EMAIL is empty: no account becomes active by itself")
+	} else {
+		var ok bool
+		if admin, ok = auth.NormalizeEmail(cfg.AdminEmail); !ok {
+			return nil, errors.New("ADMIN_EMAIL is not an email address")
+		}
+	}
+	secret := []byte(cfg.JWTAccessSecret)
+	if len(secret) == 0 {
+		log.Warn("JWT_ACCESS_SECRET is empty: using a random one until the next start")
+		secret = []byte(rand.Text() + rand.Text())
+	}
+	return auth.NewService(auth.Config{
+		AccessSecret:        secret,
+		AccessTTL:           cfg.JWTAccessTTL,
+		RefreshTTL:          cfg.JWTRefreshTTL,
+		AdminEmail:          admin,
+		WebBaseURL:          cfg.WebBaseURL,
+		VerificationsPerDay: cfg.RegistrationEmailsPerDay,
+	}, db, mail.SMTP{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort,
+		Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
+	}, log), nil
+}
+
+// daily runs work now and then once a day until ctx ends.
+func daily(ctx context.Context, work func(context.Context)) {
+	ticker := time.NewTicker(24 * time.Hour)
+	defer ticker.Stop()
+	for {
+		work(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

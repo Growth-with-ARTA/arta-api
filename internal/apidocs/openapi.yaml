@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.1.0
+  version: 0.2.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -14,6 +14,11 @@ security: []
 tags:
   - name: health
     description: Pemeriksaan proses dan database
+  - name: auth
+    description: >-
+      Pendaftaran, masuk, dan sesi. Semua operasi di sini tanpa header
+      Authorization. Access token dari `login` dan `refresh` dipakai sebagai
+      `Authorization: Bearer <access_token>` di endpoint lain.
 paths:
   /health/live:
     get:
@@ -37,6 +42,214 @@ paths:
           $ref: "#/components/responses/Error"
         "503":
           $ref: "#/components/responses/Error"
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Daftar
+      description: >-
+        Membuat akun dan mengirim tautan verifikasi. Bila email sudah terdaftar,
+        akunnya tidak berubah dan pemiliknya diberi tahu lewat email. Jawabannya
+        sama, email itu terdaftar atau tidak.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/EmailSent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/resend-verification:
+    post:
+      tags: [auth]
+      operationId: resendVerification
+      summary: Kirim ulang tautan verifikasi
+      description: >-
+        Mengirim tautan baru bila akunnya ada dan belum terverifikasi.
+        Jawabannya sama, email itu terdaftar atau tidak.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/EmailSent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      summary: Verifikasi email
+      description: >-
+        Memakai token dari email bersama password yang dibuat saat mendaftar.
+        Password salah (`invalid_credentials`) tidak menghanguskan tautan. Akun
+        admin langsung `active`, yang lain `pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenPasswordRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccountStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Masuk
+      description: >-
+        Token hanya untuk akun `active`. Bila password benar tetapi akun belum
+        bisa dipakai, jawabannya 403 dengan kode `email_unverified`,
+        `account_pending`, atau `account_rejected`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotActive"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: Perbarui sesi
+      description: >-
+        Menukar refresh token dengan pasangan baru; token lama tidak berlaku
+        lagi. Token lama yang dipakai ulang mengakhiri sesi itu (401
+        `invalid_session`). Bila token baru saja ditukar oleh tab lain (10 detik
+        terakhir), jawabannya 409 `refresh_conflict` dan sesi tetap hidup; baca
+        token terbaru dari penyimpanan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/RefreshConflict"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Keluar
+      description: >-
+        Mengakhiri sesi pemilik refresh token ini. Token yang tidak dikenal juga
+        dijawab berhasil.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Sesi berakhir
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: Minta tautan atur ulang password
+      description: >-
+        Mengirim tautan yang berlaku 1 jam. Jawabannya sama, email itu terdaftar
+        atau tidak.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/EmailSent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Atur ulang password
+      description: >-
+        Memasang password baru dengan token dari email. Email ikut dinyatakan
+        terverifikasi dan semua sesi diakhiri.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenPasswordRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccountStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
 components:
   responses:
     Ok:
@@ -56,7 +269,195 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    EmailSent:
+      description: Diterima; email dikirim bila memang ada yang perlu dikirim
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/EmailSent"
+    AccountStatus:
+      description: Berhasil; status akun sesudahnya
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AccountStatus"
+    Session:
+      description: Sesi baru
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Session"
+    BadRequest:
+      description: Permintaan tidak terbaca (`invalid_json`), atau tautan email tidak berlaku (`invalid_token`)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: invalid_token
+              message: "Tautan ini tidak berlaku, sudah dipakai, atau kedaluwarsa."
+    Unauthorized:
+      description: Password salah (`invalid_credentials`) atau sesi berakhir (`invalid_session`)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: invalid_credentials
+              message: Email atau password salah.
+    NotActive:
+      description: Password benar, tetapi akun belum bisa dipakai
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: account_pending
+              message: Akun Anda sedang menunggu persetujuan.
+    RefreshConflict:
+      description: Token ini baru saja ditukar di tempat lain
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: refresh_conflict
+              message: Sesi sedang diperbarui di tempat lain. Coba lagi.
+    Invalid:
+      description: Isian belum benar
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: validation_failed
+              message: Periksa lagi isian Anda.
+              fields:
+                password: Password minimal 10 karakter.
+    TooMany:
+      description: Terlalu banyak percobaan (`rate_limited`), atau kuota pendaftaran harian habis (`registration_quota`)
+      headers:
+        Retry-After:
+          description: Berapa detik lagi boleh mencoba.
+          schema:
+            type: integer
+            examples: [600]
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: rate_limited
+              message: "Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi."
   schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password, display_name]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        password:
+          $ref: "#/components/schemas/NewPassword"
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: [Budi]
+    EmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        password:
+          type: string
+          format: password
+          maxLength: 128
+          examples: [contoh-password]
+    TokenPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          description: Nilai `token` di tautan email.
+          examples: [token-dari-email]
+        password:
+          $ref: "#/components/schemas/NewPassword"
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          examples: [refresh-token-dari-login]
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      description: Hanya huruf ASCII; huruf besar dan kecil dianggap sama.
+      examples: [budi@example.com]
+    NewPassword:
+      type: string
+      format: password
+      minLength: 10
+      maxLength: 128
+      examples: [contoh-password]
+    EmailSent:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: email_sent
+    AccountStatus:
+      type: object
+      required: [account_status]
+      properties:
+        account_status:
+          type: string
+          enum: [pending, active, rejected]
+    Session:
+      type: object
+      required: [access_token, expires_in, refresh_token, user]
+      properties:
+        access_token:
+          type: string
+          description: JWT untuk header Authorization.
+          examples: [jwt-berumur-pendek]
+        expires_in:
+          type: integer
+          description: Umur access token dalam detik.
+          examples: [900]
+        refresh_token:
+          type: string
+          description: Dipakai sekali di `refresh`, lalu diganti yang baru.
+          examples: [refresh-token-dari-login]
+        user:
+          type: object
+          required: [id, email, display_name]
+          properties:
+            id:
+              type: string
+              format: uuid
+              examples: [7f1c2a9e-0000-4000-8000-000000000001]
+            email:
+              $ref: "#/components/schemas/Email"
+            display_name:
+              type: string
+              examples: [Budi]
     Error:
       type: object
       required: [error]

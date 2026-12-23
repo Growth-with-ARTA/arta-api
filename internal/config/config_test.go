@@ -23,6 +23,36 @@ func TestLoad(t *testing.T) {
 		{name: "production without origins", env: map[string]string{"DATABASE_URL": db, "APP_ENV": "production"}, wantErr: true},
 	}
 
+	production := func(change map[string]string) map[string]string {
+		env := map[string]string{
+			"APP_ENV": "production", "DATABASE_URL": db, "WEB_ORIGINS": "https://a.example",
+			"TRUSTED_PROXIES": "172.18.0.0/16", "JWT_ACCESS_SECRET": "0123456789abcdef0123456789abcdef",
+			"ADMIN_EMAIL": "admin@example.com", "WEB_BASE_URL": "https://a.example",
+			"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "587", "SMTP_USERNAME": "u", "SMTP_PASSWORD": "p",
+			"SMTP_FROM": "ARTA <arta@example.com>",
+		}
+		for key, value := range change {
+			env[key] = value
+		}
+		return env
+	}
+	type test = struct {
+		name    string
+		env     map[string]string
+		wantErr bool
+		origins []string
+	}
+	tests = append(tests, test{name: "complete production", env: production(nil), origins: []string{"https://a.example"}})
+	for _, key := range []string{"TRUSTED_PROXIES", "JWT_ACCESS_SECRET", "ADMIN_EMAIL", "WEB_BASE_URL", "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"} {
+		tests = append(tests, test{name: "production without " + key, env: production(map[string]string{key: ""}), wantErr: true})
+	}
+	for key, bad := range map[string]string{
+		"TRUSTED_PROXIES": "0.0.0.0/0", "JWT_ACCESS_SECRET": "short", "JWT_ACCESS_TTL": "0s", "JWT_REFRESH_TTL": "30",
+		"WEB_BASE_URL": "a.example", "REGISTRATION_EMAILS_PER_DAY": "-1", "SMTP_PORT": "x", "SMTP_FROM": "ARTA",
+	} {
+		tests = append(tests, test{name: "bad " + key, env: production(map[string]string{key: bad}), wantErr: true})
+	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, err := Load(func(key string) string { return tt.env[key] })

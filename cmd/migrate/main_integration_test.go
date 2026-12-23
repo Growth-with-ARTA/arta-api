@@ -24,7 +24,7 @@ func TestMigrationsAndReadiness(t *testing.T) {
 		t.Fatal("TEST_DATABASE_URL is required")
 	}
 
-	for _, command := range []string{"up", "up", "down", "up", "version"} {
+	for _, command := range []string{"up", "up", "down", "down", "up", "version"} {
 		if err := run(url, []string{command}); err != nil {
 			t.Fatalf("migrate %s: %v", command, err)
 		}
@@ -43,7 +43,7 @@ func TestMigrationsAndReadiness(t *testing.T) {
 	}
 
 	gin.SetMode(gin.TestMode)
-	router, err := httpx.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), nil, db.PingContext)
+	router, err := httpx.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, db.PingContext)
 	if err != nil {
 		t.Fatal(err)
 	}

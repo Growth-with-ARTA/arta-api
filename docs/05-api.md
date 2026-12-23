@@ -35,12 +35,12 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 
 | Metode | Path | Keterangan |
 |---|---|---|
-| POST | `/auth/register` | `email`, `password`, `display_name` |
-| POST | `/auth/verify-email` | `token`, `password`; bila akun masuk antrean, admin diberi tahu lewat email |
-| POST | `/auth/resend-verification` | |
+| POST | `/auth/register` | `email`, `password`, `display_name`; jawaban sama, email ada atau tidak |
+| POST | `/auth/verify-email` | `token`, `password`; mulai F1.3, bila akun masuk antrean, admin diberi tahu lewat email |
+| POST | `/auth/resend-verification` | `email`; jawaban sama, email ada atau tidak |
 | POST | `/auth/login` | token hanya untuk akun `active`; selain itu `email_unverified`, `account_pending`, atau `account_rejected`, dan hanya bila password benar |
-| POST | `/auth/refresh` | refresh token dirotasi |
-| POST | `/auth/logout` | |
+| POST | `/auth/refresh` | refresh token dirotasi; `409 refresh_conflict` bila baru saja ditukar tab lain |
+| POST | `/auth/logout` | `refresh_token` |
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
 | GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | |
 | GET, PATCH | `/me` | periode, status keluarga, dana darurat; GET menyertakan `is_admin` |
@@ -177,7 +177,11 @@ Tanpa awalan `/api/v1`: `GET /health/live`, `GET /health/ready` (cek database), 
 
 | Endpoint | Batas awal |
 |---|---|
-| login, register, forgot-password | per IP dan per email |
-| email pendaftaran | 30 per hari untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |
+| login | 30 per 15 menit per IP, 10 per 15 menit per email |
+| verify-email, reset-password | berbagi batas per IP dengan login; verify-email juga 10 per 15 menit per akun |
+| register, resend-verification, forgot-password | bersama-sama 20 per jam per IP dan 5 per jam per email |
+| email verifikasi | 30 per 24 jam untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |
 | chat | 30 pesan per pengguna per hari |
 | insight manual | 3 per pengguna per hari |
+
+Yang melewati batas dijawab `429` dengan `Retry-After`. Batas per IP dan per email dihitung di memori proses. IPv6 dihitung per /64.

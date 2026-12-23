@@ -20,7 +20,7 @@ func testRouter(t *testing.T, logs *bytes.Buffer, pingErr error) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	log := slog.New(slog.NewJSONHandler(logs, nil))
-	r, err := NewRouter(log, []string{origin}, func(context.Context) error { return pingErr })
+	r, err := NewRouter(log, []string{origin}, []string{"10.0.0.0/8"}, func(context.Context) error { return pingErr })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,6 +101,26 @@ func TestLogKeepsQueryAndTokenOut(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), `"route":"/health/live"`) {
 		t.Fatalf("route missing from log: %s", logs.String())
+	}
+}
+
+// Per-IP limits must not be avoidable by inventing an X-Forwarded-For.
+func TestClientIPOnlyFromTrustedProxy(t *testing.T) {
+	var logs bytes.Buffer
+	r := testRouter(t, &logs, nil)
+	r.GET("/ip", func(c *gin.Context) { c.String(http.StatusOK, c.ClientIP()) })
+	for remote, want := range map[string]string{
+		"10.0.0.5:1234":    "203.0.113.7",
+		"198.51.100.9:123": "198.51.100.9",
+	} {
+		req := httptest.NewRequest("GET", "/ip", nil)
+		req.RemoteAddr = remote
+		req.Header.Set("X-Forwarded-For", "203.0.113.7")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Body.String() != want {
+			t.Errorf("client of %s = %s, want %s", remote, w.Body, want)
+		}
 	}
 }
 

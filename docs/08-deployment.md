@@ -96,6 +96,7 @@ APP_PORT=8080
 APP_BASE_URL=https://arta.191.222.34.92.sslip.io
 WEB_BASE_URL=https://NAMA-PROYEK.pages.dev
 WEB_ORIGINS=https://NAMA-PROYEK.pages.dev
+TRUSTED_PROXIES=GANTI-SUBNET-CADDY
 ADMIN_EMAIL=GANTI
 REGISTRATION_EMAILS_PER_DAY=30
 DATABASE_URL=postgres://arta_app:GANTI@sela-postgres:5432/arta?sslmode=disable
@@ -121,6 +122,14 @@ RERANK_ENABLED=false
 AI_USER_DAILY_MESSAGES=30
 AI_GLOBAL_MONTHLY_BUDGET_USD=5
 ```
+
+`TRUSTED_PROXIES` adalah subnet jaringan yang dipakai bersama Caddy. Tanpa nilai yang benar, semua pengguna tampak berasal dari satu alamat dan berbagi satu batas percobaan. Cari dengan:
+
+```bash
+docker network inspect sela-vps_default -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
+```
+
+API menolak menyala di produksi bila variabel akun, email, atau proxy masih kosong.
 
 `WEB_BASE_URL` dipakai untuk tautan di email. `ADMIN_EMAIL` hanya ada di file ini; jangan pernah ditulis di repo.
 

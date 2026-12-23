@@ -6,7 +6,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 - Dokumen produk dan teknis ada di `docs/`.
 - F1.0: repo publik [arta-api](https://github.com/Growth-with-ARTA/arta-api) dan [arta-app](https://github.com/Growth-with-ARTA/arta-app) sudah dibuat dan berisi dokumen. Sisa dari pengelola: angka `available` dari preflight VPS.
-- F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24. Berikutnya F1.2.
+- F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24.
+- F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. Berikutnya F1.3.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Belum ada deployment.
 - Tempat produksi yang direncanakan: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
@@ -17,8 +18,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. Sisa dari pengelola untuk F1.1: persetujuan warna dan ikon ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)). Tidak menahan F1.2.
-2. F1.2 lalu F1.3 (satu fase per giliran): auth, persetujuan pendaftaran, dan email ([ADR 0004](docs/adr/0004-auth-dan-email.md)).
+1. Sisa dari pengelola untuk F1.1: persetujuan warna dan ikon ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)). Tidak menahan F1.3.
+2. F1.3: persetujuan pendaftaran dan emailnya ([ADR 0004](docs/adr/0004-auth-dan-email.md)). Belum ada endpoint yang memakai access token; pemeriksaannya dibuat bersama `GET /me`. Sampai F1.3 selesai, hanya akun `ADMIN_EMAIL` yang bisa masuk.
 3. F1.4: [preflight VPS](docs/08-deployment.md#preflight) diulang, deploy ke `https://arta.191.222.34.92.sslip.io` dan backup. Setelah web (repo `arta-app`) juga hidup, daftarkan akun admin.
 
 ## Cara melanjutkan
@@ -33,12 +34,12 @@ Dipakai bila diminta "kerjakan fase berikutnya".
 
 ## Isian yang dibutuhkan dari pengelola
 
-Diisi langsung di `.env`, tidak lewat chat. Sampai F1.1 **tidak ada** yang perlu diisi; nilai di `.env.example` sudah cukup.
+Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang perlu diisi, supaya ada akun yang bisa masuk; sisanya punya nilai bawaan.
 
 | Fase | Dari pengelola | Bisa dibuat agen |
 |---|---|---|
-| F1.2 (lokal) | `ADMIN_EMAIL` | `JWT_ACCESS_SECRET`; SMTP diarahkan ke Mailpit |
-| F1.4 (VPS) | `ADMIN_EMAIL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, angka `free -h` | password di `DATABASE_URL`, `JWT_ACCESS_SECRET`; `WEB_BASE_URL` dan `WEB_ORIGINS` setelah alamat Pages ada |
+| F1.2 (lokal) | `ADMIN_EMAIL` | |
+| F1.4 (VPS) | `ADMIN_EMAIL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, angka `free -h` | password di `DATABASE_URL`, `JWT_ACCESS_SECRET`, `TRUSTED_PROXIES`; `WEB_BASE_URL` dan `WEB_ORIGINS` setelah alamat Pages ada |
 | F5.0 (AI) | `AI_API_KEY` | |
 
 ## Belum diverifikasi
@@ -47,7 +48,7 @@ Diisi langsung di `.env`, tidak lewat chat. Sampai F1.1 **tidak ada** yang perlu
 - `drift` di web: penyimpanan dan header yang dibutuhkan (diuji di F2.0).
 
 - Memori VPS yang benar-benar tersisa (`free -h`, kolom `available`).
-- Isi footer email transaksional Brevo di paket gratis (cek dengan email uji).
+- Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (diuji di F5.0).
 - Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).
 - Nama proyek Cloudflare Pages yang masih tersedia.
@@ -87,6 +88,8 @@ Usulan agen yang sudah ditulis di dokumen tetapi **belum dikonfirmasi** pengelol
 Lainnya:
 
 - Rerank dimatikan sampai evaluasi menunjukkan manfaat.
+- Bila jawaban `/auth/refresh` hilang di jalan, mencoba lagi setelah 10 detik dianggap pemakaian ulang dan pengguna harus masuk lagi. Tinjau di F2.0 (offline-first).
+- Auth memakai SQL langsung lewat `database/sql`, karena hampir semua query-nya butuh penguncian. GORM ([ADR 0003](docs/adr/0003-stack-backend.md)) baru masuk bila ada CRUD sederhana yang terbantu, paling cepat F2.0.
 
 ## Rahasia (tidak pernah ada di repo)
 

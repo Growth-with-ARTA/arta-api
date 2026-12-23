@@ -14,13 +14,12 @@ import (
 
 func typeName(v any) string { return fmt.Sprintf("%T", v) }
 
-// NewRouter builds the whole HTTP surface. ping reports whether the database
-// answers.
-func NewRouter(log *slog.Logger, webOrigins []string, ping func(context.Context) error) (*gin.Engine, error) {
+// NewRouter builds the HTTP surface that every feature shares; features add
+// their routes under /api/v1. Only trustedProxies may tell the client address
+// through X-Forwarded-For. ping reports whether the database answers.
+func NewRouter(log *slog.Logger, webOrigins, trustedProxies []string, ping func(context.Context) error) (*gin.Engine, error) {
 	r := gin.New()
-	// shortcut: no proxy is trusted, so ClientIP is Caddy's address in
-	// production. Trust the proxy network when per-IP limits arrive (F1.2).
-	if err := r.SetTrustedProxies(nil); err != nil {
+	if err := r.SetTrustedProxies(trustedProxies); err != nil {
 		return nil, err
 	}
 	r.HandleMethodNotAllowed = true

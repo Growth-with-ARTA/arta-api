@@ -47,6 +47,8 @@ $env:TEST_DATABASE_URL = "postgres://arta:arta@127.0.0.1:5433/arta_test?sslmode=
 go test -tags=integration ./...
 ```
 
+Tes `internal/auth` membuat database sementara sendiri di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
+
 Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
 
 ## CI (GitHub Actions)

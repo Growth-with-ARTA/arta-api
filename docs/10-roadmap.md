@@ -99,18 +99,18 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `users`, `refresh_tokens`, `email_tokens`.
-- [ ] `/auth`: `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`.
-- [ ] Argon2id, access token 15 menit, refresh token dirotasi.
-- [ ] Akun `ADMIN_EMAIL` yang sudah terverifikasi langsung `active` tanpa persetujuan.
-- [ ] Email lewat SMTP, batas per IP dan per email, batas email pendaftaran per hari.
-- [ ] Pembersihan harian token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari.
-- [ ] Tes: pemakaian ulang refresh token, jawaban sama untuk email yang ada atau tidak.
+- [x] Migrasi `users`, `refresh_tokens`, `email_tokens`.
+- [x] `/auth`: `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`.
+- [x] Argon2id, access token 15 menit, refresh token dirotasi.
+- [x] Akun `ADMIN_EMAIL` yang sudah terverifikasi langsung `active` tanpa persetujuan.
+- [x] Email lewat SMTP, batas per IP dan per email, batas email pendaftaran per hari.
+- [x] Pembersihan harian token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari.
+- [x] Tes: pemakaian ulang refresh token, jawaban sama untuk email yang ada atau tidak.
 
 **arta-app**
 
-- [ ] Masuk, Daftar, Verifikasi email, Menunggu persetujuan, Lupa password, Atur ulang password.
-- [ ] Refresh token di `flutter_secure_storage`, interceptor pembaru token, penjaga rute.
+- [x] Masuk, Daftar, Verifikasi email, Menunggu persetujuan, Lupa password, Atur ulang password.
+- [x] Refresh token di `flutter_secure_storage`, interceptor pembaru token, penjaga rute.
 
 **Selesai bila:** daftar dari web lokal, email masuk ke Mailpit, verifikasi berhasil, lalu login menyatakan "menunggu persetujuan". Akun admin langsung bisa masuk.
 

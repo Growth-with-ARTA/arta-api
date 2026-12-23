@@ -8,14 +8,17 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 |---|---|
 | Transport | HTTPS saja, HSTS |
 | Password | Argon2id (awal: 19 MiB, 2 iterasi, 1 thread), minimal 10 karakter |
-| Token | Access JWT 15 menit; refresh acak, disimpan sebagai hash, dirotasi, dicabut satu keluarga bila dipakai ulang |
+| Token | Access JWT 15 menit; refresh acak, disimpan sebagai hash, dirotasi, dicabut satu keluarga bila dipakai ulang. Kecuali dalam 10 detik setelah ditukar: dijawab `409` tanpa token, karena dua tab browser berbagi satu token |
 | Pendaftaran | Terbuka; akun baru aktif setelah disetujui admin |
 | Status akun | Diperiksa di setiap request dan pekerjaan latar, sehingga pencabutan akses langsung berlaku |
 | Email | Wajib terverifikasi; halaman verifikasi meminta password |
 | Admin | Email sama dengan `ADMIN_EMAIL` di server; hanya melihat nama, email, tanggal, dan status akun |
 | Penyalahgunaan | Batas per IP, batas harian email pendaftaran, akun belum terverifikasi dihapus setelah 7 hari |
 | Otorisasi | Setiap query difilter `user_id` dari token; data orang lain dijawab 404 |
-| Rate limit | Login, daftar, lupa password, chat, insight |
+| Tebak akun | Daftar, kirim ulang, dan lupa password menjawab sama untuk email yang ada atau tidak; email dikirim di latar belakang supaya waktu jawabnya tidak membocorkan |
+| Tautan email | Token di belakang `#`, sehingga tidak terkirim ke server web; disimpan sebagai hash; verifikasi 24 jam, reset 1 jam |
+| Alamat email | Hanya ASCII, supaya huruf yang mirip tidak bisa menyamar sebagai `ADMIN_EMAIL` |
+| Rate limit | Login, daftar, lupa password, chat, insight; alamat IP hanya dipercaya dari `TRUSTED_PROXIES` |
 | CORS | Daftar origin persis; tidak ada `*` |
 | Rahasia | Hanya di `.env` server dan GitHub Actions; repo publik |
 | Log | Tanpa nominal, catatan, isi chat, atau token |

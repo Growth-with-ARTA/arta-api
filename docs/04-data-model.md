@@ -34,8 +34,10 @@ Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transacti
 | Tabel | Kolom penting |
 |---|---|
 | `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `ai_enabled`, `ai_consent_at` |
-| `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `expires_at`, `revoked_at` |
-| `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `expires_at`, `used_at` |
+| `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `created_at`, `expires_at`, `revoked_at` |
+| `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `created_at`, `expires_at`, `used_at` |
+
+`emergency_multiplier` kosong berarti memakai default menurut status keluarga ([aturan domain](02-domain-rules.md)). Token yang sudah dicabut tetap disimpan sampai kedaluwarsa, karena dari situ pemakaian ulang ketahuan. Jumlah baris `verify` dalam 24 jam terakhir menjadi hitungan batas email pendaftaran.
 
 Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = pending`. Admin ditentukan dari `ADMIN_EMAIL`, bukan dari kolom.
 
