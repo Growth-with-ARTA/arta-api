@@ -1,0 +1,166 @@
+# Kontrak API
+
+Ini rancangan. Saat kode dibuat, `internal/apidocs/openapi.yaml` menjadi kontrak resmi, ditanam ke binary, dan disajikan dengan Swagger UI di `/docs`.
+
+- Basis: `https://arta.191.222.34.92.sslip.io/api/v1`
+- Dokumentasi: `https://arta.191.222.34.92.sslip.io/docs`
+
+## Konvensi
+
+- JSON, `snake_case`. Uang integer rupiah. Waktu RFC 3339, tanggal `YYYY-MM-DD`.
+- Auth: `Authorization: Bearer <access_token>`. Tidak ada cookie.
+- Periode: parameter `on=YYYY-MM-DD` berarti periode yang memuat tanggal itu (default hari ini). Respons menyertakan `period: {start, end}`.
+- Daftar panjang memakai `cursor` dan `limit`.
+- Error: `{"error": {"code": "validation_failed", "message": "...", "fields": {"amount": "..."}}}`.
+- Data milik pengguna lain dijawab `404`, bukan `403`.
+
+## Auth dan profil
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| POST | `/auth/register` | `email`, `password`, `display_name` |
+| POST | `/auth/verify-email` | `token`, `password`; bila akun masuk antrean, admin diberi tahu lewat email |
+| POST | `/auth/resend-verification` | |
+| POST | `/auth/login` | token hanya untuk akun `active`; selain itu `email_unverified`, `account_pending`, atau `account_rejected`, dan hanya bila password benar |
+| POST | `/auth/refresh` | refresh token dirotasi |
+| POST | `/auth/logout` | |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
+| GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | |
+| GET, PATCH | `/me` | periode, status keluarga, dana darurat; GET menyertakan `is_admin` |
+| PUT | `/me/ai-consent` | `{"enabled": true}`; `false` juga menghapus antrean dan vektor pengguna |
+| GET | `/me/export` | JSON seluruh data |
+| DELETE | `/me` | minta password lagi |
+
+## Admin
+
+Hanya untuk akun admin; selain itu `404`. Respons hanya berisi `id`, `display_name`, `email`, `status`, `created_at`, `decided_at`. Akun admin tidak bisa ditolak.
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/admin/registrations?status=pending` | antrean; `active` dan `rejected` juga bisa dilihat |
+| POST | `/admin/registrations/{id}/approve` | mengaktifkan dan mengirim email ke pengguna |
+| POST | `/admin/registrations/{id}/reject` | menolak, atau mencabut akses akun aktif dan mematikan sesinya |
+
+## Uang
+
+| Metode | Path |
+|---|---|
+| GET, POST | `/accounts` |
+| GET, PATCH | `/accounts/{id}` |
+| POST | `/accounts/{id}/archive` |
+| POST | `/accounts/{id}/reconcile` |
+| GET, POST | `/categories` |
+| PATCH | `/categories/{id}` |
+| GET, POST | `/transactions` (filter `from`, `to`, `type`, `category_id`, `account_id`, `q`) |
+| GET, PATCH, DELETE | `/transactions/{id}` |
+| POST | `/transactions/{id}/restore` |
+
+Transfer dengan admin:
+
+```http
+POST /api/v1/transactions
+{
+  "id": "7f1c2a9e-...",
+  "type": "transfer",
+  "account_id": "<bri>",
+  "to_account_id": "<gopay>",
+  "amount": 100000,
+  "fee": 1000,
+  "occurred_at": "2026-12-23T09:15:00+07:00",
+  "note": "isi saldo"
+}
+```
+
+Cocokkan saldo:
+
+```http
+POST /api/v1/accounts/{id}/reconcile
+{ "actual_balance": 245000 }
+
+200
+{ "reconciliation_id": "...", "recorded_balance": 260000, "difference": -15000, "adjustment_id": "..." }
+```
+
+## Rencana
+
+| Metode | Path |
+|---|---|
+| GET, POST | `/recurring` |
+| PATCH, DELETE | `/recurring/{id}` |
+| GET | `/recurring/due` |
+| POST | `/recurring/{id}/confirm` (boleh mengubah nominal), `/recurring/{id}/skip` |
+| GET, POST | `/budgets` (GET menyertakan realisasi dan status) |
+| PATCH, DELETE | `/budgets/{id}` |
+| GET, POST | `/goals` |
+| GET, PATCH | `/goals/{id}` |
+| POST | `/goals/{id}/entries` |
+| PUT | `/goals/order` |
+
+## Ringkasan dan analisis
+
+| Metode | Path | Isi |
+|---|---|---|
+| GET | `/overview` | total uang, utang, saldo per dompet, ringkasan periode, belum tercatat, perhatian |
+| GET | `/analysis/health` | empat indikator |
+| GET | `/analysis/benchmark` | 50/30/20 aktual dan rincian kategori |
+| GET | `/analysis/allocation` | rencana alokasi dengan alasan |
+| GET | `/analysis/ladder` | status 7 Tangga |
+| POST | `/analysis/compounding` | simulasi, tidak disimpan |
+
+Contoh respons `/analysis/ladder` (dipotong):
+
+```json
+{
+  "current_step": 3,
+  "steps": [
+    {"number": 1, "applicable": true, "met": true,
+     "progress": {"value": 14500000, "target": 10000000}},
+    {"number": 3, "applicable": true, "met": false,
+     "progress": {"value": 4500000, "target": 12000000}, "basis": "expense"},
+    {"number": 6, "applicable": false, "met": null}
+  ],
+  "attribution": "Ternak Uang (Timothy Ronald, Kalimasada)"
+}
+```
+
+## Insight dan chat
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET, POST | `/insights` | POST membuat insight untuk satu periode (dibatasi) |
+| GET | `/insights/{id}` | `outdated: true` bila transaksi periodenya berubah |
+| GET, POST | `/conversations` | |
+| PATCH, DELETE | `/conversations/{id}` | ganti judul, hapus |
+| GET, POST | `/conversations/{id}/messages` | POST menjawab secara streaming |
+
+Streaming memakai Server-Sent Events:
+
+```text
+event: tool
+data: {"name": "get_spending_by_category"}
+
+event: token
+data: {"text": "Bulan ini "}
+
+event: citation
+data: {"n": 1, "source_type": "knowledge", "title": "Dana darurat"}
+
+event: done
+data: {"message_id": "..."}
+
+event: error
+data: {"code": "quota_exceeded", "message": "..."}
+```
+
+## Lainnya
+
+Tanpa awalan `/api/v1`: `GET /health/live`, `GET /health/ready` (cek database), `GET /docs`, `GET /docs/openapi.yaml`.
+
+## Pembatasan
+
+| Endpoint | Batas awal |
+|---|---|
+| login, register, forgot-password | per IP dan per email |
+| email pendaftaran | 30 per hari untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |
+| chat | 30 pesan per pengguna per hari |
+| insight manual | 3 per pengguna per hari |

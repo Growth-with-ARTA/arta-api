@@ -1,0 +1,419 @@
+# Roadmap
+
+MVP adalah M1 sampai M5. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
+
+## Urutan bangun
+
+**API lebih dulu di dalam tiap fase, bukan seluruh backend dulu.**
+
+- Aplikasi tidak menghitung apa pun; semua angka datang dari API. Layar tanpa API berarti dibuat di atas data palsu lalu dikerjakan ulang.
+- Kalau seluruh backend diselesaikan dulu, aplikasi baru bisa dipakai jauh belakangan dan kekurangan kontrak API baru ketahuan di akhir.
+
+Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di HP dan web.
+
+## Aturan setiap fase
+
+- `openapi.yaml` diperbarui sebelum layarnya dibuat.
+- Endpoint baru punya uji otorisasi: pengguna A tidak bisa menjangkau data pengguna B.
+- Tabel data pengguna yang baru ikut masuk ke ekspor dan hapus akun. Keduanya dibuat di F2.4, sedangkan banyak tabel datang sesudahnya.
+- `go test ./...`, `flutter analyze`, dan `flutter test` bersih.
+- Sejak F1.4: dipasang di produksi, lalu dicoba di HP dan browser.
+- `HANDOFF.md` diperbarui.
+
+## Ringkasan
+
+| Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
+|---|---|---|
+| **M1** | **Fondasi dan akun** | |
+| F1.0 | Persiapan | |
+| F1.1 | Kerangka kedua repo | |
+| F1.2 | Daftar dan masuk | AKUN-1 |
+| F1.3 | Persetujuan pendaftaran | AKUN-3 |
+| F1.4 | Rilis pertama | |
+| **M2** | **Uang masuk dan keluar** | |
+| F2.0 | Dompet, utang, kategori | DMP-1, DMP-3, TRX-2 |
+| F2.1 | Transaksi | TRX-1, TRX-3, TRX-4 |
+| F2.2 | Cocokkan saldo | DMP-2 |
+| F2.3 | Beranda | |
+| F2.4 | Siap dibagikan | AKUN-2 |
+| **M3** | **Rencana** | |
+| F3.0 | Transaksi berulang | RUT-1 |
+| F3.1 | Anggaran | ANG-1 |
+| F3.2 | Tujuan dan dana darurat | TUJ-1 |
+| **M4** | **Wawasan** | |
+| F4.0 | Indikator kesehatan | WAW-1 |
+| F4.1 | 50/30/20 | WAW-2 |
+| F4.2 | 7 Tangga | WAW-3 |
+| F4.3 | Rencana alokasi | WAW-2 |
+| F4.4 | Compounding | WAW-4 |
+| **M5** | **Tanya ARTA** | |
+| F5.0 | Uji risiko dan pagar AI | AI-2 |
+| F5.1 | Chat dengan data | AI-1 |
+| F5.2 | RAG | AI-1 |
+| F5.3 | Insight berkala | WAW-5 |
+
+## M1: Fondasi dan akun
+
+### F1.0 Persiapan
+
+**arta-api dan arta-app**
+
+- [x] Repo publik di organisasi `Growth-with-ARTA`, remote diarahkan ke sana.
+- [x] Commit pertama (dokumen) dengan author `ARTA`.
+
+**Dari pengelola**
+
+- [ ] [Preflight VPS](08-deployment.md#preflight): `free -h; df -h /; docker stats --no-stream`. Kalau `available` di bawah 500 MB, kosongkan memori dulu. Ini tidak menahan F1.1 sampai F1.3.
+
+**Selesai bila:** dokumen tampil di organisasi atas nama ARTA, dan angka preflight tercatat di `HANDOFF.md`.
+
+### F1.1 Kerangka
+
+**arta-api**
+
+- [ ] `go mod init arta-api`, `go 1.27.5`, `.gitignore`, `.env.example`.
+- [ ] Docker Compose lokal: Postgres 17 + pgvector, dan penangkap email lokal (Mailpit).
+- [ ] Gin: konfigurasi dari env, log tanpa data sensitif, format error, CORS.
+- [ ] `/health/live`, `/health/ready`, `/docs` dari `openapi.yaml` yang ditanam.
+- [ ] `cmd/api`, `cmd/migrate`, `cmd/healthcheck`, golang-migrate.
+- [ ] Dockerfile; CI `quality`, `integration`, `contract`, `security`.
+
+**arta-app**
+
+- [ ] `flutter create` dengan `applicationId` `app.arta.finance`, struktur folder.
+- [ ] Palet, tipografi, ikon; dicatat di panduan desain.
+- [ ] Tema, router, tata letak adaptif, semantik web.
+- [ ] `--dart-define`, klien Dio, pemetaan error, format uang dan tanggal.
+- [ ] CI `flutter analyze` dan `flutter test`.
+
+**Dari pengelola**
+
+- [ ] Docker Desktop menyala.
+- [ ] Setujui palet dan ikon aplikasi.
+
+**Selesai bila:** aplikasi lokal berhasil memanggil `/health/ready` API lokal, dan CI hijau di kedua repo.
+
+### F1.2 Daftar dan masuk
+
+**arta-api**
+
+- [ ] Migrasi `users`, `refresh_tokens`, `email_tokens`.
+- [ ] `/auth`: `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`.
+- [ ] Argon2id, access token 15 menit, refresh token dirotasi.
+- [ ] Akun `ADMIN_EMAIL` yang sudah terverifikasi langsung `active` tanpa persetujuan.
+- [ ] Email lewat SMTP, batas per IP dan per email, batas email pendaftaran per hari.
+- [ ] Pembersihan harian token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari.
+- [ ] Tes: pemakaian ulang refresh token, jawaban sama untuk email yang ada atau tidak.
+
+**arta-app**
+
+- [ ] Masuk, Daftar, Verifikasi email, Menunggu persetujuan, Lupa password, Atur ulang password.
+- [ ] Refresh token di `flutter_secure_storage`, interceptor pembaru token, penjaga rute.
+
+**Selesai bila:** daftar dari web lokal, email masuk ke Mailpit, verifikasi berhasil, lalu login menyatakan "menunggu persetujuan". Akun admin langsung bisa masuk.
+
+### F1.3 Persetujuan pendaftaran
+
+**arta-api**
+
+- [ ] `GET /me` dengan `is_admin` dari `ADMIN_EMAIL`.
+- [ ] `/admin/registrations`: antrean, setujui, tolak atau cabut akses (sesi dimatikan). Bukan admin mendapat 404.
+- [ ] Status akun diperiksa di setiap request.
+- [ ] Email ke admin saat ada antrean, dan ke pengguna saat disetujui.
+
+**arta-app**
+
+- [ ] Beranda dasar dengan avatar menuju Pengaturan, dan kerangka halaman Pengaturan.
+- [ ] Persetujuan pendaftaran (hanya admin), dengan jumlah antrean dan konfirmasi saat mencabut akses.
+
+**Selesai bila:** akun uji disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut langsung tertolak.
+
+### F1.4 Rilis pertama
+
+**arta-api**
+
+- [ ] CI membangun image ke `ghcr.io/growth-with-arta/arta-api` saat tag `v*`.
+- [ ] Preflight diulang, lalu database, peran, `compose.yml`, `.env`, dan blok Caddy di VPS ([deployment](08-deployment.md)).
+- [ ] Backup harian, salinan di luar VPS, dan **restore dicoba sekali**.
+
+**arta-app**
+
+- [ ] Workflow rilis APK dengan keystore dari secret repo.
+- [ ] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
+- [ ] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`.
+- [ ] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
+
+**Dari pengelola**
+
+- [ ] Brevo: kunci SMTP di `.env`, pengirim diverifikasi, IP VPS diizinkan.
+- [ ] Login Cloudflare (`wrangler login`).
+- [ ] Buat keystore dan passwordnya, simpan cadangan, isi secret repo.
+- [ ] Ubah paket GHCR menjadi publik.
+- [ ] Akses SSH ke VPS, atau jalankan perintah deploy sendiri.
+- [ ] Daftar sebagai admin dengan `ADMIN_EMAIL`, lalu periksa pengirim dan footer email yang diterima.
+
+**Selesai bila:** daftar, persetujuan, dan masuk berjalan di HP dan browser pada alamat produksi, diuji dengan alamat email kedua milik pengelola. Alamat aplikasi belum dibagikan.
+
+## M2: Uang masuk dan keluar
+
+### F2.0 Dompet, utang, kategori
+
+**arta-api**
+
+- [ ] Migrasi `accounts`, `categories`.
+- [ ] `/accounts` termasuk dompet utang (`debt_type`, `counts_as_need`, `paid_in_full`) dan arsip.
+- [ ] `/categories` dengan kategori bawaan, dibuat juga untuk akun yang sudah ada sebelum fase ini.
+- [ ] `PATCH /me` untuk tanggal awal periode; fungsi periode dengan tes (tanggal 1 dan 28, pergantian tahun, tengah malam Jakarta).
+
+**arta-app**
+
+- [ ] Onboarding: sambutan, periode, dompet dan saldo awal.
+- [ ] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
+- [ ] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
+- [ ] Pengaturan: kategori, profil dan periode.
+
+**Selesai bila:** semua dompet dan utang tercatat, dan utang tampil terpisah dari uang yang dimiliki.
+
+### F2.1 Transaksi
+
+**arta-api**
+
+- [ ] Migrasi `transactions` dengan constraint dan indeks.
+- [ ] `/transactions`: buat (idempoten dengan UUID klien), transfer dengan admin, daftar dengan filter dan cursor, ubah, hapus lunak, `restore`.
+- [ ] Saldo dihitung dari transaksi.
+- [ ] Tes: properti saldo, idempotensi, constraint.
+
+**arta-app**
+
+- [ ] Lembar Catat: pemasukan, pengeluaran, transfer, sakelar "admin dipotong dari nominal" dengan pratinjau.
+- [ ] UUID dibuat di aplikasi; form tidak dikosongkan bila penyimpanan gagal.
+- [ ] Daftar dan filter, detail dan ubah, hapus dengan urungkan.
+
+**Selesai bila:** pengeluaran biasa selesai dalam 3 langkah dan saldo sesuai. **Mulai pakai sehari-hari di sini.**
+
+### F2.2 Cocokkan saldo
+
+**arta-api**
+
+- [ ] Migrasi `reconciliations`; `/accounts/{id}/reconcile`; selisih menjadi `adjustment`.
+
+**arta-app**
+
+- [ ] Layar cocokkan saldo, dengan tawaran mencatat rinciannya.
+
+**Selesai bila:** saldo di aplikasi bisa disamakan dengan saldo asli, dan selisihnya tercatat.
+
+### F2.3 Beranda
+
+**arta-api**
+
+- [ ] Ringkasan periode (pendapatan, kebutuhan, keinginan, tabungan, belum tercatat) sebagai fungsi murni di `analysis/`, termasuk aturan utang.
+- [ ] `GET /overview`, dengan "perhatian" untuk dompet yang belum dicocokkan.
+
+**arta-app**
+
+- [ ] Beranda dengan state kosong, loading, dan error.
+
+**Selesai bila:** "ke mana uang saya periode ini?" terjawab dari Beranda.
+
+### F2.4 Siap dibagikan
+
+**arta-api**
+
+- [ ] `/auth/sessions`, `GET /me/export`, `DELETE /me` (meminta password).
+- [ ] Uji otorisasi pengguna A terhadap B di semua endpoint.
+
+**arta-app**
+
+- [ ] Pengaturan: sesi, ekspor data, hapus akun.
+- [ ] Halaman kebijakan privasi dengan kontak alamat ARTA.
+
+**Dari pengelola**
+
+- [ ] Setujui isi kebijakan privasi.
+- [ ] Coba di iPhone sungguhan, dari Safari dan dari layar utama.
+
+**Selesai bila:** semua butir [wajib sebelum membagikan](07-security-privacy.md#wajib-sebelum-membagikan-alamat-aplikasi) tercentang. **Akun orang lain baru disetujui setelah fase ini.**
+
+## M3: Rencana
+
+### F3.0 Transaksi berulang
+
+**arta-api**
+
+- [ ] Migrasi `recurring_rules` dan kolom `recurring_id`.
+- [ ] `/recurring`, `/recurring/due`, `confirm`, `skip`; jatuh tempo masuk ke "perhatian".
+
+**arta-app**
+
+- [ ] Tab Rencana; daftar, form, dan jatuh tempo; konfirmasi dari Beranda.
+- [ ] Notifikasi pengingat di Android.
+
+**Selesai bila:** gaji dan tagihan rutin cukup dikonfirmasi, tidak tercatat otomatis.
+
+### F3.1 Anggaran
+
+**arta-api**
+
+- [ ] Migrasi `budgets`; `/budgets` dengan realisasi dan status; yang melebihi masuk ke "perhatian".
+
+**arta-app**
+
+- [ ] Daftar, form, detail; status dengan teks dan ikon.
+
+**Selesai bila:** anggaran total dan per kategori menunjukkan status yang benar.
+
+### F3.2 Tujuan dan dana darurat
+
+**arta-api**
+
+- [ ] Migrasi `goals`, `goal_entries`; `/goals`, `entries`, `order`.
+- [ ] Prioritas, progres, estimasi per periode; rata-rata tiga periode tertutup.
+- [ ] `darurat_dihitung` dan target; `PATCH /me` untuk status keluarga, anak, pengali, dan basis.
+
+**arta-app**
+
+- [ ] Daftar berurut prioritas, form, detail, kontribusi (pindahkan uang atau sisihkan).
+- [ ] Pertanyaan status keluarga dan dana darurat saat fiturnya pertama dibuka.
+
+**Selesai bila:** dana darurat dan tujuan lain punya progres dan estimasi.
+
+## M4: Wawasan
+
+### F4.0 Indikator kesehatan
+
+**arta-api**
+
+- [ ] `GET /analysis/health`: empat indikator, dengan syarat tampil dan label "data belum lengkap".
+
+**arta-app**
+
+- [ ] Tab Wawasan dan layar Kesehatan; pilih paket grafik; kalimat "bukan nasihat keuangan".
+
+**Selesai bila:** empat indikator tampil dengan alasan, atau penjelasan data apa yang kurang.
+
+### F4.1 50/30/20
+
+**arta-api**
+
+- [ ] `GET /analysis/benchmark`: aktual, pembanding, rincian kategori, banding periode sebelumnya.
+
+**arta-app**
+
+- [ ] Layar 50/30/20 dan rincian kategori, tanpa label gagal.
+
+**Selesai bila:** aktual tampil di samping pembanding.
+
+### F4.2 7 Tangga
+
+**arta-api**
+
+- [ ] `GET /analysis/ladder` sesuai [kriteria](02-domain-rules.md#7-tangga-ternak-uang), termasuk "belum bisa dinilai" dan atribusi.
+
+**arta-app**
+
+- [ ] Layar 7 Tangga; halaman Tentang (atribusi dan disclaimer).
+
+**Selesai bila:** tangga saat ini, syarat, dan progresnya tampil dari data.
+
+### F4.3 Rencana alokasi
+
+Butuh F4.2, karena pembagiannya mengikuti tangga saat ini.
+
+**arta-api**
+
+- [ ] `GET /analysis/allocation` dengan alasan tiap baris.
+
+**arta-app**
+
+- [ ] Layar rencana alokasi.
+
+**Selesai bila:** setiap angka saran punya alasan.
+
+### F4.4 Compounding
+
+Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
+
+**arta-api**
+
+- [ ] `POST /analysis/compounding`, tidak disimpan.
+
+**arta-app**
+
+- [ ] Simulator: setoran dan hasil pengembangan dipisah, grafik, tabel per tahun, label simulasi.
+
+**Selesai bila:** hasil cocok dengan rumus dan asumsinya terlihat.
+
+## M5: Tanya ARTA
+
+### F5.0 Uji risiko dan pagar AI
+
+**arta-api**
+
+- [ ] Uji tool calling pada tiap penyedia di `AI_PROVIDER_ORDER`.
+- [ ] Klien OpenRouter (urutan penyedia, ZDR, batas harga).
+- [ ] `PUT /me/ai-consent`, `ai_usage`, kuota harian, batas biaya bulanan.
+
+**arta-app**
+
+- [ ] Uji streaming di Flutter web.
+- [ ] Persetujuan AI, dan halaman Privasi dan AI di Pengaturan.
+
+**Dari pengelola**
+
+- [ ] API key OpenRouter khusus ARTA dengan batas kredit.
+
+**Selesai bila:** tool calling lolos pada penyedia yang dipakai, cara streaming di web sudah diputuskan, dan tanpa persetujuan tidak ada data terkirim.
+
+### F5.1 Chat dengan data
+
+**arta-api**
+
+- [ ] Migrasi `conversations`, `messages`; `/conversations` dan pesan dengan SSE.
+- [ ] Sepuluh [tool baca](06-ai-rag.md#tool-hanya-baca) di luar pencarian teks, memakai fungsi yang sama dengan layar.
+- [ ] Instruksi sistem, ringkasan percakapan, catatan penyedia, token, dan biaya.
+
+**arta-app**
+
+- [ ] Tab Tanya: daftar percakapan, jawaban mengalir, coba lagi, kuota habis, keterangan batasan.
+
+**Selesai bila:** "berapa pengeluaran makan bulan ini?" dijawab dengan angka dari tool.
+
+### F5.2 RAG
+
+**arta-api**
+
+- [ ] `knowledge/`: 7 Tangga, 50/30/20, dana darurat, compounding, biaya admin, cara ARTA menghitung.
+- [ ] `rag_chunks`, `embedding_jobs`, worker; indeks saat disetujui, hapus saat dicabut.
+- [ ] Ringkasan periode, pencarian hybrid, tool `search_knowledge` dan `search_my_notes`.
+- [ ] Set evaluasi berbahasa Indonesia; recall@5 di CI. Rerank dinyalakan hanya bila membantu.
+
+**arta-app**
+
+- [ ] Sitasi yang bisa diketuk.
+
+**Dari pengelola**
+
+- [ ] API key OpenRouter terpisah dengan batas kecil, sebagai secret GitHub Actions untuk job `rag-eval`.
+
+**Selesai bila:** set evaluasi lolos, dan jawaban menyertakan sitasi atau mengatakan datanya tidak ada.
+
+### F5.3 Insight berkala
+
+**arta-api**
+
+- [ ] `insights`, `/insights`, pembuatan saat periode tertutup, pencocokan angka, tanda usang.
+
+**arta-app**
+
+- [ ] Daftar dan detail insight: temuan, penafsiran, saran, batasan.
+
+**Selesai bila:** periode yang tertutup punya insight yang angkanya cocok dengan data.
+
+## Setelah MVP (usulan, belum disepakati)
+
+- Catat lewat chat ("kopi 18rb pakai GoPay") dengan layar konfirmasi.
+- Antrean offline di Android.
+- Impor CSV atau mutasi.
+- Domain sendiri untuk API dan web.
+- Dompet bersama keluarga.

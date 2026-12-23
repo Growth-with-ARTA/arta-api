@@ -1,0 +1,86 @@
+# Arsitektur
+
+## Gambaran
+
+```mermaid
+flowchart LR
+  subgraph Klien
+    A["Flutter Android (APK)"]
+    W["Flutter Web / PWA di Cloudflare Pages"]
+  end
+  subgraph VPS["VPS 2 vCPU, 4 GB, 20 GB (dipakai bersama)"]
+    C["Caddy (sudah ada di VPS)"]
+    API["arta-api: Go + Gin + worker"]
+    DB[("PostgreSQL 17 + pgvector<br/>instance bersama, database arta")]
+  end
+  OR["OpenRouter: LLM, embedding, rerank"]
+  BR["Brevo SMTP"]
+  A -->|HTTPS, Bearer| C
+  W -->|HTTPS, Bearer, CORS| C
+  C --> API
+  API --> DB
+  API --> OR
+  API --> BR
+```
+
+## Komponen
+
+| Komponen | Tanggung jawab |
+|---|---|
+| Aplikasi Flutter | Input, tampilan, cache ringan. Tidak menghitung aturan keuangan |
+| Caddy | TLS dan reverse proxy. Sudah ada, dipakai bersama stack lain |
+| arta-api | Auth, aturan domain, analisis, chat, RAG, pekerjaan latar |
+| PostgreSQL | Sumber kebenaran, termasuk vektor |
+| OpenRouter | Model bahasa, embedding, rerank |
+| Brevo | Email verifikasi, reset password, dan persetujuan akun |
+
+## Struktur kode (rencana)
+
+```text
+cmd/
+  api/            server HTTP + worker dalam satu proses
+  migrate/        migrasi (dijalankan sebelum api)
+  healthcheck/    dipakai Docker (image distroless tanpa shell)
+internal/
+  auth/  account/  category/  transaction/  recurring/
+  budget/  goal/  analysis/   (indikator, 50/30/20, alokasi, tangga, compounding)
+  insight/  chat/  ai/        (klien OpenRouter, definisi tool)
+  rag/            (indeks, retrieval, evaluasi)
+  apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
+  mail/  config/  httpx/  db/
+migrations/
+knowledge/        materi RAG (ditambahkan di F5.2)
+eval/             set evaluasi RAG
+docs/
+deploy/vps/
+```
+
+`analysis/` berisi fungsi murni (input data, output angka) supaya mudah diuji tanpa database.
+
+## Alur mencatat transaksi
+
+1. Klien membuat UUID transaksi, lalu `POST /api/v1/transactions`.
+2. API memvalidasi, memeriksa kepemilikan dompet dan kategori, lalu menyimpan dalam satu transaksi database. Kirim ulang dengan UUID yang sama mengembalikan data yang sama (idempoten).
+3. Bila pengguna **sudah menyetujui AI** dan ada catatan atau nama merchant, API menambah pekerjaan embedding ke tabel antrean. Tanpa persetujuan, tidak ada yang diantrekan.
+4. Worker memproses antrean secara terpisah, sehingga penyimpanan tidak menunggu OpenRouter.
+
+## Alur chat
+
+Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, panggil model dengan daftar tool, jalankan tool di server dengan `user_id` dari sesi, kirim jawaban secara streaming, simpan jejak tool dan sitasi.
+
+## Pekerjaan latar (di dalam proses API)
+
+| Pekerjaan | Jadwal |
+|---|---|
+| Antrean embedding | tiap beberapa detik |
+| Tutup periode: ringkasan teks dan insight AI, hanya untuk akun `active` yang menyetujui AI | harian, dicek per pengguna |
+| Transaksi di periode tertutup berubah: buat ulang ringkasannya, tandai insight usang | lewat antrean |
+| Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | harian |
+
+Transaksi berulang tidak butuh pekerjaan latar: jatuh tempo dihitung saat dibaca.
+
+## Batasan yang memengaruhi desain
+
+- RAM dan disk kecil dan dipakai bersama: satu proses API, tanpa Redis, tanpa model lokal, log dirotasi.
+- Penyedia VPS melarang inferensi lokal (pernah menghentikan instance karena Ollama).
+- Web di `*.pages.dev` dan API di `*.sslip.io` berbeda situs. Cookie lintas situs diblokir Safari, jadi auth memakai header `Authorization` ([ADR 0004](adr/0004-auth-dan-email.md)).

@@ -1,0 +1,120 @@
+# Model data
+
+PostgreSQL 17 dengan ekstensi `citext` dan `vector`. Semua tabel data pengguna punya `user_id`. Nilai uang `BIGINT` rupiah. Waktu `timestamptz` (UTC).
+
+## Relasi
+
+```mermaid
+erDiagram
+  users ||--o{ accounts : memiliki
+  users ||--o{ categories : memiliki
+  users ||--o{ transactions : mencatat
+  accounts ||--o{ transactions : asal
+  accounts |o--o{ transactions : tujuan_transfer
+  accounts ||--o{ reconciliations : dicocokkan
+  categories |o--o{ transactions : mengelompokkan
+  users ||--o{ recurring_rules : memiliki
+  users ||--o{ budgets : memiliki
+  categories |o--o{ budgets : dibatasi
+  users ||--o{ goals : memiliki
+  goals ||--o{ goal_entries : terisi
+  transactions |o--o{ goal_entries : memicu
+  users ||--o{ conversations : memiliki
+  conversations ||--o{ messages : berisi
+  users ||--o{ insights : menerima
+  users ||--o{ rag_chunks : memiliki
+```
+
+## Akun dan sesi
+
+| Tabel | Kolom penting |
+|---|---|
+| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `ai_enabled`, `ai_consent_at` |
+| `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `expires_at`, `revoked_at` |
+| `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `expires_at`, `used_at` |
+
+Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = pending`. Admin ditentukan dari `ADMIN_EMAIL`, bukan dari kolom.
+
+## Uang
+
+### `accounts`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | uuid | |
+| `user_id` | uuid | |
+| `name` | text | |
+| `kind` | text | `bank`, `ewallet`, `emoney`, `cash`, `investment`, `debt` |
+| `role` | text | `daily`, `buffer`, `emergency`, `goal`, `investment`, `debt` |
+| `debt_type` | text null | `credit_card`, `paylater`, `online_loan`, `installment`, `loan`, `mortgage` |
+| `counts_as_need` | bool | hanya utang |
+| `paid_in_full` | bool | hanya utang |
+| `opening_balance` | bigint | negatif untuk utang |
+| `opening_date` | date | |
+| `sort_order` | int | |
+| `archived_at` | timestamptz null | dompet tidak dihapus bila punya transaksi |
+
+### `categories`
+
+`id`, `user_id`, `name`, `type` (`income`, `expense`), `bucket` (`needs`, `wants`, null untuk pemasukan), `sort_order`, `archived_at`. Unik per `(user_id, type, lower(name))` untuk yang belum diarsipkan.
+
+### `transactions`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | uuid | dibuat klien, menjadi kunci idempotensi |
+| `user_id` | uuid | |
+| `type` | text | `income`, `expense`, `transfer`, `adjustment` |
+| `account_id` | uuid | dompet asal (atau satu-satunya) |
+| `to_account_id` | uuid null | hanya transfer |
+| `amount` | bigint | positif; `adjustment` boleh negatif, tidak boleh 0 |
+| `fee` | bigint | default 0, tidak negatif |
+| `category_id` | uuid null | wajib untuk income dan expense |
+| `recurring_id` | uuid null | |
+| `occurred_at` | timestamptz | |
+| `merchant`, `note` | text | |
+| `original_currency`, `original_amount` | char(3), numeric | keterangan saja |
+| `created_at`, `updated_at`, `deleted_at` | timestamptz | hapus lunak untuk urungkan |
+
+Constraint (ditegakkan di database, bukan hanya di kode):
+
+- `transfer`: `to_account_id` terisi dan berbeda dari `account_id`, `category_id` kosong.
+- `income` dan `expense`: `category_id` terisi, `to_account_id` kosong. `income` punya `fee = 0`.
+- `adjustment`: `fee = 0`, tanpa kategori dan tanpa tujuan.
+
+Indeks: `(user_id, occurred_at desc)`, `(account_id, occurred_at)`, `(to_account_id, occurred_at)`, semuanya `where deleted_at is null`.
+
+### Lainnya
+
+| Tabel | Kolom penting |
+|---|---|
+| `recurring_rules` | `type`, `account_id`, `to_account_id`, `amount`, `fee`, `category_id`, `merchant`, `note`, `unit` (`day`, `week`, `month`), `every`, `anchor_day`, `next_due`, `active` |
+| `budgets` | `category_id` (null = total), `amount`, `active` |
+| `goals` | `name`, `kind` (`general`, `emergency`, `education`), `target_amount` (null untuk darurat), `deadline`, `priority` (1 sampai 3), `sort_order`, `status` |
+| `goal_entries` | `goal_id`, `amount` (bertanda), `transaction_id`, `occurred_on`, `note` |
+| `reconciliations` | `account_id`, `reconciled_at`, `recorded_balance`, `actual_balance`, `adjustment_id` (null bila selisih nol) |
+
+Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, sehingga "urungkan" mengembalikan progresnya.
+
+## AI
+
+| Tabel | Kolom penting |
+|---|---|
+| `conversations` | `user_id`, `title`, `summary`, `updated_at` |
+| `messages` | `conversation_id`, `user_id`, `role` (`user`, `assistant`, `tool`), `content`, `tool_calls jsonb`, `citations jsonb`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd` |
+| `insights` | `user_id`, `period_start`, `period_end`, `data jsonb` (angka hitungan), `content jsonb` (temuan, saran, batasan), `model`, `provider`, `cost_usd`, `outdated_at` |
+| `ai_usage` | `(user_id, day)`, `requests`, `tokens_in`, `tokens_out`, `cost_usd` |
+| `rag_chunks` | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id`, `chunk_index`, `content`, `content_hash`, `embedding_model`, `embedding vector(1024)`, `tsv` |
+| `embedding_jobs` | `source_type`, `source_id`, `user_id`, `action` (`upsert`, `delete`), `attempts`, `run_after`, `last_error` |
+
+```sql
+tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED
+-- unik: (source_type, source_id, chunk_index, embedding_model)
+-- indeks: btree (user_id, embedding_model), GIN (tsv)
+```
+
+Belum ada indeks vektor. Alasan dan ambang peninjauannya ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md).
+
+## Migrasi
+
+`golang-migrate`, file berurutan di `migrations/`. Pola expand lalu contract: tambah dulu, pindahkan data, baru hapus, supaya versi sebelumnya tetap bisa dijalankan.

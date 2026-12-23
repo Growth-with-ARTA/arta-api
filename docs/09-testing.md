@@ -1,0 +1,51 @@
+# Pengujian dan CI
+
+## Yang wajib diuji
+
+| Area | Jenis | Contoh |
+|---|---|---|
+| Rumus domain (`analysis/`) | unit, tabel kasus | periode, 50/30/20, alokasi, tangga, compounding |
+| Saldo | properti | total saldo = saldo awal + pemasukan − pengeluaran − biaya + penyesuaian; transfer tidak menambah uang |
+| 50/30/20 | properti | `belum_dialokasikan` = perubahan dompet `daily` tanpa saldo awal dan penyesuaian (utang berpenanda kebutuhan hanya menerima pembayaran) |
+| Urungkan | integrasi | hapus lalu pulihkan transaksi mengembalikan saldo dan progres tujuan |
+| Persetujuan AI | integrasi | tanpa persetujuan tidak ada pekerjaan embedding; pencabutan menghapus vektor |
+| Constraint transaksi | integrasi | transfer ke dompet yang sama ditolak |
+| Idempotensi | integrasi | POST dengan UUID sama tidak menggandakan |
+| Otorisasi | integrasi | pengguna A tidak bisa mengakses data B, semua endpoint |
+| Auth | integrasi | rotasi dan pemakaian ulang refresh token |
+| Persetujuan akun | integrasi | akun `pending` tidak mendapat token; verifikasi tanpa password gagal; bukan admin mendapat 404 di `/admin`; respons admin tanpa data keuangan; `reject` mematikan sesi |
+| RAG | evaluasi | recall@5, isolasi pengguna |
+| Jawaban AI | evaluasi | angka berasal dari tool; "tidak ada" saat data kosong |
+
+Kasus periode wajib: tanggal awal 1 dan 28, pergantian tahun, tengah malam waktu Jakarta.
+
+## Lokal
+
+```powershell
+docker compose up -d
+```
+
+Perintah itu menjalankan Postgres dan Mailpit (penangkap email lokal).
+
+```powershell
+go test ./...
+```
+
+```powershell
+go test -tags=integration ./...
+```
+
+Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
+
+## CI (GitHub Actions)
+
+| Job | Isi |
+|---|---|
+| quality | `go mod tidy` tanpa perubahan, `gofmt`, `go vet`, `go build`, `go test -race` |
+| integration | layanan `pgvector/pgvector:pg17`, `go test -tags=integration` |
+| contract | lint `openapi.yaml` |
+| security | `govulncheck` |
+| rag-eval | saat `internal/rag`, `knowledge/`, atau prompt berubah; butuh secret OpenRouter |
+| image | saat tag `v*`: build dan push ke `ghcr.io/growth-with-arta/arta-api` (harus huruf kecil, jadi jangan memakai `${{ github.repository }}` mentah) |
+
+Dockerfile: `golang:1.27.5-alpine` untuk build, `gcr.io/distroless/static-debian12:nonroot` untuk runtime.

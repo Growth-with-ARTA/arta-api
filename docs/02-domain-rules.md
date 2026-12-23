@@ -1,0 +1,262 @@
+# Aturan domain
+
+Semua angka yang tampil di ARTA dihitung backend dengan aturan di dokumen ini. AI hanya menjelaskannya.
+
+## Prinsip
+
+- Data aktual, target, estimasi, simulasi, dan saran selalu dibedakan.
+- Saran tidak disajikan sebagai kepastian.
+- Pengguna bisa melihat alasan di balik setiap status.
+
+## Dompet
+
+Satu dompet adalah satu tempat uang berada: rekening bank, e-wallet, kartu e-money, tunai, akun investasi, atau utang.
+
+| Peran (`role`) | Arti | Contoh |
+|---|---|---|
+| `daily` | Uang harian | Rekening gaji, GoPay, ShopeePay, kartu e-money, tunai |
+| `buffer` | Cadangan kas | Tabungan yang tidak dipakai harian |
+| `emergency` | Dana darurat | Rekening atau kantong khusus |
+| `goal` | Tabungan tujuan | Kantong "Laptop" |
+| `investment` | Investasi | Reksa dana, emas |
+| `debt` | Utang | Kartu kredit, paylater, cicilan, KPR |
+
+Dompet utang punya jenis (`debt_type`): `credit_card`, `paylater`, `online_loan`, `installment`, `loan`, `mortgage` (KPR). Saldonya negatif selama masih berutang.
+
+## Transaksi
+
+| Jenis | Arti | Kategori |
+|---|---|---|
+| `income` | Uang masuk dari luar | Kategori pemasukan |
+| `expense` | Uang keluar ke luar | Kategori pengeluaran |
+| `transfer` | Pindah antar dompet sendiri | Tidak ada |
+| `adjustment` | Koreksi hasil cocokkan saldo | Tidak ada |
+
+Aturan:
+
+- Nilai disimpan sebagai rupiah bulat yang benar-benar terpotong atau diterima. Untuk tagihan mata uang asing, nilai asli boleh disimpan sebagai keterangan.
+- `fee` adalah biaya admin tambahan yang ditanggung dompet asal. Berlaku untuk `expense` dan `transfer`.
+- Pada transfer: dompet asal berkurang `amount + fee`, dompet tujuan bertambah `amount`.
+
+Contoh: top up GoPay dari BRI.
+
+| Kejadian | `amount` | `fee` | BRI | GoPay |
+|---|---|---|---|---|
+| Admin ditambahkan di atas nominal | 100.000 | 1.000 | −101.000 | +100.000 |
+| Admin dipotong dari nominal | 99.000 | 1.000 | −100.000 | +99.000 |
+
+Aplikasi menyediakan sakelar "admin dipotong dari nominal" supaya pengguna tidak perlu menghitung sendiri.
+
+Biaya admin dilaporkan sebagai "Biaya admin". Jika tujuan transfer adalah dompet utang, `fee` berarti bunga dan dilaporkan sebagai "Bunga dan biaya pinjaman".
+
+## Saldo
+
+```text
+saldo(dompet) = saldo_awal
+              + pemasukan
+              − pengeluaran − biaya_pengeluaran
+              − transfer_keluar − biaya_transfer
+              + transfer_masuk
+              + penyesuaian
+```
+
+Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Transaksi tidak boleh bertanggal sebelum tanggal saldo awal dompet.
+
+**Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang.
+
+## Cocokkan saldo
+
+Pengguna memasukkan saldo asli sebuah dompet. Setiap pencocokan dicatat, termasuk yang selisihnya nol. Selisih `asli − tercatat` disimpan sebagai `adjustment`. Penyesuaian tidak dihitung sebagai pemasukan atau pengeluaran. Selisih negatif berarti ada pengeluaran yang belum tercatat, dan bisa dipecah menjadi transaksi biasa kemudian.
+
+## Periode
+
+Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28. Gajian tanggal 29 sampai 31 memakai 28. Periode berjalan dari tanggal itu sampai sehari sebelum tanggal yang sama bulan berikutnya, dalam zona waktu pengguna (default Asia/Jakarta).
+
+"Periode tertutup" adalah periode yang sudah berakhir. Rata-rata selalu memakai tiga periode tertutup terakhir, atau lebih sedikit bila belum ada tiga, dengan label "data belum lengkap".
+
+## Kategori
+
+Kategori pengeluaran punya kelompok `needs` (kebutuhan) atau `wants` (keinginan). Kelompok bisa diubah pengguna.
+
+Bawaan kebutuhan: Makan & Minum, Transportasi, Tempat Tinggal, Tagihan & Langganan, Kesehatan, Pendidikan, Keluarga, Sedekah & Donasi.
+Bawaan keinginan: Belanja, Hiburan, Hobi, Lainnya.
+Bawaan pemasukan: Gaji, Bonus/THR, Freelance, Lainnya.
+
+Tabungan bukan kategori. Tabungan dihitung dari pergerakan dompet.
+
+## 50/30/20
+
+Untuk satu periode:
+
+```text
+pendapatan = Σ pemasukan
+kebutuhan  = Σ pengeluaran kategori needs
+           + Σ biaya admin dan bunga
+           + Σ transfer ke dompet utang yang "dihitung sebagai kebutuhan"
+keinginan  = Σ pengeluaran kategori wants
+tabungan   = perubahan saldo dompet buffer, emergency, goal, investment
+           + penurunan bersih utang yang tidak dihitung sebagai kebutuhan
+             (negatif bila utangnya bertambah)
+             (dari transaksi dalam periode; saldo awal dan penyesuaian
+             tidak dihitung)
+belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
+```
+
+- Dompet utang punya pilihan "pembayaran dihitung sebagai kebutuhan".
+  - Default **menyala** untuk `installment` dan `mortgage`, karena barangnya tidak dicatat sebagai pengeluaran.
+  - Default **mati** untuk `credit_card`, `paylater`, `loan`, dan `online_loan`, karena belanjanya sudah tercatat sebagai pengeluaran. Pelunasannya terhitung di tabungan sebagai penurunan utang.
+- Uang pinjaman yang cair dicatat sebagai transfer dari dompet utang, bukan pemasukan.
+- Persentase dihitung terhadap pendapatan. Bila pendapatan 0, tampilkan "belum ada pemasukan".
+- `belum_dialokasikan` sama dengan perubahan saldo dompet `daily` dalam periode (di luar saldo awal dan penyesuaian), selama dompet utang yang pilihannya menyala hanya menerima pembayaran. Nilainya boleh negatif.
+- 50/30/20 adalah pembanding, bukan aturan. Tampilkan aktual di samping benchmark, tanpa label gagal.
+
+## Indikator kesehatan
+
+| Indikator | Rumus |
+|---|---|
+| Surplus | `pendapatan − kebutuhan − keinginan` |
+| Dana darurat (bulan) | [`darurat_dihitung`](#dana-darurat) ÷ rata-rata kebutuhan per periode |
+| Porsi kewajiban tetap | pengeluaran berulang kelompok kebutuhan + pembayaran utang berulang (kecuali kartu atau paylater yang selalu lunas), dinormalkan per periode ÷ rata-rata pendapatan |
+| Kelengkapan pencatatan | `tercatat ÷ (tercatat + Σ\|penyesuaian\|)`, dengan `tercatat = kebutuhan + keinginan` |
+
+Kelengkapan hanya ditampilkan bila semua dompet aktif selain utang sudah dicocokkan dalam periode itu. Kalau belum, tampilkan "cocokkan saldo dulu". Tanpa syarat ini angkanya akan tampak sempurna padahal belum pernah dicek.
+
+Indikator tidak digabung menjadi satu skor.
+
+## Anggaran
+
+Anggaran berlaku per periode, bisa total atau per kategori pengeluaran.
+
+| Status | Realisasi |
+|---|---|
+| Aman | di bawah 80% |
+| Hampir | 80% sampai 100% |
+| Melebihi | di atas 100% |
+
+Status ditampilkan dengan teks dan ikon, bukan warna saja.
+
+## Tujuan
+
+Field: nama, target, tenggat (opsional), prioritas, status (`active`, `achieved`, `paused`, `archived`).
+
+### Prioritas
+
+| Tingkat | Nama | Isi | Dibayar dari |
+|---|---|---|---|
+| 1 | Keamanan | Cadangan, dana darurat, melunasi utang | Porsi tabungan |
+| 2 | Penting | Kursus, sertifikasi, alat kerja, pendidikan | Porsi tabungan |
+| 3 | Keinginan | Gadget, hobi, liburan | Porsi keinginan |
+
+Urutan dalam satu tingkat: urutan manual bila ada, lalu tenggat terdekat (tanpa tenggat di belakang), lalu yang dibuat lebih dulu.
+
+### Progres
+
+- Kontribusi dicatat sebagai entri tujuan, biasanya terhubung ke transfer. Menyisihkan tanpa memindahkan uang juga boleh.
+- Belanja memakai uang tujuan mengurangi progres.
+- Tujuan dana darurat tidak memakai entri: progresnya `darurat_dihitung`, targetnya dari rumus di bawah.
+- Entri milik transaksi yang dihapus diabaikan, dan dihitung lagi bila penghapusan diurungkan.
+- Estimasi per periode = `(target − terkumpul) ÷ sisa periode`, dibulatkan ke atas, diberi label estimasi.
+
+## Dana darurat
+
+```text
+darurat_dihitung = max(0, saldo_emergency − max(0, 10.000.000 − saldo_buffer))
+target           = pengali × basis
+```
+
+`darurat_dihitung` dipakai sama di indikator, tujuan dana darurat, dan tangga 3, sehingga Rp10 juta dari tangga 1 tidak dihitung dua kali. Layar menjelaskannya dalam satu baris: "Rp10 juta pertama dihitung untuk tangga 1; sisanya dana darurat."
+
+- `pengali` 3 sampai 6, disimpan per pengguna. Default: lajang 3, menikah 4, punya anak 6.
+- `basis` default: rata-rata kebutuhan per periode. Pilihan lain: rata-rata pendapatan (lihat catatan di 7 Tangga).
+- Belum ada periode tertutup: tampilkan "belum bisa dihitung".
+
+## 7 Tangga Ternak Uang
+
+Kerangka oleh **Ternak Uang (Timothy Ronald dan Kalimasada)**. Sumber: [unggahan @ternakuang.id, 9 Juni 2025](https://www.instagram.com/p/DKrZ1fyyc4c/) dan [ringkasan di ajakteman.com](https://www.ajakteman.com/2025/06/penjelasan-tangga-ternak-uang-timothy.html). ARTA tidak berafiliasi dengan Ternak Uang. Nama tangga mengikuti sumber; **kriteria lulus adalah interpretasi ARTA**, karena sumber hanya menyebut sebagian.
+
+| # | Tangga (menurut sumber) | Kriteria ARTA | Tidak berlaku bila |
+|---|---|---|---|
+| 1 | Pegang setidaknya Rp10 juta sebagai aset likuid | saldo `buffer` + `emergency` ≥ Rp10.000.000 | |
+| 2 | Lunasi semua utang kecil, kecuali KPR | sisa semua utang selain `mortgage` = 0. Kartu atau paylater yang ditandai "selalu lunas tiap tagihan" tidak dihitung | |
+| 3 | Dana darurat 3 sampai 6 kali | `darurat_dihitung ≥ target` | |
+| 4 | Investasikan minimal 20% pendapatan | rata-rata transfer bersih ke `investment` ÷ pendapatan ≥ 20% selama 3 periode tertutup | |
+| 5 | Siapkan dana pendidikan anak | ada tujuan `education` yang tercapai, atau aktif dengan kontribusi dalam 3 periode terakhir | tidak punya dan tidak berencana punya anak |
+| 6 | Lunasi KPR secepat mungkin | sisa dompet `mortgage` = 0 | tidak punya dompet KPR |
+| 7 | Kekayaan abadi dan berbagi | tidak pernah ditandai selesai otomatis | |
+
+Tangga 3 memakai `darurat_dihitung` dari [Dana darurat](#dana-darurat).
+
+**Perbedaan sumber.** Slide resmi menulis dana darurat 3 sampai 6 kali **total pendapatan**. Artikel menulis 3 sampai 6 bulan **pengeluaran** (lajang 3, menikah 4 sampai 5, punya anak 6). ARTA memakai pengeluaran sebagai default agar sama dengan indikator kesehatan, dan pengguna bisa memilih basis pendapatan.
+
+Slide juga menyebut aset likuid stabil 5 sampai 6% per tahun (tangga 3) dan aset bertumbuh 10 sampai 15% per tahun (tangga 4). Itu klaim sumber, bukan jaminan, dan ARTA tidak merekomendasikan produk.
+
+### Status
+
+- **Tangga saat ini** = tangga pertama yang berlaku dan belum terpenuhi.
+- Tangga setelahnya boleh ditandai "sudah terpenuhi", tetapi tangga saat ini tidak meloncat.
+- Status dihitung ulang dari data terbaru, jadi bisa turun. Tampilkan dengan bahasa netral.
+- Data kurang (misalnya belum 3 periode untuk tangga 4): "belum bisa dinilai".
+
+## Rencana alokasi adaptif
+
+Saran untuk periode berjalan. Pengguna bebas mengabaikannya.
+
+```text
+I = max(pendapatan tercatat periode ini, rata-rata periode tertutup)   estimasi
+N = max(rata-rata kebutuhan, kebutuhan dari transaksi berulang)
+C = cicilan berulang ke utang yang tidak dihitung sebagai kebutuhan
+W = min(30% × I, max(0, I − N − max(20% × I, C)))     porsi keinginan
+S = max(0, I − N − W)                                 porsi tabungan
+```
+
+Belum ada periode tertutup: tampilkan "belum bisa dihitung". Bila `N > I`, tampilkan "kebutuhan melebihi pendapatan" tanpa nada menghakimi.
+
+`C` diambil dari `S` lebih dulu, di tangga mana pun; kartu atau paylater yang selalu lunas tidak masuk `C`. Bila `S < C`, tampilkan "cicilan belum tertutup". Sisa `S` dibagi menurut tangga saat ini:
+
+| Tangga | Urutan pembagian `S` |
+|---|---|
+| 1 | `buffer` sampai syarat Rp10 juta, sisanya ke tujuan prioritas 2 |
+| 2 | pelunasan utang (sisa terkecil dulu), sisanya ke tujuan prioritas 2 |
+| 3 | `emergency` sampai target, sisanya ke tujuan prioritas 2 |
+| 4 ke atas | investasi sampai 20% × I, lalu tujuan prioritas 2 sesuai estimasi per periode, sisanya investasi |
+
+Tujuan prioritas 3 disarankan diambil dari `W`. Setiap baris hasil menyertakan tujuan, nominal, dan alasan.
+
+## Compounding
+
+Simulasi, bukan saldo dan bukan janji.
+
+| Parameter | Default | Batas |
+|---|---|---|
+| Setoran awal | saldo investasi saat ini | ≥ 0 |
+| Setoran per bulan | dari rencana alokasi | ≥ 0 |
+| Imbal hasil per tahun | 5%, berlabel "asumsi" | 0 sampai 30% |
+| Frekuensi | bulanan, setoran di akhir bulan | |
+| Durasi | 10 tahun | 1 sampai 40 |
+| Inflasi per tahun | 0, opsional | 0 sampai 20% |
+
+```text
+r = imbal hasil tahunan ÷ 12,  n = 12 × tahun
+FV = P(1+r)^n + PMT × ((1+r)^n − 1) ÷ r        bila r > 0
+FV = P + PMT × n                               bila r = 0
+nilai_riil = FV ÷ (1 + inflasi)^tahun
+```
+
+Hasil menampilkan total setoran, hasil pengembangan, nilai akhir, nilai riil, dan tabel per tahun. Selalu disertai catatan bahwa hasil nyata bisa berbeda.
+
+## Aturan untuk AI
+
+AI boleh: menjelaskan pola, merangkum perubahan, menyoroti anggaran atau tujuan, menjelaskan 50/30/20, 7 Tangga, dan compounding, serta membantu mengeksplorasi skenario.
+
+AI tidak boleh: mengarang angka atau transaksi, mengubah data tanpa konfirmasi, menjanjikan keuntungan, menyajikan simulasi sebagai hasil nyata, merekomendasikan produk investasi, atau mengambil keputusan atas nama pengguna.
+
+## Keputusan terbuka dari draf, sekarang ditutup
+
+| # | Pertanyaan | Jawaban |
+|---|---|---|
+| 1 | Definisi 7 Tangga | [7 Tangga](#7-tangga-ternak-uang) |
+| 2 | Klasifikasi transaksi | Empat jenis; kategori dengan kelompok; admin terpisah |
+| 3 | Cara menghitung tabungan | Perubahan saldo dompet cadangan, darurat, tujuan, investasi, ditambah penurunan utang yang tidak dihitung sebagai kebutuhan |
+| 4 | Ambang status anggaran | Aman < 80%, Hampir 80 sampai 100%, Melebihi > 100% |
+| 5 | Target dana darurat | 3 sampai 6 kali basis; default pengeluaran |
+| 6 | Default compounding | Bulanan, 5% berlabel asumsi, 10 tahun, inflasi opsional |
