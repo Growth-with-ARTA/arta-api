@@ -172,7 +172,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **arta-app**
 
 - [ ] SQLite (`drift`) di Android dan web, repository membaca dari SQLite, outbox dan tarik perubahan.
-- [ ] Navigasi pil kaca mengambang di bawah 900 px (saat tujuan kedua ada).
+- [ ] Navigasi pil mengambang di bawah 900 px (saat tujuan kedua ada).
 - [ ] Onboarding: sambutan, periode, dompet dan saldo awal.
 - [ ] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
 - [ ] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
