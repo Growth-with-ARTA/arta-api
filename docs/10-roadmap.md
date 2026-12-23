@@ -77,7 +77,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [x] Gin: konfigurasi dari env, log tanpa data sensitif, format error, CORS.
 - [x] `/health/live`, `/health/ready`, `/docs` dari `openapi.yaml` yang ditanam.
 - [x] `cmd/api`, `cmd/migrate`, `cmd/healthcheck`, golang-migrate.
-- [ ] Dockerfile; CI `quality`, `integration`, `contract`, `security`.
+- [x] Dockerfile; CI `quality`, `integration`, `contract`, `security`.
 
 **arta-app**
 
@@ -86,11 +86,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [x] Tema, router, tata letak adaptif, semantik web.
 - [x] Tema gelap saja, Figtree dengan kredit, permukaan kaca, animasi dasar, MVVM.
 - [x] `--dart-define`, klien Dio, pemetaan error, format uang dan tanggal.
-- [ ] CI `flutter analyze` dan `flutter test`.
+- [x] CI `flutter analyze` dan `flutter test`.
 
 **Dari pengelola**
 
-- [ ] Docker Desktop menyala.
+- [x] Docker Desktop menyala.
 - [ ] Setujui palet dan ikon aplikasi.
 
 **Selesai bila:** aplikasi lokal berhasil memanggil `/health/ready` API lokal, dan CI hijau di kedua repo.

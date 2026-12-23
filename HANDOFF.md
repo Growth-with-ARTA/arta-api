@@ -6,7 +6,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 - Dokumen produk dan teknis ada di `docs/`.
 - F1.0: repo publik [arta-api](https://github.com/Growth-with-ARTA/arta-api) dan [arta-app](https://github.com/Growth-with-ARTA/arta-app) sudah dibuat dan berisi dokumen. Sisa dari pengelola: angka `available` dari preflight VPS.
-- F1.1: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). **CI belum pernah berjalan**, jadi tugas CI di roadmap belum dicentang.
+- F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24. Berikutnya F1.2.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Belum ada deployment.
 - Tempat produksi yang direncanakan: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
@@ -17,8 +17,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. Sisa F1.1: commit bila belum (cek `git status`) dan push, keduanya hanya bila pengelola meminta; pastikan CI hijau di kedua repo, lalu centang dua tugas CI. Jangan mulai F1.2 sebelum pengelola memintanya. Warna dan ikon menunggu persetujuan ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)).
-2. F1.2 dan F1.3: auth, persetujuan pendaftaran, dan email ([ADR 0004](docs/adr/0004-auth-dan-email.md)).
+1. Sisa dari pengelola untuk F1.1: persetujuan warna dan ikon ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)). Tidak menahan F1.2.
+2. F1.2 lalu F1.3 (satu fase per giliran): auth, persetujuan pendaftaran, dan email ([ADR 0004](docs/adr/0004-auth-dan-email.md)).
 3. F1.4: [preflight VPS](docs/08-deployment.md#preflight) diulang, deploy ke `https://arta.191.222.34.92.sslip.io` dan backup. Setelah web (repo `arta-app`) juga hidup, daftarkan akun admin.
 
 ## Cara melanjutkan
@@ -43,7 +43,6 @@ Diisi langsung di `.env`, tidak lewat chat. Sampai F1.1 **tidak ada** yang perlu
 
 ## Belum diverifikasi
 
-- CI di kedua repo (belum pernah berjalan).
 - Tema baru di HP sungguhan.
 - `drift` di web: penyimpanan dan header yang dibutuhkan (diuji di F2.0).
 
