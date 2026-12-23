@@ -38,6 +38,11 @@ var (
 		message: "Akun Anda sedang menunggu persetujuan."}
 	errRejected = &apiError{status: http.StatusForbidden, code: "account_rejected",
 		message: "Akun ini tidak memiliki akses ke ARTA."}
+	// The same answer as an unknown path.
+	errNotFound = &apiError{status: http.StatusNotFound, code: "not_found",
+		message: "Alamat tidak ditemukan."}
+	errAdminAccount = &apiError{status: http.StatusConflict, code: "admin_account",
+		message: "Akun admin tidak bisa diubah di sini."}
 	errDailyCap = &apiError{status: http.StatusTooManyRequests, code: "registration_quota",
 		message: "Kuota pendaftaran hari ini sudah habis. Coba lagi besok.", retryAfter: time.Hour}
 )

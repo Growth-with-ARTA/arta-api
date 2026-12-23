@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup harian database ARTA
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/arta/backup-daily.sh

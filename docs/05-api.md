@@ -36,26 +36,26 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 | Metode | Path | Keterangan |
 |---|---|---|
 | POST | `/auth/register` | `email`, `password`, `display_name`; jawaban sama, email ada atau tidak |
-| POST | `/auth/verify-email` | `token`, `password`; mulai F1.3, bila akun masuk antrean, admin diberi tahu lewat email |
+| POST | `/auth/verify-email` | `token`, `password`; bila akun masuk antrean, admin diberi tahu lewat email (juga setelah `reset-password`) |
 | POST | `/auth/resend-verification` | `email`; jawaban sama, email ada atau tidak |
 | POST | `/auth/login` | token hanya untuk akun `active`; selain itu `email_unverified`, `account_pending`, atau `account_rejected`, dan hanya bila password benar |
 | POST | `/auth/refresh` | refresh token dirotasi; `409 refresh_conflict` bila baru saja ditukar tab lain |
 | POST | `/auth/logout` | `refresh_token` |
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
 | GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | |
-| GET, PATCH | `/me` | periode, status keluarga, dana darurat; GET menyertakan `is_admin` |
+| GET, PATCH | `/me` | GET sudah ada sejak F1.3: `id`, `email`, `display_name`, `is_admin`. Periode, status keluarga, dana darurat, dan PATCH menyusul |
 | PUT | `/me/ai-consent` | `{"enabled": true}`; `false` juga menghapus antrean dan vektor pengguna |
 | GET | `/me/export` | JSON seluruh data |
 | DELETE | `/me` | minta password lagi |
 
 ## Admin
 
-Hanya untuk akun admin; selain itu `404`. Respons hanya berisi `id`, `display_name`, `email`, `status`, `created_at`, `decided_at`. Akun admin tidak bisa ditolak.
+Hanya untuk akun admin; selain itu `404`. Respons hanya berisi `id`, `display_name`, `email`, `status`, `created_at`, `decided_at`. Akun admin tidak muncul di daftar dan tidak bisa diubah (`409 admin_account`). Mengulang keputusan yang sama tidak mengubah apa pun.
 
 | Metode | Path | Keterangan |
 |---|---|---|
 | GET | `/admin/registrations?status=pending` | antrean; `active` dan `rejected` juga bisa dilihat |
-| POST | `/admin/registrations/{id}/approve` | mengaktifkan dan mengirim email ke pengguna |
+| POST | `/admin/registrations/{id}/approve` | mengaktifkan (juga yang pernah ditolak) dan mengirim email ke pengguna |
 | POST | `/admin/registrations/{id}/reject` | menolak, atau mencabut akses akun aktif dan mematikan sesinya |
 
 ## Uang

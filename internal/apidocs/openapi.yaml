@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.2.0
+  version: 0.3.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -19,6 +19,12 @@ tags:
       Pendaftaran, masuk, dan sesi. Semua operasi di sini tanpa header
       Authorization. Access token dari `login` dan `refresh` dipakai sebagai
       `Authorization: Bearer <access_token>` di endpoint lain.
+  - name: me
+    description: Akun yang sedang masuk
+  - name: admin
+    description: >-
+      Hanya untuk akun admin. Akun lain mendapat `404`, sama seperti alamat
+      yang tidak ada.
 paths:
   /health/live:
     get:
@@ -250,8 +256,173 @@ paths:
           $ref: "#/components/responses/TooMany"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Akun saya
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Akun pemilik access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/registrations:
+    get:
+      tags: [admin]
+      operationId: listRegistrations
+      summary: Daftar pendaftar
+      description: >-
+        Hanya akun yang emailnya sudah terverifikasi, tanpa akun admin sendiri.
+        Antrean diurutkan dari yang paling lama menunggu, sisanya dari keputusan
+        terbaru. Paling banyak 500.
+      security:
+        - accessToken: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, active, rejected]
+            default: pending
+      responses:
+        "200":
+          description: Daftar akun
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Registration"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/registrations/{id}/approve:
+    post:
+      tags: [admin]
+      operationId: approveRegistration
+      summary: Setujui
+      description: >-
+        Mengaktifkan akun dan mengabari pemiliknya lewat email. Berlaku juga untuk akun yang pernah ditolak.
+        Mengulang keputusan yang sama tidak mengubah apa pun.
+      security:
+        - accessToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 7f1c2a9e-0000-4000-8000-000000000002
+      responses:
+        "200":
+          description: Keadaan akun sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Akun admin tidak bisa diubah (`admin_account`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: admin_account
+                  message: Akun admin tidak bisa diubah di sini.
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/registrations/{id}/reject:
+    post:
+      tags: [admin]
+      operationId: rejectRegistration
+      summary: Tolak atau cabut akses
+      description: >-
+        Menolak pendaftar, atau mencabut akses akun aktif. Semua sesinya langsung berakhir.
+        Mengulang keputusan yang sama tidak mengubah apa pun.
+      security:
+        - accessToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 7f1c2a9e-0000-4000-8000-000000000002
+      responses:
+        "200":
+          description: Keadaan akun sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Akun admin tidak bisa diubah (`admin_account`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: admin_account
+                  message: Akun admin tidak bisa diubah di sini.
+        "500":
+          $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Isi dengan `access_token` dari `login`.
   responses:
+    SignedOut:
+      description: Access token tidak ada, kedaluwarsa, atau aksesnya sudah dicabut
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: invalid_session
+              message: Sesi Anda berakhir. Silakan masuk lagi.
+    NotFound:
+      description: Tidak ada, atau bukan untuk akun ini
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: not_found
+              message: Alamat tidak ditemukan.
     Ok:
       description: Berhasil
       content:
@@ -458,6 +629,48 @@ components:
             display_name:
               type: string
               examples: [Budi]
+    Me:
+      type: object
+      required: [id, email, display_name, is_admin]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000001]
+        email:
+          $ref: "#/components/schemas/Email"
+        display_name:
+          type: string
+          examples: [Budi]
+        is_admin:
+          type: boolean
+          description: Boleh memakai `/admin`.
+          examples: [false]
+    Registration:
+      type: object
+      required: [id, display_name, email, status, created_at, decided_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000002]
+        display_name:
+          type: string
+          examples: [Ada]
+        email:
+          $ref: "#/components/schemas/Email"
+        status:
+          type: string
+          enum: [pending, active, rejected]
+        created_at:
+          type: string
+          format: date-time
+          examples: ["2026-12-24T09:15:00+07:00"]
+        decided_at:
+          type: [string, "null"]
+          format: date-time
+          description: Kapan terakhir disetujui atau ditolak.
+          examples: [null]
     Error:
       type: object
       required: [error]

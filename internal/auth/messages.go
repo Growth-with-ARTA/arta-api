@@ -49,3 +49,26 @@ Kalau Anda tidak memintanya, abaikan email ini. Password Anda tidak berubah.
 ARTA
 `}
 }
+
+// queueMail names nobody: the admin reads who it is in the app.
+func queueMail(to, webURL string) mail.Message {
+	return mail.Message{To: to, Subject: "Ada pendaftar baru di ARTA", Text: `Halo,
+
+Ada akun baru yang emailnya sudah terverifikasi dan menunggu persetujuan Anda:
+
+` + webURL + `/#/pengaturan/persetujuan
+
+ARTA
+`}
+}
+
+func approvedMail(to, webURL string) mail.Message {
+	return mail.Message{To: to, Subject: "Akun ARTA Anda sudah aktif", Text: `Halo,
+
+Pendaftaran Anda disetujui. Silakan masuk:
+
+` + webURL + `/#/masuk
+
+ARTA
+`}
+}

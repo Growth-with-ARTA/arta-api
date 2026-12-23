@@ -1,6 +1,6 @@
 # Deployment
 
-Belum ada yang terpasang. Dokumen ini rencana untuk dijalankan di F1.4. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
+Belum ada yang terpasang. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
 
 ## Tempat
 
@@ -47,42 +47,7 @@ Cadangan tanpa registry: build di laptop, lalu `docker save` dan `docker load` d
 
 ## Compose (`/opt/arta/compose.yml`)
 
-```yaml
-name: arta
-
-x-arta: &arta
-  image: ${ARTA_IMAGE:?set di .env}:${ARTA_VERSION:?set di .env}
-  env_file: [.env]
-  restart: unless-stopped
-  security_opt: ["no-new-privileges:true"]
-  logging:
-    driver: json-file
-    options: {max-size: "10m", max-file: "3"}
-
-services:
-  arta-migrate:
-    <<: *arta
-    restart: "no"
-    entrypoint: ["/usr/local/bin/arta-migrate"]
-    command: ["up"]
-    networks: [sela-db]
-
-  arta-api:
-    <<: *arta
-    depends_on:
-      arta-migrate: {condition: service_completed_successfully}
-    mem_limit: 256m
-    networks: [sela-db, proxy]
-    healthcheck:
-      test: ["CMD", "/usr/local/bin/arta-healthcheck"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-networks:
-  sela-db: {external: true}
-  proxy: {external: true, name: sela-vps_default}
-```
+Salin [`deploy/compose.yml`](../deploy/compose.yml) ke `/opt/arta/compose.yml`.
 
 > **Nama service harus `arta-api`, jangan `api`.** Stack `sela-vps` sudah punya service `api` di jaringan yang sama dan Caddy meneruskan ke `api:8080`. Dua container bernama `api` membuat sebagian trafiknya nyasar ke ARTA.
 
@@ -135,25 +100,12 @@ API menolak menyala di produksi bila variabel akun, email, atau proxy masih koso
 
 ## Reverse proxy
 
-Tambahkan blok ke Caddyfile **yang sedang dipakai** di VPS. File di server berisi blok milik stack lain yang tidak ada di repo mana pun, jadi **jangan menimpanya dengan salinan dari repo**.
+Tambahkan blok [`deploy/Caddyfile.arta`](../deploy/Caddyfile.arta) (disalin ke `/opt/arta/`) ke Caddyfile **yang sedang dipakai** di VPS. File di server berisi blok milik stack lain yang tidak ada di repo mana pun, jadi **jangan menimpanya dengan salinan dari repo**.
 
 ```bash
 cd /opt/sela-server/deploy/vps
 cp Caddyfile "Caddyfile.bak-arta-$(date -u +%Y%m%d%H%M%S)"
-cat >> Caddyfile <<'EOF'
-
-arta.191.222.34.92.sslip.io {
-	@compress not path /api/v1/conversations/*/messages
-	encode @compress zstd gzip
-	reverse_proxy arta-api:8080
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
-		-Server
-	}
-}
-EOF
+cat /opt/arta/Caddyfile.arta >> Caddyfile
 docker cp Caddyfile sela-vps-caddy-1:/tmp/Caddyfile.new
 docker exec sela-vps-caddy-1 caddy validate --config /tmp/Caddyfile.new --adapter caddyfile
 docker exec sela-vps-caddy-1 caddy reload --config /tmp/Caddyfile.new --adapter caddyfile
@@ -181,22 +133,30 @@ Tautan verifikasi membuka aplikasi web, jadi akun admin baru bisa dibuat setelah
 
 ## Backup
 
+Salin `backup-daily.sh`, `restore-check.sh`, `arta-backup.service`, dan `arta-backup.timer` dari [`deploy/`](../deploy/) ke `/opt/arta/`, lalu:
+
 ```bash
-#!/usr/bin/env bash
-# /opt/arta/backup-daily.sh
-set -euo pipefail
-umask 077
-dir=/opt/arta/backups
-mkdir -p "$dir"
-out=$dir/daily-$(date -u +%Y%m%dT%H%M%SZ).dump
-trap 'rm -f "$out.part"' EXIT
-docker exec sela-db-postgres-1 pg_dump -U postgres -d arta -Fc >"$out.part"
-docker exec -i sela-db-postgres-1 pg_restore -l <"$out.part" >/dev/null
-mv "$out.part" "$out"
-find "$dir" -name 'daily-*.dump' -mtime +14 -delete
+chmod 700 /opt/arta/*.sh
+cp /opt/arta/arta-backup.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now arta-backup.timer
+systemctl start arta-backup.service
+ls -l /opt/arta/backups
 ```
 
-Jadwalkan dengan systemd timer harian, dan salin hasilnya ke luar VPS (laptop atau object storage). Backup stack lain tidak mencakup database `arta`.
+Timer berjalan setiap 02.30 WIB dan menyimpan 14 hari. Uji pemulihannya sekali setelah deploy; skrip memakai database sementara dan tidak menyentuh `arta`:
+
+```bash
+/opt/arta/restore-check.sh "$(ls -t /opt/arta/backups/daily-*.dump | head -1)"
+```
+
+Salin ke luar VPS secara berkala, misalnya ke laptop, di luar folder repo:
+
+```powershell
+scp "NAMA-HOST-VPS:/opt/arta/backups/daily-*.dump" "$HOME\arta-backup"
+```
+
+Backup stack lain tidak mencakup database `arta`.
 
 ## Email
 

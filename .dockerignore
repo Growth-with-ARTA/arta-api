@@ -4,3 +4,5 @@
 backups/
 bin/
 docs/
+deploy/
+.github/

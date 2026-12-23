@@ -1,0 +1,11 @@
+[Unit]
+Description=Jadwal backup harian ARTA
+
+[Timer]
+# 02.30 WIB.
+OnCalendar=*-*-* 19:30:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

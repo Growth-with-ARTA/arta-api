@@ -1,4 +1,4 @@
-// Package auth handles registration, sign-in and sessions (docs/adr/0004).
+// Package auth handles registration, approval, sign-in and sessions (docs/adr/0004).
 package auth
 
 import (
@@ -41,7 +41,7 @@ type Mailer interface {
 	Send(ctx context.Context, msg mail.Message) error
 }
 
-// Service implements the /auth endpoints.
+// Service implements the /auth, /me and /admin endpoints.
 type Service struct {
 	cfg    Config
 	db     *sql.DB
@@ -264,6 +264,7 @@ func (s *Service) verifyEmail(ctx context.Context, ip, token, password string) (
 	}
 
 	var status string
+	var queued bool
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		// The hash condition catches a reset that finished in the meantime.
 		err := tx.QueryRowContext(ctx,
@@ -277,9 +278,12 @@ func (s *Service) verifyEmail(ctx context.Context, ip, token, password string) (
 		if err := useTokens(ctx, tx, userID); err != nil {
 			return err
 		}
-		status, err = s.confirmEmail(ctx, tx, userID)
+		status, queued, err = s.confirmEmail(ctx, tx, userID)
 		return err
 	})
+	if err == nil && queued {
+		s.tellAdmin()
+	}
 	return status, err
 }
 
@@ -300,6 +304,7 @@ func (s *Service) resetPassword(ctx context.Context, ip, token, password string)
 	}
 
 	var status string
+	var queued bool
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		tokenHash := hashToken(token)
 		var userID string
@@ -334,9 +339,12 @@ func (s *Service) resetPassword(ctx context.Context, ip, token, password string)
 			`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
 			return err
 		}
-		status, err = s.confirmEmail(ctx, tx, userID)
+		status, queued, err = s.confirmEmail(ctx, tx, userID)
 		return err
 	})
+	if err == nil && queued {
+		s.tellAdmin()
+	}
 	return status, err
 }
 
@@ -351,16 +359,20 @@ type execQuerier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// confirmEmail marks the address verified. The admin needs no approval.
-func (s *Service) confirmEmail(ctx context.Context, q execQuerier, userID string) (status string, err error) {
+// confirmEmail marks the address verified. The admin needs no approval; anyone
+// else is queued when this was the moment the address got verified.
+func (s *Service) confirmEmail(ctx context.Context, q execQuerier, userID string) (status string, queued bool, err error) {
+	var first bool
 	err = q.QueryRowContext(ctx, `
+		WITH before AS (SELECT email_verified_at IS NULL AS unverified FROM users WHERE id = $1)
 		UPDATE users SET
 			email_verified_at = coalesce(email_verified_at, now()),
 			decided_at = CASE WHEN email = $2 AND status <> 'active' THEN now() ELSE decided_at END,
 			status = CASE WHEN email = $2 THEN 'active' ELSE status END,
 			updated_at = now()
-		WHERE id = $1 RETURNING status`, userID, s.cfg.AdminEmail).Scan(&status)
-	return status, err
+		WHERE id = $1 RETURNING status, (SELECT unverified FROM before)`,
+		userID, s.cfg.AdminEmail).Scan(&status, &first)
+	return status, first && status == "pending", err
 }
 
 func (s *Service) login(ctx context.Context, ip, userAgent, email, password string) (session, error) {
@@ -393,7 +405,7 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 
 	// ADMIN_EMAIL may have been set after this account was verified.
 	if verified && status != "active" && email == s.cfg.AdminEmail {
-		if status, err = s.confirmEmail(ctx, s.db, u.ID); err != nil {
+		if status, _, err = s.confirmEmail(ctx, s.db, u.ID); err != nil {
 			return session{}, err
 		}
 	}

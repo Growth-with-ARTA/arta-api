@@ -7,7 +7,10 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - Dokumen produk dan teknis ada di `docs/`.
 - F1.0: repo publik [arta-api](https://github.com/Growth-with-ARTA/arta-api) dan [arta-app](https://github.com/Growth-with-ARTA/arta-app) sudah dibuat dan berisi dokumen. Sisa dari pengelola: angka `available` dari preflight VPS.
 - F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24.
-- F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. Berikutnya F1.3.
+- F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
+- F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Pengaturan, dan Persetujuan pendaftaran di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut langsung keluar.
+- F1.4 **disiapkan, menunggu pengelola**: workflow rilis kedua repo, berkas [`deploy/`](deploy/), dan header web. Diuji lokal: image berjalan dalam mode produksi dengan batas 256 MB, blok Caddy valid, backup dan pemulihan berhasil, APK bertanda tangan dengan kunci percobaan, web produksi jalan dengan CSP. Belum ada tag, rilis, atau perubahan di VPS.
+- Tampilan aplikasi dirombak mengikuti video acuan (hitam netral); menggantikan arah kaca berwarna sebelumnya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Belum ada deployment.
 - Tempat produksi yang direncanakan: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
@@ -18,9 +21,22 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. Sisa dari pengelola untuk F1.1: persetujuan warna dan ikon ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)). Tidak menahan F1.3.
-2. F1.3: persetujuan pendaftaran dan emailnya ([ADR 0004](docs/adr/0004-auth-dan-email.md)). Belum ada endpoint yang memakai access token; pemeriksaannya dibuat bersama `GET /me`. Sampai F1.3 selesai, hanya akun `ADMIN_EMAIL` yang bisa masuk.
-3. F1.4: [preflight VPS](docs/08-deployment.md#preflight) diulang, deploy ke `https://arta.191.222.34.92.sslip.io` dan backup. Setelah web (repo `arta-app`) juga hidup, daftarkan akun admin.
+1. F1.4 menunggu pengelola, urutannya di bawah.
+2. F2.0 (dompet, utang, kategori, SQLite) tidak bergantung pada rilis dan bisa dikerjakan lebih dulu bila pengelola memintanya.
+3. Penilaian pengelola atas tampilan dan ikon baru ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)).
+
+### Rilis pertama
+
+Urut, karena tiap langkah memakai hasil langkah sebelumnya. **[P]** hanya bisa dilakukan pengelola; sisanya bisa dikerjakan agen setelah diizinkan.
+
+1. **[P]** Angka `free -h` VPS ([preflight](docs/08-deployment.md#preflight)); `available` minimal 500 MB.
+2. **[P]** Keystore, cadangannya, dan tiga secret di repo `arta-app` ([rilis](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md)).
+3. **[P]** `wrangler login`, lalu proyek Pages dibuat supaya alamat webnya diketahui.
+4. Tag `v0.1.0` di `arta-api`; **[P]** ubah paket GHCR menjadi publik.
+5. **[P]** Akses SSH, atau jalankan sendiri: database, `/opt/arta`, `.env`, blok Caddy ([deployment](docs/08-deployment.md)). Rahasia Brevo dan `ADMIN_EMAIL` diisi pengelola langsung di `.env`, dan IP VPS diizinkan di Brevo.
+6. Deploy web, lalu tag `v0.1.0` di `arta-app` untuk APK.
+7. **[P]** Daftar dengan `ADMIN_EMAIL`, periksa pengirim dan footer email, lalu coba di HP.
+8. Aktifkan backup dan uji pemulihannya di VPS.
 
 ## Cara melanjutkan
 
@@ -68,7 +84,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 
 - Swagger di backend; setiap endpoint ada di `/docs`.
 - Font Figtree dari GitHub dengan kredit.
-- Tampilan gelap penuh, glassmorphism elegan, warna lain boleh muncul, animasi "juicy".
+- Tampilan gelap penuh, glassmorphism elegan, animasi "juicy". Kemudian pada hari yang sama: harus lebih premium dan selaras dengan video acuan, memakai Laws of UX.
 - Riverpod, MVVM, SQLite untuk offline-first, web responsif.
 - Pengembangan lewat dev server web; tidak ada virtual device yang berjalan.
 
@@ -83,7 +99,7 @@ Usulan agen yang sudah ditulis di dokumen tetapi **belum dikonfirmasi** pengelol
 
 - Saat offline, saldo menampilkan angka server terakhir; transaksi tertunda tidak mengubahnya ([ADR 0005 aplikasi](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/adr/0005-offline-first-sqlite.md)).
 - Konflik data ditanyakan ke pengguna, bukan "tulisan terakhir menang" ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)).
-- Warna persisnya, tombol utama putih, dan ikon.
+- Tampilan hitam netral dan ikon yang baru.
 
 Lainnya:
 

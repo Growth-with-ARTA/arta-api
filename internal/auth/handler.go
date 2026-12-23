@@ -14,7 +14,7 @@ import (
 
 const maxBody = 16 << 10
 
-// Register adds the /auth endpoints.
+// Register adds the /auth, /me and /admin endpoints.
 func (s *Service) Register(api *gin.RouterGroup) {
 	g := api.Group("/auth", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
@@ -57,6 +57,13 @@ func (s *Service) Register(api *gin.RouterGroup) {
 	g.POST("/logout", handle(s, func(c *gin.Context, in refreshToken) (int, any, error) {
 		return http.StatusNoContent, nil, s.logout(c.Request.Context(), in.RefreshToken)
 	}))
+
+	signedIn := api.Group("", s.Authenticate)
+	signedIn.GET("/me", me)
+	admin := signedIn.Group("/admin", s.requireAdmin)
+	admin.GET("/registrations", s.listRegistrations)
+	admin.POST("/registrations/:id/approve", s.decide("active"))
+	admin.POST("/registrations/:id/reject", s.decide("rejected"))
 }
 
 type tokenAndPassword struct {
@@ -85,20 +92,25 @@ func handle[In any](s *Service, work func(*gin.Context, In) (int, any, error)) g
 			return
 		}
 		status, out, err := work(c, in)
-		var failure *apiError
-		switch {
-		case err == nil && out == nil:
-			c.Status(status)
-		case err == nil:
-			c.JSON(status, out)
-		case errors.As(err, &failure):
-			if failure.retryAfter > 0 {
-				c.Header("Retry-After", strconv.Itoa(int(math.Ceil(failure.retryAfter.Seconds()))))
-			}
-			httpx.Fail(c, failure.status, failure.code, failure.message, failure.fields)
-		default:
-			s.log.Error("request failed", "route", c.FullPath(), "error", safeError(err))
-			httpx.Fail(c, http.StatusInternalServerError, "internal_error", "Terjadi kesalahan di server.", nil)
+		s.answer(c, status, out, err)
+	}
+}
+
+// answer writes out, or the error in the API format.
+func (s *Service) answer(c *gin.Context, status int, out any, err error) {
+	var failure *apiError
+	switch {
+	case err == nil && out == nil:
+		c.Status(status)
+	case err == nil:
+		c.JSON(status, out)
+	case errors.As(err, &failure):
+		if failure.retryAfter > 0 {
+			c.Header("Retry-After", strconv.Itoa(int(math.Ceil(failure.retryAfter.Seconds()))))
 		}
+		httpx.Fail(c, failure.status, failure.code, failure.message, failure.fields)
+	default:
+		s.log.Error("request failed", "route", c.FullPath(), "error", safeError(err))
+		httpx.Fail(c, http.StatusInternalServerError, "internal_error", "Terjadi kesalahan di server.", nil)
 	}
 }

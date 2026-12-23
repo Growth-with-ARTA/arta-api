@@ -118,15 +118,15 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `GET /me` dengan `is_admin` dari `ADMIN_EMAIL`.
-- [ ] `/admin/registrations`: antrean, setujui, tolak atau cabut akses (sesi dimatikan). Bukan admin mendapat 404.
-- [ ] Status akun diperiksa di setiap request.
-- [ ] Email ke admin saat ada antrean, dan ke pengguna saat disetujui.
+- [x] `GET /me` dengan `is_admin` dari `ADMIN_EMAIL`.
+- [x] `/admin/registrations`: antrean, setujui, tolak atau cabut akses (sesi dimatikan). Bukan admin mendapat 404.
+- [x] Status akun diperiksa di setiap request.
+- [x] Email ke admin saat ada antrean, dan ke pengguna saat disetujui.
 
 **arta-app**
 
-- [ ] Beranda dasar dengan avatar menuju Pengaturan, dan kerangka halaman Pengaturan.
-- [ ] Persetujuan pendaftaran (hanya admin), dengan jumlah antrean dan konfirmasi saat mencabut akses.
+- [x] Beranda dasar dengan avatar menuju Pengaturan, dan kerangka halaman Pengaturan.
+- [x] Persetujuan pendaftaran (hanya admin), dengan jumlah antrean dan konfirmasi saat mencabut akses.
 
 **Selesai bila:** akun uji disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut langsung tertolak.
 
@@ -142,9 +142,9 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 - [ ] Workflow rilis APK dengan keystore dari secret repo.
 - [ ] Uji di HP sungguhan dari APK rilis.
-- [ ] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
+- [x] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
 - [ ] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`.
-- [ ] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
+- [x] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
 
 **Dari pengelola**
 

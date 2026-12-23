@@ -1,0 +1,36 @@
+# Dipasang sebagai /opt/arta/compose.yml di VPS. Penjelasan: docs/08-deployment.md
+name: arta
+
+x-arta: &arta
+  image: ${ARTA_IMAGE:?set di .env}:${ARTA_VERSION:?set di .env}
+  env_file: [.env]
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  arta-migrate:
+    <<: *arta
+    restart: "no"
+    entrypoint: ["/usr/local/bin/arta-migrate"]
+    command: ["up"]
+    networks: [sela-db]
+
+  # Jangan dinamai "api": stack lain di jaringan yang sama sudah memakainya.
+  arta-api:
+    <<: *arta
+    depends_on:
+      arta-migrate: {condition: service_completed_successfully}
+    mem_limit: 256m
+    networks: [sela-db, proxy]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/arta-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  sela-db: {external: true}
+  proxy: {external: true, name: sela-vps_default}
