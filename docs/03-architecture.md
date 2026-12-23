@@ -27,7 +27,7 @@ flowchart LR
 
 | Komponen | Tanggung jawab |
 |---|---|
-| Aplikasi Flutter | Input, tampilan, cache ringan. Tidak menghitung aturan keuangan |
+| Aplikasi Flutter | Input, tampilan, SQLite dan outbox untuk offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)). Tidak menghitung aturan keuangan |
 | Caddy | TLS dan reverse proxy. Sudah ada, dipakai bersama stack lain |
 | arta-api | Auth, aturan domain, analisis, chat, RAG, pekerjaan latar |
 | PostgreSQL | Sumber kebenaran, termasuk vektor |
@@ -45,6 +45,7 @@ internal/
   auth/  account/  category/  transaction/  recurring/
   budget/  goal/  analysis/   (indikator, 50/30/20, alokasi, tangga, compounding)
   insight/  chat/  ai/        (klien OpenRouter, definisi tool)
+  sync/           GET /sync, versi, dan konflik (F2.0)
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/
@@ -59,7 +60,7 @@ deploy/vps/
 
 ## Alur mencatat transaksi
 
-1. Klien membuat UUID transaksi, lalu `POST /api/v1/transactions`.
+1. Klien membuat UUID transaksi, menyimpannya lokal, lalu `POST /api/v1/transactions`; tanpa koneksi, pengiriman menunggu di outbox.
 2. API memvalidasi, memeriksa kepemilikan dompet dan kategori, lalu menyimpan dalam satu transaksi database. Kirim ulang dengan UUID yang sama mengembalikan data yang sama (idempoten).
 3. Bila pengguna **sudah menyetujui AI** dan ada catatan atau nama merchant, API menambah pekerjaan embedding ke tabel antrean. Tanpa persetujuan, tidak ada yang diantrekan.
 4. Worker memproses antrean secara terpisah, sehingga penyimpanan tidak menunggu OpenRouter.

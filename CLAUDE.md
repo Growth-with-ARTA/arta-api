@@ -11,6 +11,8 @@ Baca [HANDOFF.md](HANDOFF.md), lalu [docs/README.md](docs/README.md). Untuk mela
 - Nilai uang adalah integer rupiah (`int64` / `BIGINT`). Tidak ada float untuk uang.
 - Setiap query data pengguna difilter `user_id` dari token. Jangan pernah menerima `user_id` dari input klien atau dari model AI.
 - Angka dihitung backend. AI hanya menjelaskan.
+- **Swagger wajib.** Setiap endpoint ada di `internal/apidocs/openapi.yaml`, diubah di commit yang sama, dan bisa dicoba di `/docs` ([aturan](docs/05-api.md#swagger-wajib)).
+- Aplikasi offline-first: data yang disinkronkan mengikuti [ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md).
 - Nama service Docker adalah `arta-api`, bukan `api` (lihat [docs/08-deployment.md](docs/08-deployment.md)).
 - Jangan menjalankan model AI di VPS. Penyedia VPS melarangnya.
 - Aturan hitung ada di [docs/02-domain-rules.md](docs/02-domain-rules.md). Kalau kode dan dokumen berbeda, ubah salah satunya secara sadar, jangan dibiarkan.

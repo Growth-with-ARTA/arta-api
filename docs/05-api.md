@@ -1,6 +1,13 @@
 # Kontrak API
 
-Ini rancangan. Saat kode dibuat, `internal/apidocs/openapi.yaml` menjadi kontrak resmi, ditanam ke binary, dan disajikan dengan Swagger UI di `/docs`.
+Kontrak resmi adalah `internal/apidocs/openapi.yaml`, ditanam ke binary dan disajikan dengan **Swagger UI di `/docs`** (lokal: `http://127.0.0.1:8080/docs`). Dokumen ini rancangan untuk endpoint yang belum dibuat.
+
+## Swagger wajib
+
+- Setiap endpoint ada di `openapi.yaml`, diubah di commit yang sama dengan kodenya.
+- Tiap operasi punya `tags`, `summary`, skema permintaan dan respons dengan contoh data fiktif, kebutuhan `Authorization`, dan daftar kode error.
+- Endpoint belum selesai bila belum bisa dibaca dan dicoba dari `/docs`.
+- CI `contract` memeriksa file itu dengan lint.
 
 - Basis: `https://arta.191.222.34.92.sslip.io/api/v1`
 - Dokumentasi: `https://arta.191.222.34.92.sslip.io/docs`
@@ -13,6 +20,16 @@ Ini rancangan. Saat kode dibuat, `internal/apidocs/openapi.yaml` menjadi kontrak
 - Daftar panjang memakai `cursor` dan `limit`.
 - Error: `{"error": {"code": "validation_failed", "message": "...", "fields": {"amount": "..."}}}`.
 - Data milik pengguna lain dijawab `404`, bukan `403`.
+
+## Sinkronisasi
+
+Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)). Dibuat mulai F2.0.
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/sync?cursor=&limit=` | baris yang berubah sejak cursor, termasuk yang dihapus, dan cursor baru |
+
+`POST` menerima `id` dari klien. `PATCH` dan `DELETE` membawa `version`; bila basi, jawabannya `409 conflict` dengan data terbaru. Kecuali data server sudah sama dengan perubahan yang dikirim (kirim ulang setelah respons hilang): jawabannya berhasil.
 
 ## Auth dan profil
 

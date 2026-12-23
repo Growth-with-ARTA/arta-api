@@ -2,7 +2,7 @@
 
 Backend ARTA, aplikasi keuangan pribadi: catat uang secara manual, lihat ke mana perginya, rencanakan dengan 50/30/20 adaptif, 7 Tangga, dan compounding, lalu tanya AI yang menjawab dari data Anda sendiri.
 
-**Status (2026-12-23):** dokumentasi selesai, belum ada kode. Mulai dari [HANDOFF.md](HANDOFF.md).
+**Status (2026-12-24):** kerangka API (F1.1); belum ada fitur dan belum dipasang di mana pun. Mulai dari [HANDOFF.md](HANDOFF.md).
 
 Aplikasi (Flutter Android dan web): [arta-app](https://github.com/Growth-with-ARTA/arta-app)
 
@@ -15,6 +15,28 @@ Aplikasi (Flutter Android dan web): [arta-app](https://github.com/Growth-with-AR
 | AI | OpenRouter: DeepSeek V4.1 Flash, embedding `baai/bge-m3` |
 | Email | Brevo (SMTP) |
 | Deploy | Docker Compose di VPS, HTTPS lewat Caddy dan `sslip.io` |
+
+## Menjalankan lokal
+
+Butuh Go (toolchain di `go.mod` diunduh otomatis) dan Docker.
+
+```powershell
+docker compose up -d --wait
+```
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+go run ./cmd/migrate up
+```
+
+```powershell
+go run ./cmd/api
+```
+
+API di `http://127.0.0.1:8080`, Swagger UI di `http://127.0.0.1:8080/docs`. Email lokal tertangkap di `http://127.0.0.1:8025`.
 
 ## Dokumen
 

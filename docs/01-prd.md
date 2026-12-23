@@ -82,11 +82,13 @@ ARTA tidak memberi satu skor. Kondisi dibaca dari empat indikator (rumus di [02-
 - Aplikasi iOS native. Pengguna iOS memakai web yang dipasang ke layar utama.
 - Akuntansi multi-mata uang. Nilai asli dalam mata uang lain hanya disimpan sebagai keterangan.
 
-Usulan setelah MVP (belum disepakati): catat lewat chat dengan konfirmasi, antrean offline, impor CSV, dompet bersama keluarga.
+Usulan setelah MVP (belum disepakati): catat lewat chat dengan konfirmasi, impor CSV, dompet bersama keluarga.
 
 ## 8. Platform
 
-Android (APK, dipasang langsung) dan web (Cloudflare Pages, bisa dipasang sebagai PWA di iOS).
+Android (APK, dipasang langsung) dan web (Cloudflare Pages, bisa dipasang sebagai PWA di iOS), responsif dari lebar HP sampai desktop.
+
+Aplikasi bersifat **offline-first**: bisa dibuka dan mencatat tanpa koneksi, lalu menyinkronkan sendiri ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
 
 ## 9. Ukuran keberhasilan
 

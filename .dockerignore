@@ -1,0 +1,6 @@
+.git
+.env*
+*.dump
+backups/
+bin/
+docs/

@@ -1,0 +1,2 @@
+# LF everywhere: gofmt rejects CRLF, and core.autocrlf on Windows adds it.
+* text=auto eol=lf

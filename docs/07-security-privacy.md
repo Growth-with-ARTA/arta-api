@@ -38,6 +38,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 | Risiko | Catatan |
 |---|---|
 | Refresh token di web tersimpan di penyimpanan browser | Rentan bila ada XSS. Tidak memuat skrip pihak ketiga; CSP ditambahkan setelah diuji dengan Flutter web |
+| Salinan data di perangkat (SQLite, tanpa enkripsi tambahan) | Siapa pun yang menguasai perangkat atau profil browser bisa membacanya; dipisah per akun dan dihapus saat pengguna keluar sendiri; sesi yang berakhir sendiri tidak menghapus data lokal, supaya catatan yang belum terkirim tidak hilang |
 | VPS tunggal | Gangguan VPS berarti ARTA mati; data dilindungi backup |
 | Postgres dipakai bersama stack lain | Database dan peran terpisah |
 

@@ -17,6 +17,8 @@
 | RAG | evaluasi | recall@5, isolasi pengguna |
 | Jawaban AI | evaluasi | angka berasal dari tool; "tidak ada" saat data kosong |
 
+Kasus sinkron wajib (mulai F2.0): kirim ulang setelah respons hilang, dua ubahan berurutan pada baris yang sama, `version` basi, dan cursor `/sync` yang memuat penghapusan.
+
 Kasus periode wajib: tanggal awal 1 dan 28, pergantian tahun, tengah malam waktu Jakarta.
 
 ## Lokal
@@ -29,6 +31,16 @@ Perintah itu menjalankan Postgres dan Mailpit (penangkap email lokal).
 
 ```powershell
 go test ./...
+```
+
+Tes integrasi menjalankan `migrate down`, jadi pakai database tersendiri, bukan database pengembangan. Buat sekali:
+
+```powershell
+docker compose exec postgres createdb -U arta arta_test
+```
+
+```powershell
+$env:TEST_DATABASE_URL = "postgres://arta:arta@127.0.0.1:5433/arta_test?sslmode=disable"
 ```
 
 ```powershell

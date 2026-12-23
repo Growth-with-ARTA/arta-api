@@ -25,6 +25,10 @@ erDiagram
   users ||--o{ rag_chunks : memiliki
 ```
 
+## Sinkronisasi
+
+Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transactions`, dan yang menyusul) punya `version int`, `updated_at`, `change_seq bigint` (nomor urut untuk `/sync`), dan `deleted_at` bila barisnya bisa dihapus ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
+
 ## Akun dan sesi
 
 | Tabel | Kolom penting |

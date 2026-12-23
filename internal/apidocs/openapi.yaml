@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: ARTA API
+  version: 0.1.0
+  description: >-
+    Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
+    snake_case, dan error memakai skema Error.
+  license:
+    name: Hak cipta ARTA
+    url: https://github.com/Growth-with-ARTA/arta-api
+servers:
+  - url: /
+security: []
+tags:
+  - name: health
+    description: Pemeriksaan proses dan database
+paths:
+  /health/live:
+    get:
+      tags: [health]
+      operationId: getLiveness
+      summary: Proses API hidup
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "405":
+          $ref: "#/components/responses/Error"
+  /health/ready:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      summary: API siap melayani (database menjawab)
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "405":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+components:
+  responses:
+    Ok:
+      description: Berhasil
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                const: ok
+    Error:
+      description: Gagal
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              examples: [not_ready]
+            message:
+              type: string
+              description: Pesan bahasa Indonesia yang boleh ditampilkan.
+            fields:
+              type: object
+              additionalProperties:
+                type: string

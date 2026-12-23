@@ -9,11 +9,12 @@ MVP adalah M1 sampai M5. Setiap milestone dibagi menjadi fase bernomor `F<milest
 - Aplikasi tidak menghitung apa pun; semua angka datang dari API. Layar tanpa API berarti dibuat di atas data palsu lalu dikerjakan ulang.
 - Kalau seluruh backend diselesaikan dulu, aplikasi baru bisa dipakai jauh belakangan dan kekurangan kontrak API baru ketahuan di akhir.
 
-Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di HP dan web.
+Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di web lewat dev server. Tidak memakai emulator atau virtual device; HP sungguhan dipakai setelah ada rilis.
 
 ## Aturan setiap fase
 
-- `openapi.yaml` diperbarui sebelum layarnya dibuat.
+- `openapi.yaml` diperbarui sebelum layarnya dibuat, dan endpoint bisa dibaca serta dicoba di Swagger `/docs`.
+- Layar mengikuti [panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md) dan [MVVM](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/adr/0006-mvvm-riverpod.md).
 - Endpoint baru punya uji otorisasi: pengguna A tidak bisa menjangkau data pengguna B.
 - Tabel data pengguna yang baru ikut masuk ke ekspor dan hapus akun. Keduanya dibuat di F2.4, sedangkan banyak tabel datang sesudahnya.
 - `go test ./...`, `flutter analyze`, dan `flutter test` bersih.
@@ -71,19 +72,20 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `go mod init arta-api`, `go 1.27.5`, `.gitignore`, `.env.example`.
-- [ ] Docker Compose lokal: Postgres 17 + pgvector, dan penangkap email lokal (Mailpit).
-- [ ] Gin: konfigurasi dari env, log tanpa data sensitif, format error, CORS.
-- [ ] `/health/live`, `/health/ready`, `/docs` dari `openapi.yaml` yang ditanam.
-- [ ] `cmd/api`, `cmd/migrate`, `cmd/healthcheck`, golang-migrate.
+- [x] `go mod init arta-api`, `go 1.27.5`, `.gitignore`, `.env.example`.
+- [x] Docker Compose lokal: Postgres 17 + pgvector, dan penangkap email lokal (Mailpit).
+- [x] Gin: konfigurasi dari env, log tanpa data sensitif, format error, CORS.
+- [x] `/health/live`, `/health/ready`, `/docs` dari `openapi.yaml` yang ditanam.
+- [x] `cmd/api`, `cmd/migrate`, `cmd/healthcheck`, golang-migrate.
 - [ ] Dockerfile; CI `quality`, `integration`, `contract`, `security`.
 
 **arta-app**
 
-- [ ] `flutter create` dengan `applicationId` `app.arta.finance`, struktur folder.
-- [ ] Palet, tipografi, ikon; dicatat di panduan desain.
-- [ ] Tema, router, tata letak adaptif, semantik web.
-- [ ] `--dart-define`, klien Dio, pemetaan error, format uang dan tanggal.
+- [x] `flutter create` dengan `applicationId` `app.arta.finance`, struktur folder.
+- [x] Palet, tipografi, ikon; dicatat di panduan desain.
+- [x] Tema, router, tata letak adaptif, semantik web.
+- [x] Tema gelap saja, Figtree dengan kredit, permukaan kaca, animasi dasar, MVVM.
+- [x] `--dart-define`, klien Dio, pemetaan error, format uang dan tanggal.
 - [ ] CI `flutter analyze` dan `flutter test`.
 
 **Dari pengelola**
@@ -139,6 +141,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **arta-app**
 
 - [ ] Workflow rilis APK dengan keystore dari secret repo.
+- [ ] Uji di HP sungguhan dari APK rilis.
 - [ ] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
 - [ ] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`.
 - [ ] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
@@ -160,13 +163,16 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `accounts`, `categories`.
+- [ ] Migrasi `accounts`, `categories`, dengan kolom sinkron.
+- [ ] `GET /sync` dan aturan versi ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
 - [ ] `/accounts` termasuk dompet utang (`debt_type`, `counts_as_need`, `paid_in_full`) dan arsip.
 - [ ] `/categories` dengan kategori bawaan, dibuat juga untuk akun yang sudah ada sebelum fase ini.
 - [ ] `PATCH /me` untuk tanggal awal periode; fungsi periode dengan tes (tanggal 1 dan 28, pergantian tahun, tengah malam Jakarta).
 
 **arta-app**
 
+- [ ] SQLite (`drift`) di Android dan web, repository membaca dari SQLite, outbox dan tarik perubahan.
+- [ ] Navigasi pil kaca mengambang di bawah 900 px (saat tujuan kedua ada).
 - [ ] Onboarding: sambutan, periode, dompet dan saldo awal.
 - [ ] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
 - [ ] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
@@ -186,7 +192,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **arta-app**
 
 - [ ] Lembar Catat: pemasukan, pengeluaran, transfer, sakelar "admin dipotong dari nominal" dengan pratinjau.
-- [ ] UUID dibuat di aplikasi; form tidak dikosongkan bila penyimpanan gagal.
+- [ ] Catat tanpa koneksi: masuk outbox, tanda "menunggu sinkron", dan penyelesaian konflik.
 - [ ] Daftar dan filter, detail dan ubah, hapus dengan urungkan.
 
 **Selesai bila:** pengeluaran biasa selesai dalam 3 langkah dan saldo sesuai. **Mulai pakai sehari-hari di sini.**
@@ -199,7 +205,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [ ] Layar cocokkan saldo, dengan tawaran mencatat rinciannya.
+- [ ] Layar cocokkan saldo, dengan tawaran mencatat rinciannya. Butuh koneksi dan outbox kosong.
 
 **Selesai bila:** saldo di aplikasi bisa disamakan dengan saldo asli, dan selisihnya tercatat.
 
@@ -212,7 +218,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [ ] Beranda dengan state kosong, loading, dan error.
+- [ ] Beranda dengan state kosong, loading, dan error; angka bergulir ([gerak](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md#gerak)).
 
 **Selesai bila:** "ke mana uang saya periode ini?" terjawab dari Beranda.
 
@@ -288,7 +294,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [ ] Tab Wawasan dan layar Kesehatan; pilih paket grafik; kalimat "bukan nasihat keuangan".
+- [ ] Tab Wawasan dan layar Kesehatan; pilih paket grafik yang mendukung animasi tumbuh dan tergambar; kalimat "bukan nasihat keuangan".
 
 **Selesai bila:** empat indikator tampil dengan alasan, atau penjelasan data apa yang kurang.
 
@@ -413,7 +419,6 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 ## Setelah MVP (usulan, belum disepakati)
 
 - Catat lewat chat ("kopi 18rb pakai GoPay") dengan layar konfirmasi.
-- Antrean offline di Android.
 - Impor CSV atau mutasi.
 - Domain sendiri untuk API dan web.
 - Dompet bersama keluarga.
