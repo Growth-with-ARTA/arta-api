@@ -217,12 +217,12 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Ringkasan periode (pendapatan, kebutuhan, keinginan, tabungan, belum tercatat) sebagai fungsi murni di `analysis/`, termasuk aturan utang.
-- [ ] `GET /overview`, dengan "perhatian" untuk dompet yang belum dicocokkan.
+- [x] Ringkasan periode (pendapatan, kebutuhan, keinginan, tabungan, belum tercatat) sebagai fungsi murni di `analysis/`, termasuk aturan utang.
+- [x] `GET /overview`, dengan "perhatian" untuk dompet yang belum dicocokkan.
 
 **arta-app**
 
-- [ ] Beranda dengan state kosong, loading, dan error; angka bergulir ([gerak](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md#gerak)).
+- [x] Beranda dengan state kosong, loading, dan error; angka bergulir ([gerak](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md#gerak)).
 
 **Selesai bila:** "ke mana uang saya periode ini?" terjawab dari Beranda.
 

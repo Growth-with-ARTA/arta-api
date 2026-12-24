@@ -36,7 +36,7 @@ flowchart LR
 
 ## Struktur kode
 
-Yang sudah ada sampai F2.2: `cmd/`, `auth`, `ledger`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F2.3: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode), `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/
@@ -45,7 +45,7 @@ cmd/
   healthcheck/    dipakai Docker (image distroless tanpa shell)
 internal/
   auth/           akun, sesi, profil, persetujuan
-  ledger/         dompet, kategori, GET /sync, versi, dan konflik
+  ledger/         dompet, kategori, transaksi, ringkasan, GET /sync, versi, dan konflik
   period/         fungsi periode
   transaction/  recurring/
   budget/  goal/  analysis/   (indikator, 50/30/20, alokasi, tangga, compounding)

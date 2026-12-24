@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.5.0
+  version: 0.6.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -25,6 +25,8 @@ tags:
     description: >-
       Untuk aplikasi offline-first. Aplikasi menarik perubahan dari sini, lalu
       mengirim ubahannya lewat `POST` dan `PATCH` di bawah.
+  - name: overview
+    description: Angka Beranda, dihitung server
   - name: accounts
     description: >-
       Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
@@ -358,6 +360,28 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "422":
           $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/overview:
+    get:
+      tags: [overview]
+      operationId: getOverview
+      summary: Ringkasan Beranda
+      description: >-
+        Total uang saat ini dan ke mana uang pergi pada periode berjalan, dalam
+        zona waktu akun. Dompet yang diarsipkan tidak ikut total, tetapi
+        transaksinya tetap dihitung di `summary`.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Ringkasan saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+        "401":
+          $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
   /api/v1/accounts:
@@ -1245,19 +1269,21 @@ components:
         period_start_day:
           $ref: "#/components/schemas/PeriodStartDay"
         period:
-          type: object
-          description: Periode yang memuat hari ini, di zona waktu pengguna.
-          required: [start, end]
-          properties:
-            start:
-              type: string
-              format: date
-              examples: ["2026-12-25"]
-            end:
-              type: string
-              format: date
-              description: Hari terakhir yang masih termasuk.
-              examples: ["2027-01-24"]
+          $ref: "#/components/schemas/Period"
+    Period:
+      type: object
+      description: Periode yang memuat hari ini, di zona waktu pengguna.
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          format: date
+          examples: ["2026-12-25"]
+        end:
+          type: string
+          format: date
+          description: Hari terakhir yang masih termasuk.
+          examples: ["2027-01-24"]
     MeUpdate:
       type: object
       properties:
@@ -1575,6 +1601,95 @@ components:
           format: uuid
           description: Null bila tidak ada selisih atau belum disimpan.
           examples: [7f1c2a9e-0000-4000-8000-000000000021]
+    Overview:
+      type: object
+      required: [period, total_money, total_debt, net, summary, unrecorded, attention]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        total_money:
+          type: integer
+          format: int64
+          description: Jumlah saldo dompet aktif selain utang.
+          examples: [5808500]
+        total_debt:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sisa semua utang aktif, sebagai angka positif.
+          examples: [370000]
+        net:
+          type: integer
+          format: int64
+          description: "`total_money` dikurangi `total_debt`."
+          examples: [5438500]
+        summary:
+          type: object
+          description: >-
+            Keempat bagian selalu berjumlah sama dengan `income`. `savings` dan
+            `unallocated` bisa negatif.
+          required: [income, needs, wants, savings, unallocated]
+          properties:
+            income:
+              type: integer
+              format: int64
+              examples: [5200000]
+            needs:
+              $ref: "#/components/schemas/SummaryPart"
+            wants:
+              $ref: "#/components/schemas/SummaryPart"
+            savings:
+              $ref: "#/components/schemas/SummaryPart"
+            unallocated:
+              $ref: "#/components/schemas/SummaryPart"
+        unrecorded:
+          type: object
+          description: >-
+            Selisih dari cocokkan saldo pada periode ini. Tidak termasuk
+            `summary`.
+          required: [out, in]
+          properties:
+            out:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Uang keluar yang belum tercatat.
+              examples: [20000]
+            in:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Uang masuk yang belum tercatat.
+              examples: [0]
+        attention:
+          type: array
+          description: >-
+            Yang mungkin perlu dilakukan. Jenis lain bisa ditambahkan; abaikan
+            yang tidak dikenal.
+          items:
+            type: object
+            required: [type, account_id]
+            properties:
+              type:
+                type: string
+                enum: [reconcile]
+                description: "`reconcile`: dompet belum dicocokkan pada periode ini."
+              account_id:
+                type: string
+                format: uuid
+                examples: [7f1c2a9e-0000-4000-8000-000000000001]
+    SummaryPart:
+      type: object
+      required: [amount, percent]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          examples: [1040000]
+        percent:
+          type: [integer, "null"]
+          description: Bagian dari `income`, dibulatkan. Null bila belum ada pemasukan.
+          examples: [20]
     ClientId:
       type: string
       format: uuid

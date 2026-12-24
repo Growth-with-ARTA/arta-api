@@ -133,7 +133,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 
 | Metode | Path | Isi |
 |---|---|---|
-| GET | `/overview` | total uang, utang, saldo per dompet, ringkasan periode, belum tercatat, perhatian |
+| GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, perhatian. Saldo per dompet ada di `/accounts` dan `/sync` |
 | GET | `/analysis/health` | empat indikator |
 | GET | `/analysis/benchmark` | 50/30/20 aktual dan rincian kategori |
 | GET | `/analysis/allocation` | rencana alokasi dengan alasan |

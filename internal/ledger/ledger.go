@@ -20,7 +20,7 @@ import (
 	"arta-api/internal/httpx"
 )
 
-// Service implements /accounts, /categories, /transactions and /sync.
+// Service implements /accounts, /categories, /transactions, /overview and /sync.
 type Service struct {
 	db  *sql.DB
 	log *slog.Logger
@@ -33,6 +33,7 @@ func NewService(db *sql.DB, log *slog.Logger) *Service { return &Service{db: db,
 func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g := api.Group("", authenticate)
 	g.GET("/sync", s.sync)
+	g.GET("/overview", s.overview)
 	g.GET("/accounts", listAll(s, accounts))
 	register(g, s, "/accounts", accounts)
 	g.POST("/accounts/:id/reconcile", httpx.Handle(s.log, s.reconcile))

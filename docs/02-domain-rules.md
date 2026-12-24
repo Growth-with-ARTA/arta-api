@@ -62,13 +62,15 @@ saldo(dompet) = saldo_awal
 
 Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Transaksi tidak boleh bertanggal sebelum tanggal saldo awal dompet, dan tanggal saldo awal tidak bisa digeser melewati transaksi yang sudah ada.
 
-**Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang.
+**Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang. Dompet yang diarsipkan tidak ikut ketiganya, sama seperti di layar; transaksinya tetap dihitung di periode masing-masing.
 
 ## Cocokkan saldo
 
 Pengguna memasukkan saldo asli sebuah dompet. Setiap pencocokan dicatat, termasuk yang selisihnya nol. Selisih `asli − tercatat` disimpan sebagai `adjustment`. Penyesuaian tidak dihitung sebagai pemasukan atau pengeluaran. Selisih negatif berarti ada pengeluaran yang belum tercatat.
 
 Rincian yang diingat dicatat dulu sebagai transaksi biasa, dan hanya sisanya yang menjadi penyesuaian. Penyesuaian yang sudah tersimpan dipecah dengan menghapusnya, mencatat rinciannya, lalu mencocokkan lagi. Dompet yang penyesuaiannya dihapus tidak lagi dianggap cocok oleh pencocokan itu.
+
+Beranda mengingatkan dompet aktif selain utang yang belum dicocokkan pada periode berjalan. Dompet dengan tanggal saldo awal di periode itu tidak diingatkan, karena saldonya baru saja diisi.
 
 ## Periode
 
@@ -108,8 +110,9 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
   - Default **menyala** untuk `installment` dan `mortgage`, karena barangnya tidak dicatat sebagai pengeluaran.
   - Default **mati** untuk `credit_card`, `paylater`, `loan`, dan `online_loan`, karena belanjanya sudah tercatat sebagai pengeluaran. Pelunasannya terhitung di tabungan sebagai penurunan utang.
 - Uang pinjaman yang cair dicatat sebagai transfer dari dompet utang, bukan pemasukan.
-- Persentase dihitung terhadap pendapatan. Bila pendapatan 0, tampilkan "belum ada pemasukan".
+- Persentase dihitung terhadap pendapatan dan dibulatkan. Bila pendapatan 0, tampilkan "belum ada pemasukan".
 - `belum_dialokasikan` sama dengan perubahan saldo dompet `daily` dalam periode (di luar saldo awal dan penyesuaian), selama dompet utang yang pilihannya menyala hanya menerima pembayaran. Nilainya boleh negatif.
+- **Belum tercatat** berdiri di luar perhitungan ini, dalam dua angka: uang keluar (jumlah penyesuaian negatif) dan uang masuk (jumlah penyesuaian positif) dalam periode. Keduanya tidak saling mengurangi, supaya kenaikan nilai investasi tidak menutupi pengeluaran yang terlupa.
 - 50/30/20 adalah pembanding, bukan aturan. Tampilkan aktual di samping benchmark, tanpa label gagal.
 
 ## Indikator kesehatan
