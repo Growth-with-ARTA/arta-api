@@ -206,3 +206,14 @@ func (a *Allocation) fromWants(goals []Goal) {
 	}
 	a.give(&pot, AllocationLine{From: "wants", Kind: "free", Reason: "remainder", Needed: pot})
 }
+
+// Invested is what a suggests to invest in a period, 0 on the first steps.
+func (a *Allocation) Invested() int64 {
+	var sum int64
+	for _, r := range a.Rows {
+		if r.Kind == "investment" {
+			sum += r.Amount
+		}
+	}
+	return sum
+}

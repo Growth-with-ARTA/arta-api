@@ -4,9 +4,9 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. F4.1 sampai F4.3 sudah jadi di kedua repo, tetapi belum dirilis.
-- Pekerjaan berikutnya: **F4.4 Compounding**, dimulai dari `POST /analysis/compounding` di arta-api. Setoran bawaannya diambil dari rencana alokasi (`analysis.Allocate`). Aturannya di [aturan domain](docs/02-domain-rules.md#compounding), tugasnya di [roadmap](docs/10-roadmap.md#f44-compounding).
-- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Tidak ada yang menahan F4.4.
+- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. F4.1 sampai F4.4 sudah jadi di kedua repo, tetapi belum dirilis.
+- Pekerjaan berikutnya: **F5.0 Uji risiko dan pagar AI**. Aturannya di [AI dan RAG](docs/06-ai-rag.md), tugasnya di [roadmap](docs/10-roadmap.md).
+- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). F5.0 membutuhkan API key OpenRouter dari pengelola.
 
 ## Posisi sekarang
 
@@ -29,6 +29,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F4.1 **selesai** (2026-12-24), belum dirilis: `GET /analysis/benchmark` dan layar 50/30/20 di Wawasan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: rincian berjumlah sama dengan kebutuhan dan keinginan) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
 - F4.2 **selesai** (2026-12-24), belum dirilis: `GET /analysis/ladder`, layar 7 Tangga di Wawasan, serta atribusi dan disclaimer di Akun, Tentang & kredit. Tidak ada migrasi baru. Diuji dengan tes otomatis dan di browser pada lebar HP dan desktop bersama API lokal: posisi naik dari tangga 3 sampai 6 saat datanya diubah, dan tetap terbaca saat API mati. Belum dicoba di HP sungguhan.
 - F4.3 **selesai** (2026-12-24), belum dirilis: `GET /analysis/allocation` dan layar Rencana alokasi di Wawasan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 2.000 kasus acak) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
+- F4.4 **selesai** (2026-12-24), belum dirilis: `POST /analysis/compounding` dan Simulator di Wawasan, dengan grafik pertama aplikasi. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 kasus acak yang dihitung ulang bulan demi bulan) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -39,7 +40,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **F4.4**: Compounding.
+1. **F5.0**: Uji risiko dan pagar AI. **[P]** API key OpenRouter diisi langsung di `.env`.
 2. **[P]** Masuk di web `v0.4.0` dan pastikan catatan tampil sama dengan di HP.
 3. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 4. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).

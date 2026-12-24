@@ -610,6 +610,40 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/analysis/compounding:
+    post:
+      tags: [analysis]
+      operationId: simulateCompounding
+      summary: Simulasi compounding
+      description: >-
+        Simulasi, bukan saldo dan bukan janji; tidak ada yang disimpan. Yang
+        tidak diisi memakai bawaannya: saldo dompet investasi, saran investasi
+        dari rencana alokasi, 5% per tahun (asumsi), 10 tahun, dan tanpa
+        inflasi. `scenario` menyebut angka yang dipakai. Setoran masuk di akhir
+        bulan dan imbal hasil dihitung bulanan. Hasil nyata bisa berbeda.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompoundingRequest"
+      responses:
+        "200":
+          description: Hasil simulasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Simulation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -3479,6 +3513,78 @@ components:
         attribution:
           type: string
           examples: ["Ternak Uang (Timothy Ronald, Kalimasada)"]
+    CompoundingRequest:
+      type: object
+      properties:
+        initial:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Setoran awal.
+          examples: [10000000]
+        monthly:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Setoran per bulan.
+          examples: [1000000]
+        return_percent:
+          type: number
+          minimum: 0
+          maximum: 30
+          description: Imbal hasil per tahun, sebuah asumsi.
+          examples: [5]
+        years:
+          type: integer
+          minimum: 1
+          maximum: 40
+          examples: [10]
+        inflation_percent:
+          type: number
+          minimum: 0
+          maximum: 20
+          description: Inflasi per tahun.
+          examples: [3]
+    Simulation:
+      type: object
+      required: [scenario, rows]
+      properties:
+        scenario:
+          description: Angka yang dipakai, termasuk bawaannya.
+          allOf:
+            - $ref: "#/components/schemas/CompoundingRequest"
+            - type: object
+              required: [initial, monthly, return_percent, years, inflation_percent]
+        rows:
+          type: array
+          minItems: 1
+          description: Satu baris per tahun; yang terakhir adalah hasil akhirnya.
+          items:
+            type: object
+            required: [year, deposits, gain, value, real_value]
+            properties:
+              year:
+                type: integer
+                examples: [10]
+              deposits:
+                type: integer
+                format: int64
+                description: Total setoran, termasuk setoran awal.
+                examples: [130000000]
+              gain:
+                type: integer
+                format: int64
+                description: Hasil pengembangan, yaitu `value` dikurangi `deposits`.
+                examples: [41752374]
+              value:
+                type: integer
+                format: int64
+                examples: [171752374]
+              real_value:
+                type: integer
+                format: int64
+                description: Nilai menurut harga hari ini. Sama dengan `value` bila inflasinya 0.
+                examples: [127799896]
     Allocation:
       type: object
       required: [period, periods, summary, plan]

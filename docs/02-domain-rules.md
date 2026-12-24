@@ -273,8 +273,8 @@ Simulasi, bukan saldo dan bukan janji.
 
 | Parameter | Default | Batas |
 |---|---|---|
-| Setoran awal | saldo investasi saat ini | ≥ 0 |
-| Setoran per bulan | dari rencana alokasi | ≥ 0 |
+| Setoran awal | jumlah saldo dompet investasi yang aktif | ≥ 0 |
+| Setoran per bulan | baris investasi di rencana alokasi; 0 di tangga 1 sampai 3 | ≥ 0 |
 | Imbal hasil per tahun | 5%, berlabel "asumsi" | 0 sampai 30% |
 | Frekuensi | bulanan, setoran di akhir bulan | |
 | Durasi | 10 tahun | 1 sampai 40 |
@@ -286,6 +286,8 @@ FV = P(1+r)^n + PMT × ((1+r)^n − 1) ÷ r        bila r > 0
 FV = P + PMT × n                               bila r = 0
 nilai_riil = FV ÷ (1 + inflasi)^tahun
 ```
+
+Hasil yang mencapai Rp1.000 triliun ditolak.
 
 Hasil menampilkan total setoran, hasil pengembangan, nilai akhir, nilai riil, dan tabel per tahun. Selalu disertai catatan bahwa hasil nyata bisa berbeda.
 

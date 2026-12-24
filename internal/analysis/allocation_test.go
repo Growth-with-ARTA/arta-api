@@ -128,6 +128,9 @@ func TestAllocateRows(t *testing.T) {
 		if got := lines(a); a.CurrentStep != c.step || got != c.want {
 			t.Errorf("%s: step %d\n got %s\nwant %s", name, a.CurrentStep, got, c.want)
 		}
+		if got := a.Invested(); strings.HasPrefix(name, "4:") && got != 2_600_000 || c.step < 4 && got != 0 {
+			t.Errorf("%s: invested %d", name, got)
+		}
 	}
 
 	// An installment is named even when there is nothing to pay it from.

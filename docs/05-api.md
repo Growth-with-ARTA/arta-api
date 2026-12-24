@@ -142,7 +142,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | GET | `/analysis/benchmark` | [50/30/20](02-domain-rules.md#503020): aktual, pembanding, rincian kebutuhan dan keinginan, serta periode sebelumnya (null bila tanpa catatan) |
 | GET | `/analysis/allocation` | [rencana alokasi](02-domain-rules.md#rencana-alokasi-adaptif) satu periode dengan alasan tiap baris (`reason`), dan ringkasan periode berjalan; `plan` bernilai null bila belum bisa dihitung |
 | GET | `/analysis/ladder` | status [7 Tangga](02-domain-rules.md#7-tangga-ternak-uang), dengan asal target dana darurat dan atribusi |
-| POST | `/analysis/compounding` | simulasi, tidak disimpan |
+| POST | `/analysis/compounding` | [simulasi](02-domain-rules.md#compounding), tidak disimpan: `initial`, `monthly`, `return_percent`, `years`, `inflation_percent`. Yang tidak dikirim memakai bawaannya; `scenario` menyebut angka yang dipakai dan `rows` berisi satu baris per tahun |
 
 Contoh respons `/analysis/ladder` (dipotong):
 

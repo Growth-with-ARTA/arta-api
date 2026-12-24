@@ -350,11 +350,11 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] `POST /analysis/compounding`, tidak disimpan.
+- [x] `POST /analysis/compounding`, tidak disimpan.
 
 **arta-app**
 
-- [ ] Simulator: setoran dan hasil pengembangan dipisah, grafik, tabel per tahun, label simulasi.
+- [x] Simulator: setoran dan hasil pengembangan dipisah, grafik, tabel per tahun, label simulasi.
 
 **Selesai bila:** hasil cocok dengan rumus dan asumsinya terlihat.
 
