@@ -142,8 +142,8 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [ ] Workflow rilis APK dengan keystore dari secret repo.
-- [ ] Uji di HP sungguhan dari APK rilis.
+- [x] Workflow rilis APK dengan keystore dari secret repo. `v0.1.0` terbit 2026-12-24.
+- [x] Uji di HP sungguhan dari APK rilis: terpasang dan terbuka di Samsung A35 (Android 16), pembukaan dan layar masuk benar. Masuk dengan akun di HP belum dicoba.
 - [x] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
 - [x] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`: `https://growth-with-arta.pages.dev`.
 - [x] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
@@ -155,9 +155,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [ ] Buat keystore dan passwordnya, simpan cadangan, isi secret repo. Kunci dan ketiga secret sudah ada (2026-12-24); cadangannya belum dikonfirmasi.
 - [x] Ubah paket GHCR menjadi publik.
 - [x] Akses SSH ke VPS, atau jalankan perintah deploy sendiri.
-- [ ] Daftar sebagai admin dengan `ADMIN_EMAIL`, lalu periksa pengirim dan footer email yang diterima.
+- [x] Daftar sebagai admin dengan `ADMIN_EMAIL` di web produksi: email verifikasi sampai dan menu persetujuan terbuka.
 
 **Selesai bila:** daftar, persetujuan, dan masuk berjalan di HP dan browser pada alamat produksi, diuji dengan alamat email kedua milik pengelola. Alamat aplikasi belum dibagikan.
+
+**Ditutup pengelola pada 2026-12-24.** Uji dengan email kedua, masuk di HP, dan pemeriksaan footer email belum dilakukan; ketiganya menjadi syarat di [F2.4](#f24-siap-dibagikan).
 
 ## M2: Uang masuk dan keluar
 
@@ -238,6 +240,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **Dari pengelola**
 
+- [ ] Sisa F1.4: daftar dengan email kedua lalu disetujui, masuk di HP, dan pengirim serta footer email tidak memuat data pribadi.
 - [ ] Setujui isi kebijakan privasi.
 - [ ] Coba di iPhone sungguhan, dari Safari dan dari layar utama.
 
