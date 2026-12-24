@@ -92,7 +92,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 - [x] Docker Desktop menyala.
 - [x] Setujui palet aplikasi (2026-12-24).
-- [ ] Setujui logo gunungan.
+- [x] Setujui logo gunungan (2026-12-24).
 
 **Selesai bila:** aplikasi lokal berhasil memanggil `/health/ready` API lokal, dan CI hijau di kedua repo.
 
