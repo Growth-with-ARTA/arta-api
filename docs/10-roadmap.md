@@ -136,7 +136,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] CI membangun image ke `ghcr.io/growth-with-arta/arta-api` saat tag `v*`.
+- [x] CI membangun image ke `ghcr.io/growth-with-arta/arta-api` saat tag `v*`. `v0.1.0` dibuat 2026-12-24.
 - [ ] Preflight diulang, lalu database, peran, `compose.yml`, `.env`, dan blok Caddy di VPS ([deployment](08-deployment.md)).
 - [ ] Backup harian, salinan di luar VPS, dan **restore dicoba sekali**.
 
@@ -145,14 +145,14 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [ ] Workflow rilis APK dengan keystore dari secret repo.
 - [ ] Uji di HP sungguhan dari APK rilis.
 - [x] PWA: `_headers`, `manifest.json`, dan ikon layar utama.
-- [ ] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`.
+- [ ] Deploy web ke Cloudflare Pages; alamatnya diisi ke `WEB_ORIGINS` dan `WEB_BASE_URL`. Web sudah tayang di `https://growth-with-arta.pages.dev` (2026-12-24); alamatnya masuk `.env` saat `setup.sh` dijalankan.
 - [x] [Pemeriksaan path lokal](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md#daftar-periksa-rilis) pada build web.
 
 **Dari pengelola**
 
 - [ ] Brevo: kunci SMTP di `.env`, pengirim diverifikasi, IP VPS diizinkan.
-- [ ] Login Cloudflare (`wrangler login`).
-- [ ] Buat keystore dan passwordnya, simpan cadangan, isi secret repo.
+- [x] Login Cloudflare (`wrangler login`).
+- [ ] Buat keystore dan passwordnya, simpan cadangan, isi secret repo. Kunci dan ketiga secret sudah ada (2026-12-24); cadangannya belum dikonfirmasi.
 - [ ] Ubah paket GHCR menjadi publik.
 - [ ] Akses SSH ke VPS, atau jalankan perintah deploy sendiri.
 - [ ] Daftar sebagai admin dengan `ADMIN_EMAIL`, lalu periksa pengirim dan footer email yang diterima.

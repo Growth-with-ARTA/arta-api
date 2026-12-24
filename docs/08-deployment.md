@@ -1,6 +1,6 @@
 # Deployment
 
-Belum ada yang terpasang. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
+API belum terpasang; web sudah tayang di `https://growth-with-arta.pages.dev`. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
 
 ## Tempat
 
@@ -32,10 +32,10 @@ for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh restore-check.sh ar
 chmod 700 ./*.sh
 ```
 
-Lalu, setelah alamat webnya diketahui:
+Lalu:
 
 ```bash
-./setup.sh https://NAMA-PROYEK.pages.dev
+./setup.sh https://growth-with-arta.pages.dev
 ```
 
 [`setup.sh`](../deploy/setup.sh) membuat peran, database, dan ekstensi, membuat password database dan kunci JWT secara acak, mencari subnet Caddy, menanyakan email admin dan kunci Brevo, lalu menulis `/opt/arta/.env`. Nilai rahasia tidak ditampilkan. Bila `.env` sudah ada, skrip berhenti tanpa mengubah apa pun.
@@ -77,8 +77,8 @@ ARTA_VERSION=v0.1.0
 APP_ENV=production
 APP_PORT=8080
 APP_BASE_URL=https://arta.191.222.34.92.sslip.io
-WEB_BASE_URL=https://NAMA-PROYEK.pages.dev
-WEB_ORIGINS=https://NAMA-PROYEK.pages.dev
+WEB_BASE_URL=https://growth-with-arta.pages.dev
+WEB_ORIGINS=https://growth-with-arta.pages.dev
 TRUSTED_PROXIES=GANTI-SUBNET-CADDY
 ADMIN_EMAIL=GANTI
 REGISTRATION_EMAILS_PER_DAY=30
