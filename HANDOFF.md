@@ -65,7 +65,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (diuji di F5.0).
 - Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).
-- Nama proyek Cloudflare Pages yang masih tersedia.
+- Nama proyek Cloudflare Pages: `growth-with-arta` masih bebas pada 2026-12-24, belum dibuat.
 
 ## Sudah disepakati (2026-12-23)
 
