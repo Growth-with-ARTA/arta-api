@@ -55,8 +55,14 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 		"messages": `SELECT coalesce(json_agg(json_build_object(
 				'id', id, 'conversation_id', conversation_id, 'role', role, 'content', content,
 				'created_at', created_at, 'tool_calls', tool_calls, 'cut', cut, 'model', model, 'provider', provider,
-				'tokens_in', tokens_in, 'tokens_out', tokens_out, 'cost_usd', cost_usd) ORDER BY position), '[]')
+				'tokens_in', tokens_in, 'tokens_out', tokens_out, 'cost_usd', cost_usd,
+				'citations', citations) ORDER BY position), '[]')
 			FROM messages WHERE user_id = $1`,
+		// The search index, without the vectors.
+		"rag_chunks": `SELECT coalesce(json_agg(json_build_object(
+				'source_type', source_type, 'source_id', source_id, 'title', title, 'content', content,
+				'embedding_model', embedding_model) ORDER BY source_type, source_id), '[]')
+			FROM rag_chunks WHERE user_id = $1`,
 	} {
 		var data []byte
 		if err := tx.QueryRowContext(ctx, query, userID).Scan(&data); err != nil {

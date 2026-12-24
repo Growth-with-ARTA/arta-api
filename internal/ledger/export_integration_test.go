@@ -18,6 +18,7 @@ import (
 var notExported = map[string]string{
 	"refresh_tokens": "keys to the account; GET /auth/sessions shows the devices",
 	"email_tokens":   "keys to the account",
+	"embedding_jobs": "bookkeeping of the search index; holds nothing the user wrote",
 }
 
 // Every column of users is in the profile of the export, or listed here.
@@ -71,6 +72,10 @@ func fill(e *env, name string) *books {
 	}
 
 	for _, query := range []string{
+		`INSERT INTO rag_chunks (user_id, source_type, source_id, title, content, content_hash, embedding_model, embedding, meaning_hash)
+			SELECT id, 'note', gen_random_uuid()::text, 'Catatan', 'kopi', '', 'test', array_fill(0, ARRAY[1024])::vector, ''
+			FROM users WHERE email = $1`,
+		`INSERT INTO embedding_jobs (user_id) SELECT id FROM users WHERE email = $1`,
 		`INSERT INTO conversations (user_id, id, title) SELECT id, gen_random_uuid(), 'Pengeluaran' FROM users WHERE email = $1`,
 		`INSERT INTO messages (user_id, id, conversation_id, role, content)
 			SELECT user_id, gen_random_uuid(), c.id, 'user', 'Berapa pengeluaran saya?'

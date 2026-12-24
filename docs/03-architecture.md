@@ -22,6 +22,7 @@ flowchart LR
   API --> OR
   API --> BR
   API --> HP["Harga harian USD, emas, bitcoin"]
+  API --> YF["Riwayat harga (grafik)"]
 ```
 
 ## Komponen
@@ -35,6 +36,7 @@ flowchart LR
 | OpenRouter | Model bahasa, embedding, rerank |
 | Brevo | Email verifikasi, reset password, dan persetujuan akun |
 | [exchange-api](https://github.com/fawazahmed0/exchange-api) | Harga harian dolar, emas, dan bitcoin (CC0, tanpa kunci). Hanya server yang bertanya, tanpa data pengguna; disimpan di memori. Bila tidak menjawab, harga lama tetap dipakai |
+| Data grafik Yahoo Finance | Riwayat harga untuk grafik (`GET /market/history`). Bukan API resmi dan bisa berhenti tanpa pemberitahuan; dipakai karena tidak ada sumber gratis lain yang punya data per jam sampai lima tahun untuk ketiganya. Hanya server yang bertanya, tanpa data pengguna; jawaban disimpan di memori, dan yang lama tetap dipakai bila gagal |
 
 ## Struktur kode
 

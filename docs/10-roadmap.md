@@ -298,11 +298,13 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 - [x] `GET /analysis/health`: empat indikator, dengan syarat tampil dan label "data belum lengkap".
 - [x] Diminta pengelola 2026-12-24: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9), serta harga dolar, emas, dan bitcoin di `/overview`.
+- [x] Diminta pengelola 2026-12-24: grafik harga dolar, emas, dan bitcoin (`GET /market/history`).
 
 **arta-app**
 
 - [x] Tab Wawasan dengan empat indikator; paket grafik dipilih (`fl_chart`, dipasang di fase yang pertama membutuhkannya); kalimat "bukan nasihat keuangan".
 - [x] Diminta pengelola 2026-12-24: sapaan "Mas" atau "Mba" dengan nama depan, umur dan tempat lahir di Akun, harga pasar di Beranda, dan navigasi HP tanpa tombol Catat di tengah.
+- [x] Diminta pengelola 2026-12-24: harga di Beranda bisa diketuk, dengan grafik per hari, minggu, bulan, 1 tahun, dan 5 tahun.
 
 **Selesai bila:** empat indikator tampil dengan alasan, atau penjelasan data apa yang kurang.
 
@@ -398,18 +400,19 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] `knowledge/`: 7 Tangga, 50/30/20, dana darurat, compounding, biaya admin, cara ARTA menghitung.
-- [ ] `rag_chunks`, `embedding_jobs`, worker; indeks saat disetujui, hapus saat dicabut.
-- [ ] Ringkasan periode, pencarian hybrid, tool `search_knowledge` dan `search_my_notes`.
-- [ ] Set evaluasi berbahasa Indonesia; recall@5 di CI. Rerank dinyalakan hanya bila membantu.
+- [x] `knowledge/`: 7 Tangga, 50/30/20, dana darurat, compounding, biaya admin, cara ARTA menghitung.
+- [x] `rag_chunks`, `embedding_jobs`, worker; indeks saat disetujui, hapus saat dicabut.
+- [x] Ringkasan periode, pencarian hybrid, tool `search_knowledge` dan `search_my_notes`.
+- [x] Set evaluasi berbahasa Indonesia, tesnya, dan workflow `RAG eval` di CI.
 
 **arta-app**
 
-- [ ] Sitasi yang bisa diketuk.
+- [x] Sitasi yang bisa diketuk.
 
 **Dari pengelola**
 
-- [ ] API key OpenRouter terpisah dengan batas kecil, sebagai secret GitHub Actions untuk job `rag-eval`.
+- [ ] API key OpenRouter terpisah dengan batas kecil, sebagai secret GitHub Actions `RAG_EVAL_API_KEY`.
+- [x] recall@5 minimal 0,8, diukur dengan kunci sungguhan: 1,00 pada 76 pertanyaan (2026-12-24, [hasilnya](06-ai-rag.md#evaluasi)). Rerank diuji dan tidak dipakai.
 
 **Selesai bila:** set evaluasi lolos, dan jawaban menyertakan sitasi atau mengatakan datanya tidak ada.
 

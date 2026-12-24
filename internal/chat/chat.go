@@ -22,6 +22,7 @@ import (
 	"arta-api/internal/auth"
 	"arta-api/internal/httpx"
 	"arta-api/internal/ledger"
+	"arta-api/internal/rag"
 )
 
 const (
@@ -31,15 +32,16 @@ const (
 
 // Service implements /conversations.
 type Service struct {
-	db    *sql.DB
-	log   *slog.Logger
-	ai    *ai.Service
-	books *ledger.Service
+	db     *sql.DB
+	log    *slog.Logger
+	ai     *ai.Service
+	books  *ledger.Service
+	search *rag.Service
 }
 
 // NewService builds a Service on db.
-func NewService(db *sql.DB, log *slog.Logger, model *ai.Service, books *ledger.Service) *Service {
-	return &Service{db: db, log: log, ai: model, books: books}
+func NewService(db *sql.DB, log *slog.Logger, model *ai.Service, books *ledger.Service, search *rag.Service) *Service {
+	return &Service{db: db, log: log, ai: model, books: books, search: search}
 }
 
 // Register adds the endpoints; authenticate runs before each of them. Reading
@@ -59,12 +61,13 @@ type conversation struct {
 }
 
 type message struct {
-	ID        string    `json:"id"`
-	Role      string    `json:"role"`
-	Content   string    `json:"content"`
-	Tools     []string  `json:"tools"` // what the answer looked up
-	Cut       bool      `json:"cut"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        string     `json:"id"`
+	Role      string     `json:"role"`
+	Content   string     `json:"content"`
+	Tools     []string   `json:"tools"`     // what the answer looked up
+	Citations []citation `json:"citations"` // the sources that [n] in content points to
+	Cut       bool       `json:"cut"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 // used is one tool call, kept to see where an answer came from.
@@ -110,12 +113,15 @@ func (s *Service) read(c *gin.Context) {
 	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
-const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), cut, created_at
+const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), citations, cut, created_at
 	FROM messages WHERE user_id = $1`
 
 func scanMessage(rows *sql.Rows, m *message) error {
-	var names []byte
-	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &m.Cut, &m.CreatedAt); err != nil {
+	var names, citations []byte
+	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &citations, &m.Cut, &m.CreatedAt); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(citations, &m.Citations); err != nil {
 		return err
 	}
 	return json.Unmarshal(names, &m.Tools)

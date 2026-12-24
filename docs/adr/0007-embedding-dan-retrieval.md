@@ -1,6 +1,6 @@
 # ADR 0007: Embedding dan retrieval
 
-Status: diterima, 2026-12-23
+Status: diterima, 2026-12-23. Model dan cara menggabungkan hasil digantikan oleh [ADR 0011](0011-pencarian-menurut-makna.md).
 
 ## Keputusan
 

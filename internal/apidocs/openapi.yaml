@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.10.0
+  version: 0.11.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -29,10 +29,16 @@ tags:
     description: Angka Beranda, dihitung server
   - name: analysis
     description: Yang terbaca dari catatan, dihitung server
+  - name: market
+    description: >-
+      Harga pasar dalam rupiah. Hanya informasi: tidak ada hitungan yang
+      memakainya.
   - name: conversations
     description: >-
       Tanya ARTA. Angka dalam jawaban dihitung server; model bahasa hanya
-      menjelaskannya. Membaca dan menghapus tidak butuh persetujuan AI.
+      menjelaskannya. Untuk konsep dan isi catatan, server mencari di materi
+      ARTA dan catatan pengguna sendiri, lalu jawabannya menunjuk sumbernya.
+      Membaca dan menghapus tidak butuh persetujuan AI.
   - name: accounts
     description: >-
       Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
@@ -447,7 +453,10 @@ paths:
       summary: Setujui atau cabut AI
       description: >-
         AI mati sampai pengguna menyetujuinya. Tanpa persetujuan, tidak ada data
-        yang dikirim ke penyedia model bahasa. Butuh koneksi.
+        yang dikirim ke penyedia model bahasa. Selama disetujui, catatan
+        transaksi, nama merchant, dan ringkasan periode juga dikirim di latar
+        belakang untuk indeks pencarian. Mencabutnya menghapus indeks itu. Butuh
+        koneksi.
       security:
         - accessToken: []
       requestBody:
@@ -684,6 +693,57 @@ paths:
           $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/market/history:
+    get:
+      tags: [market]
+      operationId: getMarketHistory
+      summary: Pergerakan harga dolar, emas, atau bitcoin
+      description: >-
+        Harga penutupan dari data grafik Yahoo Finance, sumber tidak resmi yang
+        bisa berhenti sewaktu-waktu. Server menyimpan jawabannya sebentar (5
+        menit untuk `1d` sampai 12 jam untuk `5y`), dan bila sumbernya gagal
+        menjawab dengan yang lama. Emas adalah harga kontrak berjangka COMEX per
+        gram, jadi bisa sedikit berbeda dari `market.gold_gram` di `/overview`.
+        Akhir pekan pasar dolar dan emas tutup, sehingga `1d` memperlihatkan hari
+        perdagangan terakhir.
+      security:
+        - accessToken: []
+      parameters:
+        - name: asset
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [usd, gold, btc]
+        - name: range
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [1d, 1w, 1m, 1y, 5y]
+      responses:
+        "200":
+          description: Harga dari yang terlama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketHistory"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+        "503":
+          description: Sumbernya belum menjawab (`market_unavailable`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: market_unavailable
+                  message: Grafik harga belum bisa diambil. Coba lagi sebentar lagi.
   /api/v1/conversations:
     get:
       tags: [conversations]
@@ -768,6 +828,10 @@ paths:
         Mengirim pertanyaan yang sama lagi, setelah jawaban yang hilang atau
         gagal, tidak menggandakannya. Yang sudah terjawab dijawab dengan jawaban
         yang tersimpan, tanpa memakai jatah.
+
+
+        Teks di `done` yang berlaku: nomor sumber yang tidak ada dibuang dari
+        sana, jadi bisa berbeda dari gabungan `token`.
 
 
         Jawabannya Server-Sent Events dengan `data` berupa JSON. `tool` dengan
@@ -2468,7 +2532,7 @@ components:
           examples: [true]
     Export:
       type: object
-      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, conversations, messages]
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, conversations, messages, rag_chunks]
       properties:
         exported_at:
           type: string
@@ -2642,7 +2706,7 @@ components:
             beserta argumennya, model, penyedia, token, dan biaya.
           items:
             type: object
-            required: [id, conversation_id, role, content, created_at, tool_calls, cut, model, provider, tokens_in, tokens_out, cost_usd]
+            required: [id, conversation_id, role, content, created_at, tool_calls, cut, model, provider, tokens_in, tokens_out, cost_usd, citations]
             properties:
               id:
                 $ref: "#/components/schemas/ClientId"
@@ -2689,6 +2753,36 @@ components:
               cost_usd:
                 type: number
                 examples: [0.0003]
+              citations:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Citation"
+        rag_chunks:
+          type: array
+          description: >-
+            Teks dari catatan dan ringkasan periode yang disimpan untuk
+            pencarian Tanya ARTA, tanpa vektornya. Kosong tanpa persetujuan AI.
+          items:
+            type: object
+            required: [source_type, source_id, title, content, embedding_model]
+            properties:
+              source_type:
+                type: string
+                enum: [note, period_summary]
+                examples: [note]
+              source_id:
+                type: string
+                description: Id transaksi, atau tanggal awal periode.
+                examples: [7f1c2a9e-0000-4000-8000-000000000021]
+              title:
+                type: string
+                examples: ["Catatan 23 Des 2026"]
+              content:
+                type: string
+                examples: ["23 Des 2026 · pengeluaran Rp18.000 · dompet GoPay"]
+              embedding_model:
+                type: string
+                examples: [qwen/qwen3-embedding-8b]
     MeUpdate:
       type: object
       properties:
@@ -3558,6 +3652,48 @@ components:
               format: int64
               description: Satu bitcoin.
               examples: [873595869]
+    MarketHistory:
+      type: object
+      required: [asset, range, points, change, change_percent, low, high]
+      properties:
+        asset:
+          type: string
+          enum: [usd, gold, btc]
+        range:
+          type: string
+          enum: [1d, 1w, 1m, 1y, 5y]
+        points:
+          type: array
+          description: Paling sedikit dua, dari yang terlama.
+          items:
+            type: object
+            required: [at, price]
+            properties:
+              at:
+                type: string
+                format: date-time
+              price:
+                type: integer
+                format: int64
+                description: Rupiah untuk satu dolar, satu gram emas, atau satu bitcoin.
+                examples: [2166621]
+        change:
+          type: integer
+          format: int64
+          description: Harga terbaru dikurangi harga pertama.
+          examples: [34208]
+        change_percent:
+          type: number
+          description: Dua desimal.
+          examples: [1.6]
+        low:
+          type: integer
+          format: int64
+          examples: [2125000]
+        high:
+          type: integer
+          format: int64
+          examples: [2170000]
     Health:
       type: object
       required: [period, surplus, emergency, obligations, completeness]
@@ -4106,7 +4242,7 @@ components:
           examples: ["2026-12-24T03:00:00Z"]
     Message:
       type: object
-      required: [id, role, content, tools, cut, created_at]
+      required: [id, role, content, tools, citations, cut, created_at]
       properties:
         id:
           type: string
@@ -4118,7 +4254,7 @@ components:
           examples: [assistant]
         content:
           type: string
-          description: Teks biasa, tanpa Markdown.
+          description: Teks biasa, tanpa Markdown. `[1]` menunjuk `citations`.
           examples: ["Rp18.000 untuk makan."]
         tools:
           type: array
@@ -4126,6 +4262,11 @@ components:
           items:
             type: string
             examples: [get_spending_by_category]
+        citations:
+          type: array
+          description: Sumber yang ditunjuk jawaban, urut nomor. Kosong di pesan `user`.
+          items:
+            $ref: "#/components/schemas/Citation"
         cut:
           type: boolean
           description: Jawabannya terpotong di batas panjang.
@@ -4134,6 +4275,32 @@ components:
           type: string
           format: date-time
           examples: ["2026-12-24T03:00:00Z"]
+    Citation:
+      type: object
+      required: [n, kind, source_id, title, text]
+      description: Sumber seperti isinya saat jawaban dibuat.
+      properties:
+        n:
+          type: integer
+          minimum: 1
+          description: Nomor di dalam `content`.
+          examples: [1]
+        kind:
+          type: string
+          enum: [knowledge, note, period_summary]
+          examples: [knowledge]
+        source_id:
+          type: string
+          description: >-
+            Untuk `note` id transaksi, untuk `period_summary` tanggal awal
+            periode, untuk `knowledge` nama materi dan judul bagiannya.
+          examples: ["dana-darurat#Apa itu dana darurat"]
+        title:
+          type: string
+          examples: ["Materi: Dana darurat › Apa itu dana darurat"]
+        text:
+          type: string
+          examples: ["Dana darurat adalah uang yang disimpan khusus untuk hal tidak terduga."]
     ClientId:
       type: string
       format: uuid

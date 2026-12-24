@@ -127,14 +127,20 @@ func (s *Service) allow(ctx context.Context, userID string) (zone string, err er
 	if err != nil {
 		return "", err
 	}
-	// shortcut: deleted accounts leave the sum, and calls that run at the same
-	// time can go over by their own cost; the credit limit of the key holds then.
+	return zone, s.withinBudget(ctx)
+}
+
+// withinBudget refuses when the calls of this month already cost the budget.
+func (s *Service) withinBudget(ctx context.Context) error {
+	// shortcut: deleted accounts leave the sum, shared material is not counted in
+	// it, and calls that run at the same time can go over by their own cost; the
+	// credit limit of the key holds then.
 	month := s.now().UTC()
 	var spent bool
-	err = s.db.QueryRowContext(ctx, `SELECT coalesce(sum(cost_usd), 0) >= $2 FROM ai_usage WHERE day >= $1`,
+	err := s.db.QueryRowContext(ctx, `SELECT coalesce(sum(cost_usd), 0) >= $2 FROM ai_usage WHERE day >= $1`,
 		time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC), s.cfg.MonthlyBudget).Scan(&spent)
 	if err == nil && spent {
 		err = errBudget
 	}
-	return zone, err
+	return err
 }

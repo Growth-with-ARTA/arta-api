@@ -27,10 +27,11 @@ Repo ini adalah **sumber utama** untuk produk, aturan bisnis, data, API, AI, dan
 | [0004](adr/0004-auth-dan-email.md) | Bearer token, pendaftaran dengan persetujuan admin, Brevo |
 | [0005](adr/0005-angka-lewat-tool-rag-untuk-teks.md) | Angka lewat tool calling, RAG hanya untuk teks |
 | [0006](adr/0006-llm-openrouter.md) | DeepSeek V4.1 Flash dengan beberapa penyedia |
-| [0007](adr/0007-embedding-dan-retrieval.md) | `bge-m3`, hybrid search, tanpa indeks HNSW dulu |
+| [0007](adr/0007-embedding-dan-retrieval.md) | Hybrid search tanpa indeks HNSW dulu; modelnya digantikan 0011 |
 | [0008](adr/0008-tujuh-tangga.md) | 7 Tangga Ternak Uang dan basis dana darurat |
 | [0009](adr/0009-offline-first-sinkronisasi.md) | Sinkronisasi untuk aplikasi offline-first |
 | [0010](adr/0010-hapus-lewat-patch.md) | Hapus dan kembalikan lewat `PATCH` |
+| [0011](adr/0011-pencarian-menurut-makna.md) | Vektor dari makna catatan, saring tanggal di SQL, toleransi salah ketik |
 
 ## Aturan memperbarui dokumen
 

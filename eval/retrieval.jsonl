@@ -1,0 +1,81 @@
+{"group":"basic","tool":"search_knowledge","query":"apa itu 7 tangga ternak uang","expect":"› Apa itu 7 Tangga"}
+{"group":"basic","tool":"search_knowledge","query":"berapa uang cair minimal yang harus saya pegang di tangga pertama","expect":"› Tangga 1:"}
+{"group":"basic","tool":"search_knowledge","query":"apakah kartu kredit harus dilunasi dulu di tangga kedua","expect":"› Tangga 2:"}
+{"group":"basic","tool":"search_knowledge","query":"kapan tangga investasi dianggap lulus","expect":"› Tangga 4:"}
+{"group":"basic","tool":"search_knowledge","query":"saya tidak punya anak, bagaimana tangga pendidikan","expect":"› Tangga 5:"}
+{"group":"basic","tool":"search_knowledge","query":"tangga soal rumah dan KPR","expect":"› Tangga 6:"}
+{"group":"basic","tool":"search_knowledge","query":"kenapa tangga saya turun lagi","expect":"› Kenapa status tangga bisa turun"}
+{"group":"basic","tool":"search_knowledge","query":"pembagian 50 30 20 itu apa","expect":"› Apa itu 50/30/20"}
+{"group":"basic","tool":"search_knowledge","query":"bedanya kebutuhan dan keinginan","expect":"› Kebutuhan dan keinginan"}
+{"group":"basic","tool":"search_knowledge","query":"tabungan dihitung dari mana","expect":"› Tabungan dan yang belum dialokasikan"}
+{"group":"basic","tool":"search_knowledge","query":"bagaimana rencana alokasi membagi gaji","expect":"› Rencana alokasi adaptif"}
+{"group":"basic","tool":"search_knowledge","query":"apa gunanya dana darurat","expect":"› Apa itu dana darurat"}
+{"group":"basic","tool":"search_knowledge","query":"target dana darurat kalau sudah menikah","expect":"› Berapa targetnya"}
+{"group":"basic","tool":"search_knowledge","query":"apa itu bunga berbunga","expect":"› Apa itu compounding"}
+{"group":"basic","tool":"search_knowledge","query":"pengaruh inflasi ke hasil simulasi","expect":"› Inflasi dan nilai riil"}
+{"group":"basic","tool":"search_knowledge","query":"cara mencatat admin waktu top up","expect":"› Cara mencatat biaya admin"}
+{"group":"basic","tool":"search_knowledge","query":"apa maksudnya belum tercatat","expect":"› Cocokkan saldo dan belum tercatat"}
+{"group":"basic","tool":"search_knowledge","query":"periode gajian mulai tanggal berapa","expect":"› Periode"}
+{"group":"basic","tool":"search_knowledge","query":"harga emas di ARTA beda dengan toko","expect":"› Harga pasar"}
+{"group":"basic","tool":"search_knowledge","query":"kapan anggaran dianggap melebihi","expect":"› Anggaran dan tujuan"}
+{"group":"basic","tool":"search_my_notes","query":"ngopi bareng teman","expect":"Kedai Kopi Senja"}
+{"group":"basic","tool":"search_my_notes","query":"servis motor","expect":"Bengkel Maju"}
+{"group":"basic","tool":"search_my_notes","query":"beli obat waktu sakit","expect":"Apotek Sehat"}
+{"group":"basic","tool":"search_my_notes","query":"bayar listrik","expect":"PLN"}
+{"group":"basic","tool":"search_my_notes","query":"pulang kampung naik kereta","expect":"Travel Nusantara"}
+{"group":"basic","tool":"search_my_notes","query":"periksa gigi","expect":"Klinik Gigi Senyum"}
+{"group":"basic","tool":"search_my_notes","query":"hadiah untuk saudara","expect":"Kosmetik Ayu"}
+{"group":"basic","tool":"search_my_notes","query":"uang untuk orang tua","expect":"kiriman bulanan"}
+{"group":"basic","tool":"search_my_notes","query":"keperluan hewan peliharaan","expect":"Petshop Meong"}
+{"group":"basic","tool":"search_my_notes","query":"belajar untuk ujian sertifikasi","expect":"Toko Buku Pelita"}
+{"group":"typo","tool":"search_my_notes","query":"bengkl maju","expect":"Bengkel Maju"}
+{"group":"typo","tool":"search_my_notes","query":"indihom","expect":"Indihome"}
+{"group":"typo","tool":"search_my_notes","query":"apotik","expect":"Apotek Sehat"}
+{"group":"typo","tool":"search_my_notes","query":"petsop","expect":"Petshop Meong"}
+{"group":"typo","tool":"search_my_notes","query":"tokped rak","expect":"rak buku kayu"}
+{"group":"typo","tool":"search_my_notes","query":"londri","expect":"Laundry Bersih"}
+{"group":"typo","tool":"search_knowledge","query":"apa itu kompaunding","expect":"› Apa itu compounding"}
+{"group":"typo","tool":"search_knowledge","query":"dana darurrat buat apa","expect":"› Apa itu dana darurat"}
+{"group":"crowded","tool":"search_my_notes","query":"pernah ngopi di mana saja","expect":"Roti Bakar Eddy"}
+{"group":"crowded","tool":"search_my_notes","query":"makan siang di mana saja","expect":"Warung Bu Tini"}
+{"group":"crowded","tool":"search_my_notes","query":"ongkos perjalanan","expect":"Travel Nusantara"}
+{"group":"crowded","tool":"search_my_notes","query":"belanja dapur","expect":"Pasar Minggu"}
+{"group":"latest","tool":"search_my_notes","query":"terakhir beli kopi harian","expect":"Kopi Tetangga","days_ago":1}
+{"group":"latest","tool":"search_my_notes","query":"terakhir naik ojek ke kantor","expect":"Gojek","days_ago":1}
+{"group":"latest","tool":"search_my_notes","query":"kapan terakhir belanja di minimarket","expect":"Indomaret","days_ago":2}
+{"group":"latest","tool":"search_my_notes","query":"kapan terakhir isi pulsa","expect":"Telkomsel","days_ago":10}
+{"group":"dated","tool":"search_my_notes","query":"ke bengkel","expect":"ganti aki","from_days":120,"to_days":100}
+{"group":"dated","tool":"search_my_notes","query":"beli kopi","expect":"Kopi Tetangga","days_ago":99,"from_days":100,"to_days":99}
+{"group":"dated","tool":"search_my_notes","query":"beli alas kaki","expect":"sandal gunung","from_days":140,"to_days":120}
+{"group":"dated","tool":"search_my_notes","query":"naik ojek","expect":"Gojek","days_ago":61,"from_days":62,"to_days":61}
+{"group":"meaning","tool":"search_my_notes","query":"siapa yang masih berutang ke saya","expect":"dipinjam Dimas"}
+{"group":"meaning","tool":"search_my_notes","query":"biaya kacamata","expect":"Optik Terang"}
+{"group":"meaning","tool":"search_my_notes","query":"pajak kendaraan","expect":"Samsat Kota"}
+{"group":"meaning","tool":"search_my_notes","query":"liburan kemarin tidur di hotel mana","expect":"Penginapan Lestari"}
+{"group":"meaning","tool":"search_my_notes","query":"sumbangan pernikahan teman","expect":"nikahan Rani"}
+{"group":"meaning","tool":"search_my_notes","query":"berobat maag","expect":"RS Harapan"}
+{"group":"meaning","tool":"search_my_notes","query":"beli perabot","expect":"rak buku kayu"}
+{"group":"meaning","tool":"search_my_notes","query":"donasi ke tempat ibadah","expect":"Masjid Al Ikhlas"}
+{"group":"none","tool":"search_my_notes","query":"tiket konser musik jazz","expect":""}
+{"group":"none","tool":"search_my_notes","query":"biaya servis AC rumah","expect":""}
+{"group":"none","tool":"search_my_notes","query":"beli kamera","expect":""}
+{"group":"none","tool":"search_knowledge","query":"cara memasang instalasi listrik","expect":""}
+{"group":"none","tool":"search_knowledge","query":"siapa presiden Prancis","expect":""}
+{"group":"period","tool":"search_my_notes","query":"bagaimana keuangan saya bulan itu","expect":"Ringkasan ","from_days":70,"to_days":60}
+{"group":"period","tool":"search_my_notes","query":"pengeluaran terbesar periode lalu","expect":"Ringkasan ","from_days":45,"to_days":40}
+{"group":"heldout","tool":"search_my_notes","query":"nonton di bioskop","expect":"Bioskop Galaksi"}
+{"group":"heldout","tool":"search_my_notes","query":"kapan saya beli sepatu","expect":"sepatu lari"}
+{"group":"heldout","tool":"search_my_notes","query":"wifi rumah","expect":"Indihome"}
+{"group":"heldout","tool":"search_my_notes","query":"casan leptop","expect":"charger laptop"}
+{"group":"heldout","tool":"search_my_notes","query":"fitnes","expect":"Gym Perkasa"}
+{"group":"heldout","tool":"search_my_notes","query":"transfer buat mama","expect":"kiriman bulanan"}
+{"group":"heldout","tool":"search_my_notes","query":"ban motor kempes","expect":"tambal ban"}
+{"group":"heldout","tool":"search_my_notes","query":"langganan streaming","expect":"Netflix","days_ago":4}
+{"group":"heldout","tool":"search_my_notes","query":"nyuci baju","expect":"Laundry Bersih"}
+{"group":"heldout","tool":"search_my_notes","query":"beli bensin","expect":"Pertamina","days_ago":89,"from_days":90,"to_days":85}
+{"group":"heldout","tool":"search_knowledge","query":"kalau gaji pas-pasan harus nabung berapa persen","expect":"50/30/20"}
+{"group":"heldout","tool":"search_knowledge","query":"cicilan rumah kapan boleh dilunasi","expect":"› Tangga 6:"}
+{"group":"heldout","tool":"search_knowledge","query":"kenapa saldo di aplikasi beda dengan uang asli","expect":"› Cocokkan saldo dan belum tercatat"}
+{"group":"heldout","tool":"search_knowledge","query":"jajan kopi masuk needs atau wants","expect":"› Kebutuhan dan keinginan"}
+{"group":"heldout","tool":"search_knowledge","query":"uang jaga-jaga kalau dipecat","expect":"› Apa itu dana darurat"}
+{"group":"heldout","tool":"search_knowledge","query":"uang saya nilainya berkurang karena harga naik","expect":"› Inflasi dan nilai riil"}

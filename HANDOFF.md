@@ -5,7 +5,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 ## Ringkas
 
 - Produksi menjalankan `v0.5.0` (F1.0 sampai F5.1): API, web, dan APK.
-- F5.0 (pagar AI) selesai: `go run ./cmd/aicheck` lolos pada ketiga penyedia (2026-12-24). F5.1 (chat dengan data) sudah jadi di kedua repo dan diuji dengan penyedia tiruan. Berikutnya **F5.2 RAG**. Aturannya di [AI dan RAG](docs/06-ai-rag.md), tugasnya di [roadmap](docs/10-roadmap.md).
+- **F5.2 (RAG) dan grafik harga pasar sudah dibuat di kedua repo (2026-12-24), belum di-commit dan belum dipasang.** Syarat selesai F5.2 "set evaluasi lolos" **belum terpenuhi**: recall@5 belum diukur dengan model sungguhan. Berikutnya **F5.3 Insight berkala** ([roadmap](docs/10-roadmap.md)).
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Yang pertama adalah batas kredit kunci OpenRouter.
 
 ## Posisi sekarang
@@ -32,6 +32,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F4.4 **selesai** (2026-12-24): `POST /analysis/compounding` dan Simulator di Wawasan, dengan grafik pertama aplikasi. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 kasus acak yang dihitung ulang bulan demi bulan) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
 - F5.0 **selesai** (2026-12-24): `internal/ai` (klien OpenRouter, persetujuan, kuota harian, anggaran bulanan), `PUT /me/ai-consent`, `ai_usage` (migrasi 10, hanya menambah tabel), serta layar persetujuan di Tanya dan di Akun. Diuji dengan tes otomatis terhadap penyedia tiruan dan di browser bersama API lokal. `aicheck` dijalankan pengelola 2026-12-24: awalnya 404, lalu lolos pada Cohere, Cloudflare, dan InferenceNet setelah setelan privasi akun OpenRouter diubah.
 - F5.1 **selesai dibuat** (2026-12-24): `internal/chat` (`/conversations`, SSE, ringkasan), sepuluh tool baca di `internal/ledger/tools.go`, dan migrasi 11 (hanya menambah tabel). Di aplikasi: layar Tanya dan percakapan. Diuji dengan tes otomatis dan di browser terhadap penyedia tiruan. Satu pertanyaan fiktif juga dijawab model sungguhan dengan angka yang benar (2026-12-24, 4 detik). Yang menjawab **Google**, penyedia cadangan di luar `AI_PROVIDER_ORDER` yang memakai Safety Retention, karena saat itu ketiga penyedia pilihan tersaring setelan akun ([setelannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Yang belum diketahui: seberapa patuh model sungguhan pada instruksinya (memanggil tool yang tepat, tidak memakai Markdown, menjawab "tidak ada di data ARTA").
+- F5.2 **selesai dibuat** (2026-12-24): `knowledge/`, `internal/rag` (indeks dan pencarian hybrid), embedding di `internal/ai`, ringkasan periode di `internal/ledger/records.go`, tool `search_knowledge` dan `search_my_notes`, sitasi, dan migrasi 12 (dua tabel dan satu kolom baru). Di aplikasi: sumber di bawah jawaban yang bisa diketuk. Mesin pencarinya lalu ditulis ulang di hari yang sama ([ADR 0011](docs/adr/0011-pencarian-menurut-makna.md)): recall@5 naik dari 0,88 menjadi 1,00 pada set evaluasi yang sama. Diuji dengan tes otomatis, evaluasi memakai model sungguhan, dan tujuh pertanyaan ke model bahasa sungguhan atas akun fiktif. Migrasi 13 mematikan persetujuan AI lama, atas keputusan pengelola, supaya setiap orang menyetujui teks yang baru.
+- Diminta pengelola 2026-12-24: grafik harga dolar, emas, dan bitcoin (`GET /market/history`, layar `/harga/:asset`), per hari, minggu, bulan, 1 tahun, dan 5 tahun. Datanya dari Yahoo Finance yang bukan API resmi. Diuji dengan tes otomatis dan di browser dari laptop.
 - `v0.5.0` (F4.1 sampai F5.1) **terpasang 2026-12-24**: API dengan skema 11, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.5.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, dan transaksi tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. `AI_API_KEY` sudah diisi pengelola di server, tetapi **Tanya ARTA di produksi belum dicoba**, karena butuh akun yang masuk.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
@@ -46,7 +48,7 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 1. **[P]** Pastikan kunci OpenRouter punya batas kredit. Setelan privasinya sudah benar (2026-12-24); jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Kuncinya sudah ada di `.env` lokal.
 2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
 3. **[P]** Masuk di `v0.5.0`, setujui AI di Tanya ARTA, lalu ajukan satu pertanyaan. Bila gagal, lihat baris `ai call` di `docker logs arta-arta-api-1`.
-4. **F5.2**: RAG. Embedding dan evaluasinya juga membutuhkan API key.
+4. **[P]** Buat kunci OpenRouter terpisah berbatas kecil, lalu simpan sebagai secret `RAG_EVAL_API_KEY` di repo arta-api, supaya recall@5 juga terukur di CI. Di laptop sudah diukur ([hasilnya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web `v0.5.0` dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
@@ -76,7 +78,7 @@ Untuk akun uji: daftar di aplikasi dengan email `@example.com`, buka tautannya d
 
 ## Isian yang dibutuhkan dari pengelola
 
-Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang perlu diisi, supaya ada akun yang bisa masuk, dan `AI_API_KEY` untuk Tanya ARTA; sisanya punya nilai bawaan. Selama `AI_API_KEY` terisi, pertanyaan dari server lokal benar-benar terkirim ke OpenRouter, jadi pakai data fiktif.
+Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang perlu diisi, supaya ada akun yang bisa masuk, dan `AI_API_KEY` untuk Tanya ARTA; sisanya punya nilai bawaan. Selama `AI_API_KEY` terisi, pertanyaan dari server lokal benar-benar terkirim ke OpenRouter. Sejak F5.2 server juga mengirim catatan dan ringkasan semua akun lokal yang sudah menyetujui AI, tanpa menunggu pertanyaan, jadi pakai data fiktif.
 
 | Fase | Dari pengelola | Bisa dibuat agen |
 |---|---|---|
@@ -89,7 +91,9 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 - SQLite aplikasi di Safari iOS.
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Kepatuhan model sungguhan pada instruksi Tanya ARTA, di luar satu pertanyaan yang sudah dicoba.
-- Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).
+- Kualitas pencarian pada catatan sungguhan. Evaluasinya memakai catatan fiktif yang dibuat orang yang sama dengan mesinnya.
+- Sumber grafik harga (Yahoo Finance) dari VPS. Kalau VPS ditolak, grafik menampilkan pesan gagal; harga di Beranda tidak terpengaruh.
+- Data per 15 menit emas dari sumber itu bisa berlubang (24 Des: berhenti pukul 11.45 WIB selama berjam-jam). Titik grafik berjarak sama, jadi lubangnya tidak terlihat.
 
 ## Sudah disepakati (2026-12-23)
 
@@ -124,7 +128,6 @@ Usulan agen yang sudah ditulis di dokumen tetapi **belum dikonfirmasi** pengelol
 
 Lainnya:
 
-- Rerank dimatikan sampai evaluasi menunjukkan manfaat.
 - Bila jawaban `/auth/refresh` hilang di jalan, mencoba lagi setelah 10 detik dianggap pemakaian ulang dan pengguna harus masuk lagi. Ditinjau di F2.0: dibiarkan, karena catatan yang belum terkirim tetap ada setelah masuk lagi.
 - Semua akses database memakai SQL langsung lewat `database/sql`. GORM ([ADR 0003](docs/adr/0003-stack-backend.md)) belum terpakai: dompet dan kategori pun butuh penguncian dan nomor urut.
 
@@ -136,4 +139,4 @@ Lainnya:
 | API key OpenRouter khusus ARTA, dengan batas kredit | `.env` VPS |
 | Kredensial SMTP Brevo | `.env` VPS |
 | Kredensial push image | GitHub Actions (`GITHUB_TOKEN`) |
-| API key OpenRouter untuk `rag-eval` (F5.2), batas kecil | Secret GitHub Actions |
+| API key OpenRouter untuk `rag-eval`, batas kecil (`RAG_EVAL_API_KEY`) | Secret GitHub Actions |

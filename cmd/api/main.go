@@ -25,6 +25,7 @@ import (
 	"arta-api/internal/ledger"
 	"arta-api/internal/mail"
 	"arta-api/internal/market"
+	"arta-api/internal/rag"
 )
 
 func main() {
@@ -68,10 +69,13 @@ func run(log *slog.Logger) error {
 	prices := market.NewSource()
 	books := ledger.NewService(db, log, prices.Latest)
 	books.Register(api, accounts.Authenticate)
+	prices.Register(api, accounts.Authenticate, log)
 	if cfg.AI.Key == "" {
 		log.Warn("AI_API_KEY is empty: Tanya ARTA answers nothing")
 	}
-	chat.NewService(db, log, ai.NewService(cfg.AI, db, log), books).Register(api, accounts.Authenticate)
+	model := ai.NewService(cfg.AI, db, log)
+	search := rag.NewService(db, log, model, books)
+	chat.NewService(db, log, model, books, search).Register(api, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -88,6 +92,10 @@ func run(log *slog.Logger) error {
 			log.Error("cleanup failed", "error", err)
 		}
 	})
+	// Without a key there is nothing to make vectors with.
+	if cfg.AI.Key != "" {
+		go repeat(ctx, 5*time.Second, search.Work)
+	}
 	// They change once a day, at no fixed hour.
 	go repeat(ctx, time.Hour, func(ctx context.Context) {
 		if err := prices.Refresh(ctx); err != nil && ctx.Err() == nil {

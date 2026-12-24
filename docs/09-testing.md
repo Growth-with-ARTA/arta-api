@@ -49,7 +49,7 @@ $env:TEST_DATABASE_URL = "postgres://arta:arta@127.0.0.1:5433/arta_test?sslmode=
 go test -tags=integration ./...
 ```
 
-Tes `internal/auth` dan `internal/ledger` membuat database sementara sendiri (`internal/testdb`) di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
+Tes `internal/ai`, `auth`, `chat`, `ledger`, `rag`, dan `eval` membuat database sementara sendiri (`internal/testdb`) di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
 
 Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
 
@@ -61,7 +61,7 @@ Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
 | integration | layanan `pgvector/pgvector:pg17`, `go test -tags=integration` |
 | contract | lint `openapi.yaml` |
 | security | `govulncheck` |
-| rag-eval | saat `internal/rag`, `knowledge/`, atau prompt berubah; butuh secret OpenRouter |
+| rag-eval | workflow terpisah, saat `internal/rag`, `internal/ai`, `internal/ledger/records.go`, `knowledge/`, atau `eval/` berubah; butuh secret `RAG_EVAL_API_KEY`, tanpa itu hanya memberi peringatan |
 | image | saat tag `v*`: build dan push ke `ghcr.io/growth-with-arta/arta-api` (harus huruf kecil, jadi jangan memakai `${{ github.repository }}` mentah) |
 
 Dockerfile: `golang:1.27.5-alpine` untuk build, `gcr.io/distroless/static-debian12:nonroot` untuk runtime.

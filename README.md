@@ -12,7 +12,7 @@ Aplikasi (Flutter Android dan web): [arta-app](https://github.com/Growth-with-AR
 |---|---|
 | API | Go 1.27, Gin |
 | Database | PostgreSQL 17 + pgvector, di VPS sendiri |
-| AI | OpenRouter: DeepSeek V4.1 Flash, embedding `baai/bge-m3` |
+| AI | OpenRouter: DeepSeek V4.1 Flash, embedding `qwen/qwen3-embedding-8b` |
 | Email | Brevo (SMTP) |
 | Deploy | Docker Compose di VPS, HTTPS lewat Caddy dan `sslip.io` |
 

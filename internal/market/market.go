@@ -1,4 +1,5 @@
-// Package market keeps the latest public prices of a few things in rupiah.
+// Package market keeps public prices of a few things in rupiah: the latest ones,
+// and how they moved.
 package market
 
 import (
@@ -9,6 +10,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -34,11 +36,13 @@ type Source struct {
 	addresses []string
 	client    http.Client
 	latest    atomic.Pointer[Prices]
+	charts    string   // where the history comes from, ending in a slash
+	histories sync.Map // "gold 1d" to *cached
 }
 
 // NewSource has no prices until the first Refresh.
 func NewSource() *Source {
-	return &Source{addresses: addresses, client: http.Client{Timeout: 15 * time.Second}}
+	return &Source{addresses: addresses, client: http.Client{Timeout: 15 * time.Second}, charts: chartAddress}
 }
 
 // Latest is null until there are prices. It never waits.

@@ -1,0 +1,55 @@
+# Measures the search of Tanya ARTA with a real embedding model, on made-up
+# records (eval/). It costs money, so it runs only when the search or its
+# material changes, and only when the secret is there.
+name: RAG eval
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - internal/rag/**
+      - internal/ai/**
+      - internal/ledger/records.go
+      - knowledge/**
+      - eval/**
+  pull_request:
+    paths:
+      - internal/rag/**
+      - internal/ai/**
+      - internal/ledger/records.go
+      - knowledge/**
+      - eval/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: arta
+          POSTGRES_PASSWORD: arta
+          POSTGRES_DB: arta_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arta -d arta_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgres://arta:arta@localhost:5432/arta_test?sslmode=disable
+      RAG_EVAL_API_KEY: ${{ secrets.RAG_EVAL_API_KEY }}
+    steps:
+      - if: env.RAG_EVAL_API_KEY == ''
+        run: echo "::warning::RAG_EVAL_API_KEY is not set, so recall@5 was not measured."
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -tags=integration,rageval -count=1 -v ./eval

@@ -28,6 +28,7 @@ import (
 	"arta-api/internal/httpx"
 	"arta-api/internal/ledger"
 	"arta-api/internal/market"
+	"arta-api/internal/rag"
 	"arta-api/internal/testdb"
 )
 
@@ -40,9 +41,11 @@ type env struct {
 	db     *sql.DB
 	server *httptest.Server
 	router *gin.Engine
+	search *rag.Service
 
 	mu       sync.Mutex
-	requests []string // what the provider got
+	requests []string // what the provider got, without the requests for vectors
+	embedded []string // the texts that went out for vectors
 	// respond plays the provider for the request with this number, from 1.
 	respond func(n int, w http.ResponseWriter, r *http.Request)
 }
@@ -52,6 +55,12 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	e := &env{T: t, db: testdb.New(t)}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
+		if r.URL.Path == "/embeddings" {
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			e.embedded = append(e.embedded, testdb.Embeddings(w, raw)...)
+			return
+		}
 		e.mu.Lock()
 		e.requests = append(e.requests, string(raw))
 		n := len(e.requests)
@@ -76,7 +85,9 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	api := router.Group("/api/v1")
 	accounts.Register(api)
 	books.Register(api, accounts.Authenticate)
-	NewService(e.db, log, ai.NewService(cfg, e.db, log), books).Register(api, accounts.Authenticate)
+	model := ai.NewService(cfg, e.db, log)
+	e.search = rag.NewService(e.db, log, model, books)
+	NewService(e.db, log, model, books, e.search).Register(api, accounts.Authenticate)
 	e.router = router
 	e.server = httptest.NewServer(router)
 	t.Cleanup(e.server.Close)
@@ -463,5 +474,72 @@ func TestSummary(t *testing.T) {
 	}
 	if n := len(e.do(200, "GET", "/conversations/"+conversation+"/messages", budi, nil)["items"].([]any)); n != 24 {
 		t.Fatalf("%d messages are left to read", n)
+	}
+}
+
+// "Apa itu dana darurat?" is answered from the material, "kopi apa?" from the
+// notes, and both say where from.
+func TestAnswerWithSources(t *testing.T) {
+	e := setup(t, nil)
+	budi, ada := e.user("budi"), e.user("ada")
+	note := func(token, merchant string) {
+		t.Helper()
+		id := e.do(200, "GET", "/accounts", token, nil)["items"].([]any)[0].(object)["id"]
+		var category any
+		for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
+			if c := item.(object); c["name"] == "Makan & Minum" {
+				category = c["id"]
+			}
+		}
+		e.do(201, "POST", "/transactions", token, object{"id": uuid.NewString(), "type": "expense", "account_id": id,
+			"category_id": category, "amount": 25000, "merchant": merchant, "note": "kopi susu", "occurred_at": time.Now().Format(time.RFC3339)})
+	}
+	note(budi, "Kedai Budi")
+	note(ada, "Kedai Ada")
+	e.search.Work(context.Background())
+
+	first := 0
+	e.respond = func(n int, w http.ResponseWriter, _ *http.Request) {
+		switch n - first {
+		case 1:
+			write(w, call("search_knowledge", `{"query":"apa itu dana darurat"}`))
+		case 2:
+			write(w, call("search_my_notes", `{"query":"kopi susu","user_id":"ada"}`))
+		default:
+			write(w, text("Dana darurat untuk hal tak terduga [1]. Anda membeli kopi susu [6, 99]."), end)
+		}
+	}
+	conversation := uuid.NewString()
+	events := e.ask(budi, conversation, uuid.NewString(), "Apa itu dana darurat, dan kopi apa yang saya beli?")
+	if names(events) != "tool tool token done" {
+		t.Fatalf("events = %v", events)
+	}
+	answer := events[3].data["message"].(object)
+	citations := answer["citations"].([]any)
+	if answer["content"] != "Dana darurat untuk hal tak terduga [1]. Anda membeli kopi susu [6]." || len(citations) != 2 {
+		t.Fatalf("answer = %v", answer)
+	}
+	material, mine := citations[0].(object), citations[1].(object)
+	if material["kind"] != "knowledge" || !strings.Contains(material["title"].(string), "Dana darurat") ||
+		mine["kind"] != "note" || !strings.Contains(mine["text"].(string), "Kedai Budi") || mine["n"] != 6.0 {
+		t.Fatalf("citations = %v", citations)
+	}
+	for _, request := range e.sent() {
+		if strings.Contains(request, "Kedai Ada") {
+			t.Fatalf("Budi's provider got the note of Ada: %s", request)
+		}
+	}
+	// Stored as it was given, and read the same way.
+	stored := e.do(200, "GET", "/conversations/"+conversation+"/messages", budi, nil)["items"].([]any)
+	if fmt.Sprint(stored[1]) != fmt.Sprint(answer) || len(stored[0].(object)["citations"].([]any)) != 0 {
+		t.Fatalf("stored = %v", stored)
+	}
+
+	// The next turn gets the text without numbers that point at nothing.
+	first = len(e.sent())
+	e.respond = func(_ int, w http.ResponseWriter, _ *http.Request) { write(w, text("Baik."), end) }
+	e.ask(budi, conversation, uuid.NewString(), "Lanjut")
+	if last := e.sent(); strings.Contains(last[len(last)-1], "terduga [1]") || !strings.Contains(last[len(last)-1], "tak terduga.") {
+		t.Fatalf("history = %s", last[len(last)-1])
 	}
 }

@@ -112,19 +112,21 @@ Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, se
 | Tabel | Kolom penting |
 |---|---|
 | `conversations` (migrasi 11) | kunci `(user_id, id)`, `title`, `summary` dan `summary_until` (sampai pesan mana), `updated_at` |
-| `messages` (migrasi 11) | kunci `(user_id, id)`, `conversation_id`, `position`, `role` (`user`, `assistant`), `content`, `reply_to` (unik: satu jawaban per pertanyaan), `tool_calls jsonb` (nama dan argumen, tanpa hasilnya), `cut`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd`; `citations` menyusul di F5.2 |
+| `messages` (migrasi 11) | kunci `(user_id, id)`, `conversation_id`, `position`, `role` (`user`, `assistant`), `content`, `reply_to` (unik: satu jawaban per pertanyaan), `tool_calls jsonb` (nama dan argumen, tanpa hasilnya), `cut`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd`; `citations jsonb` (migrasi 12: sumber yang disitasi, seperti saat jawaban dibuat) |
 | `insights` | `user_id`, `period_start`, `period_end`, `data jsonb` (angka hitungan), `content jsonb` (temuan, saran, batasan), `model`, `provider`, `cost_usd`, `outdated_at` |
 | `ai_usage` (migrasi 10) | `(user_id, day)`, `requests`, `tokens_in`, `tokens_out`, `cost_usd`; `day` menurut zona waktu pengguna |
-| `rag_chunks` | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id`, `chunk_index`, `content`, `content_hash`, `embedding_model`, `embedding vector(1024)`, `tsv` |
-| `embedding_jobs` | `source_type`, `source_id`, `user_id`, `action` (`upsert`, `delete`), `attempts`, `run_after`, `last_error` |
+| `rag_chunks` (migrasi 12) | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id` (id transaksi, hari pertama periode, atau `file#judul`), `title`, `content`, `content_hash`, `meaning_hash` (catatan bermakna sama berbagi satu vektor), `first_day` dan `last_day` (null untuk materi), `embedding_model`, `embedding vector(1024)`, `tsv` |
+| `embedding_jobs` (migrasi 12) | satu baris per pengguna: `user_id`, `seen` (keadaan data yang terakhir diindeks), `attempts`, `run_after`, `last_error` |
 
 ```sql
-tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED
--- unik: (source_type, source_id, chunk_index, embedding_model)
+tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', title || ' ' || content)) STORED
+-- unik, NULLS NOT DISTINCT: (user_id, source_type, source_id, embedding_model)
 -- indeks: btree (user_id, embedding_model), GIN (tsv)
 ```
 
-Belum ada indeks vektor. Alasan dan ambang peninjauannya ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md).
+`user_id` ikut dalam kunci unik karena id transaksi dibuat klien, jadi dua pengguna bisa punya id yang sama.
+
+Belum ada indeks vektor. Alasan dan ambang peninjauannya ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md). Migrasi 12 juga memasang ekstensi `pg_trgm`. Migrasi 13 mematikan persetujuan AI lama, karena teks yang dulu disetujui tidak menyebut bahwa catatan dikirim sebelum pengguna bertanya.
 
 ## Migrasi
 

@@ -24,7 +24,7 @@ Kodenya di `internal/chat`.
 2. Simpan pertanyaannya. Pertanyaan pertama sekaligus membuat percakapannya, dengan awal pertanyaan sebagai judul.
 3. Susun konteks: instruksi sistem dengan tanggal hari ini dan periode berjalan, ringkasan percakapan, dan pesan yang belum diringkas. Nama pengguna dan hasil tool dari pertanyaan sebelumnya tidak ikut.
 4. Panggil model dengan daftar tool, lalu jalankan tool di server dengan `user_id` dari sesi. Maksimal 4 putaran dan 8 tool per putaran; sesudahnya model wajib menjawab (`tool_choice: none`). Argumen yang salah dikembalikan ke model sebagai `{"error": ...}`.
-5. Alirkan jawaban. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Simpan jawaban, jejak tool, penyedia, token, dan biaya. Sitasi menyusul di F5.2.
+5. Alirkan jawaban. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Nomor sitasi yang tidak merujuk sumber mana pun dibuang, lalu simpan jawaban, sumber yang disitasi (seperti isinya saat itu), jejak tool, penyedia, token, dan biaya. Penanda `[n]` tidak ikut dalam riwayat yang dikirim ke model, karena nomornya hanya berlaku di satu giliran.
 6. Bila lebih dari 20 pesan belum diringkas, ringkas semuanya kecuali 10 terakhir. Ini satu panggilan tambahan sesudah jawabannya sampai, tidak memakai jatah, dan kegagalannya tidak mengganggu. Pesan aslinya tetap tersimpan dan tetap bisa dibaca.
 
 Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke penyedia. Pertanyaannya tersimpan tanpa jawaban dan bisa dikirim ulang. Percakapan yang dihapus selagi dijawab tidak hidup lagi.
@@ -46,14 +46,14 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |
 
-Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Belum ada tool yang mengubah data. Kodenya di `internal/ledger/tools.go`, dengan fungsi yang sama seperti layarnya; dua tool pencarian terakhir menyusul di F5.2.
+Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Belum ada tool yang mengubah data. Kodenya di `internal/ledger/tools.go`, dengan fungsi yang sama seperti layarnya; dua tool pencarian ada di `internal/rag`.
 
 Hasil tool memakai nama dompet dan kategori, bukan ID, dan tanggal di zona waktu pengguna. `search_transactions` menyertakan jumlah dan total semua yang cocok, juga bila daftarnya terpotong di 50, supaya model tidak menjumlahkan sendiri.
 
 ## Aturan jawaban (instruksi sistem)
 
 - Bahasa Indonesia yang lugas, tanpa menghakimi.
-- Angka hanya dari hasil tool di giliran itu, bukan dari ingatan percakapan. Sejak F5.2, materi dan catatan disitasi `[n]`.
+- Angka hanya dari hasil tool di giliran itu, bukan dari ingatan percakapan. Materi dan catatan disitasi `[n]`.
 - "Bulan ini" berarti periode berjalan. Teks biasa tanpa Markdown.
 - Kalau tidak ditemukan: katakan "tidak ada di data atau materi ARTA".
 - Bedakan data, asumsi, dan saran umum.
@@ -64,80 +64,58 @@ Hasil tool memakai nama dompet dan kategori, bukan ID, dan tanggal di zona waktu
 
 ```mermaid
 flowchart LR
-  Q["Pertanyaan"] --> D["Dense: cosine di pgvector, 30 teratas"]
-  Q --> L["Leksikal: full-text Postgres, 30 teratas"]
+  Q["Pertanyaan, from, to"] --> M["Milik pengguna, jenis, dan tanggalnya"]
+  M --> G["Catatan bermakna sama jadi satu"]
+  G --> D["Makna: cosine di pgvector"]
+  G --> L["Kata: full-text Postgres"]
+  G --> E["Ejaan: trigram"]
   D --> F["Reciprocal Rank Fusion"]
   L --> F
-  F --> R["Rerank (opsional)"]
-  R --> T["5 potongan bersitasi"]
+  E --> F
+  F --> T["5 potongan, lalu 2 ringkasan periode"]
 ```
 
 ### Pemotongan (chunking)
 
-- Materi: satu gagasan per potongan, dipotong per judul, sekitar 300 token, diawali jalur judulnya.
-- Catatan: satu transaksi satu potongan, misalnya `23 Des 2026 · pengeluaran Rp18.000 · Makan & Minum · GoPay · Kedai Kopi: kopi sama teman`. Transaksi tanpa catatan dan merchant tidak diindeks.
-- Ringkasan periode: total, per kelompok, kategori terbesar, perubahan mencolok.
+- Materi ada di `knowledge/`: satu potongan per judul `##`, diawali judul file dan subjudulnya.
+- Catatan: satu transaksi satu potongan berisi tanggal, jenis, jumlah, kategori, dompet, tempat, dan catatannya. Transaksi tanpa tempat dan catatan tidak diindeks. Paling banyak 5.000 catatan terbaru.
+- Ringkasan periode: total, per kelompok, kategori terbesar, dan perubahan mencolok, untuk paling banyak 24 periode tertutup yang ada catatannya.
 
 ### Embedding
 
-`baai/bge-m3` lewat OpenRouter, 1024 dimensi, `provider: {"zdr": true, "data_collection": "deny"}`.
+`qwen/qwen3-embedding-8b` lewat OpenRouter, dipotong ke 1024 dimensi, `provider: {"zdr": true, "data_collection": "deny"}`. Pertanyaan diawali instruksi (`ai.AsQuestion`), karena modelnya dilatih begitu; catatan dan materi tidak.
 
-Alasan memilihnya dibanding `openai/text-embedding-3-small` ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md). Mengganti model berarti mengindeks ulang semuanya; baris disaring menurut `embedding_model`.
+Vektor catatan hanya dibuat dari jenis, kategori, tempat, dan isinya. Kebiasaan yang dicatat 100 kali dikirim satu kali, dan mengubah tanggal atau jumlah tidak memanggil penyedia. Alasan dan perbandingan modelnya ada di [ADR 0011](adr/0011-pencarian-menurut-makna.md). Mengganti model berarti mengindeks ulang semuanya; baris disaring menurut `embedding_model`.
 
 ### Pencarian hybrid
 
-```sql
-WITH q AS (
-  SELECT $2::vector(1024) AS emb,
-         replace(plainto_tsquery('simple', $3)::text, '&', '|')::tsquery AS tsq
-),
-dense AS (
-  SELECT id, row_number() OVER (ORDER BY embedding <=> (SELECT emb FROM q)) AS r
-  FROM rag_chunks
-  WHERE (user_id = $1 OR user_id IS NULL) AND embedding_model = $4
-    AND source_type = ANY($5)
-  ORDER BY embedding <=> (SELECT emb FROM q)
-  LIMIT 30
-),
-lexical AS (
-  SELECT id, row_number() OVER (ORDER BY ts_rank_cd(tsv, q.tsq) DESC) AS r
-  FROM rag_chunks, q
-  WHERE (user_id = $1 OR user_id IS NULL) AND embedding_model = $4 AND tsv @@ q.tsq
-    AND source_type = ANY($5)
-  ORDER BY ts_rank_cd(tsv, q.tsq) DESC
-  LIMIT 30
-),
-fused AS (
-  SELECT id, SUM(1.0 / (60 + r)) AS score
-  FROM (SELECT * FROM dense UNION ALL SELECT * FROM lexical) s
-  GROUP BY id
-)
-SELECT c.id, c.source_type, c.source_id, c.content, f.score
-FROM fused f JOIN rag_chunks c USING (id)
-ORDER BY f.score DESC
-LIMIT 30;
-```
+SQL-nya di `Search`, `internal/rag/rag.go`.
 
-Catatan:
-
-- Hasil 30 teratas diberikan ke rerank bila aktif, lalu dipotong menjadi 5 sebelum dikirim ke model.
-- `$5` membatasi jenis sumber: `search_knowledge` memakai `knowledge`; `search_my_notes` memakai `note` dan `period_summary`.
-- Filter pemilik ada **di dalam SQL**, bukan disaring setelah hasil keluar.
-- Kata digabung dengan OR karena pertanyaan jarang cocok utuh.
-- Konfigurasi `simple` cocok untuk nama merchant dan dompet. Stemmer `indonesian` diuji lewat set evaluasi sebelum dipakai.
-- `ts_rank_cd` **bukan BM25**. Kalau evaluasi menunjukkan sisi leksikal lemah, pertimbangkan ekstensi BM25.
+- `search_knowledge` hanya mencari materi; `search_my_notes` mencari catatan dan ringkasan periode, dengan `from` dan `to` bila pertanyaannya menyebut waktu.
+- Filter pemilik ada **di dalam SQL**, bukan disaring setelah hasil keluar. Catatan dari transaksi yang sudah dihapus tidak ikut, juga sebelum indeksnya menyusul.
+- Catatan bermakna sama digabung menjadi satu. Yang tampil adalah yang katanya paling cocok, lalu yang terbaru. Model menerima `times`, yaitu berapa kali dicatat dalam rentang tanggal itu.
+- Kata pertanyaan digabung dengan OR. Kata satu huruf dan kata tanya yang umum dibuang.
+- Ejaan memakai `strict_word_similarity` untuk kata minimal 5 huruf, dan hanya untuk potongan yang katanya tidak cocok. "sebrang" menemukan "Seberang".
+- Ringkasan periode diperingkat terpisah dan paling banyak dua, karena isinya sedikit tentang segalanya dan akan menggeser catatan.
+- Pertanyaan menunggu embedding paling lama 5 detik. Sesudah itu, atau bila penyedia gagal, kata dan ejaan mencari tanpa vektor.
+- Semua tool dalam satu putaran berjalan bersamaan.
+- `ts_rank_cd` **bukan BM25**.
 
 ### Rerank
 
-Opsional lewat `RERANK_ENABLED`. Kandidat: `cohere/rerank-5-fast` di OpenRouter (endpoint ZDR tersedia). Dinyalakan hanya bila recall@5 atau urutan hasil membaik pada set evaluasi.
+Tidak dipakai. Diuji 2026-12-24 dan kalah oleh penggantian model ([ADR 0011](adr/0011-pencarian-menurut-makna.md)).
 
 ### Indeks ulang
 
-- Hanya untuk akun aktif yang sudah menyetujui AI. Saat persetujuan diberikan, catatan dan ringkasan lama diindeks sekaligus.
-- Saat persetujuan dicabut: pekerjaan yang antre dibatalkan dan semua vektor pengguna dihapus.
-- Setiap tambah, ubah, atau hapus catatan membuat pekerjaan di `embedding_jobs`.
-- Perubahan pada periode tertutup membuat ulang ringkasan periodenya dan menandai insight periode itu usang.
-- Materi diindeks ulang bila `content_hash` berubah. Hapus akun menghapus semua vektornya.
+Kodenya di `internal/rag/index.go`.
+
+- Hanya untuk akun aktif yang sudah menyetujui AI. Catatan dan ringkasan lama diindeks tidak lama setelah persetujuan.
+- API memeriksa tiap 5 detik, hanya bila `AI_API_KEY` terisi. Ia membandingkan `users.change_seq`, tanggal gajian, zona waktu, dan tanggal hari ini dengan `embedding_jobs.seen`, sehingga catatan yang ditambah, diubah, atau dihapus dan periode yang baru tertutup tertangkap tanpa antrean per tulisan.
+- Potongan seorang pengguna disusun ulang, tetapi hanya yang isinya berubah (`content_hash`) yang ditulis, dan hanya makna baru (`meaning_hash`) yang dikirim ke penyedia. Satu putaran paling banyak 20 pengguna, 512 makna per pengguna, dan 64 makna per permintaan.
+- Gagal: dicoba lagi setelah 1, 2, 4, sampai 64 menit. Tanpa anggaran: ditunda satu jam tanpa dihitung gagal.
+- Saat persetujuan dicabut, indeks dan antrean pengguna dihapus dalam transaksi yang sama, dan pengindeksan yang sedang berjalan tidak bisa menulis sesudahnya.
+- Materi diindeks saat API mulai, bila `content_hash`-nya berubah. Hapus akun menghapus semua indeksnya.
+- Menandai insight periode yang berubah sebagai usang menyusul bersama insight (F5.3).
 
 ## Insight berkala
 
@@ -208,6 +186,8 @@ Perkiraan satu pertanyaan (2 panggilan, total 6.000 token masuk dan 700 keluar) 
 
 Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. `Begin` menghitung satu pesan pengguna, `Ask` memanggil model. Keduanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
 
+Embedding (`/embeddings`, `zdr` dan `data_collection: deny`) lewat paket yang sama. Ia tidak memakai jatah pesan. Biaya indeks dan pertanyaan seorang pengguna masuk ke anggaran bulan ini; biaya indeks materi, yang tidak punya pengguna, hanya terlihat di OpenRouter.
+
 Biaya dicatat dari `usage.cost` milik OpenRouter. Bila jawaban terputus sebelum biayanya tiba, dicatat perkiraan tertinggi menurut `max_price`. Menghapus akun ikut menghapus catatan biayanya dari jumlah bulan ini.
 
 Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengaman kedua.
@@ -222,10 +202,24 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 
 ## Evaluasi
 
-- `eval/retrieval.jsonl`: pertanyaan berbahasa Indonesia beserta potongan yang seharusnya ditemukan, dengan data fiktif.
-- Ukur **recall@5**. CI gagal bila turun di bawah ambang (awal 0,8).
-- Uji jawaban: angka di jawaban harus ada di hasil tool; pertanyaan di luar data harus dijawab "tidak ada".
-- Jalankan saat kode RAG, materi, model, atau prompt berubah.
+- `eval/retrieval.jsonl`: 76 pertanyaan berbahasa Indonesia beserta potongan yang seharusnya ditemukan, dan 5 yang tidak punya jawaban. Datanya materi, 31 catatan fiktif di `eval/notes.jsonl`, dan 180 hari kebiasaan buatan (611 potongan).
+- Ukur **recall@5**. Gagal bila di bawah 0,9.
+- Hasil 2026-12-24 dengan model sungguhan:
+
+| | Mesin pertama | Sekarang |
+|---|---|---|
+| recall@5, 58 pertanyaan awal | 51/58 (0,88) | 58/58 |
+| recall@5, 16 pertanyaan yang ditulis setelah mesinnya selesai | belum diukur | 16/16 |
+| recall@5, semua | belum diukur | 76/76 |
+| MRR | 0,77 | 0,92 |
+| Mengindeks 611 potongan | 48 detik | 5 sampai 8 detik |
+
+- Penguji dan pembuat mesinnya sama, dan catatannya fiktif, jadi angka 1,00 berarti "lolos ujian ini", bukan "selalu benar".
+- Waktu satu pencarian hampir seluruhnya menunggu embedding, 0,7 sampai 2,5 detik; SQL-nya sekitar 30 ms pada 611 potongan.
+- Tujuh pertanyaan juga dijawab model bahasa sungguhan atas akun fiktif di hari yang sama, dalam 1 sampai 5 detik. Tool dan sumbernya tepat, dan "Pernah beli kamera?" dijawab tidak ada. Satu kekurangan: angka dari tool hitungan sempat diberi nomor sumber materi. Angkanya sendiri benar.
+- CI: workflow `RAG eval`, saat kode pencarian, klien model, materi, atau set evaluasinya berubah. Butuh secret `RAG_EVAL_API_KEY`; tanpa itu ia hanya memberi peringatan.
+- Di laptop, dengan `TEST_DATABASE_URL` seperti di [pengujian](09-testing.md#lokal): `go test -tags=integration,rageval -count=1 -v ./eval` dengan `RAG_EVAL_API_KEY` sebagai variabel lingkungan.
+- Belum dibuat: uji jawaban dengan model sungguhan (angka di jawaban harus ada di hasil tool; pertanyaan di luar data harus dijawab "tidak ada").
 
 ## Daftar periksa dari tips yang dikumpulkan
 
@@ -234,8 +228,8 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 | 1. Potong dokumen, satu gagasan per vektor | Dipakai |
 | 2. pgvector dengan indeks HNSW | **Ditunda**: pencarian persis per pengguna cukup cepat pada skala ini |
 | 3. Filter izin di dalam SQL | Dipakai, wajib |
-| 4. Hybrid search | Dipakai; full-text Postgres, bukan BM25 murni |
-| 5. Rerank sebelum model | Tersedia lewat API, dinyalakan bila terbukti membantu |
+| 4. Hybrid search | Dipakai; makna, kata, dan ejaan |
+| 5. Rerank sebelum model | **Tidak dipakai**: diuji, tidak sepadan dengan waktunya |
 | 6. Jawaban berdasar, sitasi atau "tidak ada" | Dipakai |
 | 7. Indeks ulang setiap perubahan | Dipakai |
-| 8. Ukur recall@5 di CI | Dipakai |
+| 8. Ukur recall@5 di CI | Diukur di laptop; di CI menunggu secret |

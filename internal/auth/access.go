@@ -199,15 +199,33 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 
 // setAIConsent keeps the moment of the last agreement, also after it is
 // withdrawn. Package ai reads ai_enabled again before everything it sends.
+// Withdrawing also throws away the search index of the user (package rag).
 func (s *Service) setAIConsent(ctx context.Context, userID string, enabled *bool) (account, error) {
 	if enabled == nil {
 		return account{}, httpx.Invalid(map[string]string{"enabled": "Pilih setuju atau tidak."})
 	}
-	return s.scanAccount(s.db.QueryRowContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return account{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	// The row of the user first: it waits for an index that is being written.
+	out, err := s.scanAccount(tx.QueryRowContext(ctx, `
 		UPDATE users SET ai_enabled = $2,
 			ai_consent_at = CASE WHEN $2 AND NOT ai_enabled THEN now() ELSE ai_consent_at END,
 			updated_at = now()
 		WHERE id = $1 RETURNING `+accountColumns, userID, *enabled))
+	if err != nil {
+		return account{}, err
+	}
+	if !*enabled {
+		for _, query := range []string{`DELETE FROM rag_chunks WHERE user_id = $1`, `DELETE FROM embedding_jobs WHERE user_id = $1`} {
+			if _, err := tx.ExecContext(ctx, query, userID); err != nil {
+				return account{}, err
+			}
+		}
+	}
+	return out, tx.Commit()
 }
 
 func parseAccessToken(secret []byte, token string) (claims accessClaims, err error) {

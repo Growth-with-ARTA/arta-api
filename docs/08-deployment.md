@@ -69,7 +69,7 @@ Berkasnya [`deploy/compose.yml`](../deploy/compose.yml), sudah terunduh di langk
 
 ## Variabel lingkungan (`/opt/arta/.env`, `chmod 600`)
 
-Ditulis oleh `setup.sh`, kecuali bagian `AI_*` (sejak F5.0) serta `EMBEDDING_*` dan `RERANK_ENABLED` (F5.2). Tanpa `AI_API_KEY`, AI mati dan bagian lain tetap berjalan; variabel `AI_*` lainnya punya nilai bawaan seperti di bawah.
+Ditulis oleh `setup.sh`, kecuali bagian `AI_*` (sejak F5.0). Tanpa `AI_API_KEY`, AI mati dan bagian lain tetap berjalan; variabel `AI_*` lainnya punya nilai bawaan seperti di bawah.
 
 ```env
 ARTA_IMAGE=ghcr.io/growth-with-arta/arta-api
@@ -99,9 +99,6 @@ AI_MODEL=deepseek/deepseek-v4.1-flash-1017
 AI_PROVIDER_ORDER=cohere/fp8,cloudflare,inference-net/fp8
 AI_MAX_PRICE_PROMPT=0.30
 AI_MAX_PRICE_COMPLETION=1.20
-EMBEDDING_MODEL=baai/bge-m3
-EMBEDDING_DIMENSIONS=1024
-RERANK_ENABLED=false
 AI_USER_DAILY_MESSAGES=30
 AI_GLOBAL_MONTHLY_BUDGET_USD=5
 ```
@@ -111,6 +108,8 @@ AI_GLOBAL_MONTHLY_BUDGET_USD=5
 ```bash
 docker network inspect sela-vps_default -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
+
+F5.2 tidak menambah variabel: model embedding ada di kode. Begitu versinya terpasang dan `AI_API_KEY` terisi, catatan semua akun yang sudah menyetujui AI diindeks dengan sendirinya. Migrasi 13 mematikan persetujuan lama, jadi tiap pengguna menyetujui lagi lebih dulu. Ekstensi `pg_trgm` dipasang oleh migrasi 12; pemilik database boleh memasangnya sendiri.
 
 API menolak menyala di produksi bila variabel akun, email, atau proxy masih kosong.
 

@@ -149,6 +149,8 @@ Indikator tidak digabung menjadi satu skor.
 
 Harga 1 dolar AS, 1 gram emas, dan 1 bitcoin dalam rupiah hanya informasi. Tidak ada saldo, target, atau indikator yang dihitung darinya. Emas adalah harga dunia per troy ounce dibagi 31,1034768 gram, jadi berbeda dari harga jual toko. Tanggal harganya selalu ikut ditampilkan.
 
+Grafik harga memakai sumber lain ([arsitektur](03-architecture.md#komponen)), jadi angka terakhirnya bisa sedikit berbeda dari Beranda, terutama emas yang di grafik memakai harga kontrak berjangka COMEX. Harga emas dan bitcoin di grafik dikalikan kurs dolar terakhir pada saat yang sama atau sebelumnya. Rentang `1d` adalah 24 jam sebelum harga terbaru, `1w` 7 hari, dan `1m` 31 hari. Perubahan adalah harga terbaru dibandingkan harga pertama di rentang itu. Bila data per jam atau harian dari sumbernya tertinggal, harga terbaru yang dilaporkannya menjadi titik terakhir.
+
 ## Anggaran
 
 Anggaran berlaku per periode, bisa total atau per kategori pengeluaran.

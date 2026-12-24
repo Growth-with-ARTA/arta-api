@@ -46,8 +46,8 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
 | GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | perangkat yang sedang masuk (`current` menandai pengirimnya), dan mengeluarkan salah satunya |
 | GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`, `marital_status`, `has_children`, `plans_children`, `emergency_basis`, `emergency_multiplier`, `gender`, `birth_place`, `birth_date`, `age`, `ai_enabled`. PATCH menerima semuanya kecuali `id`, `email`, `is_admin`, `period`, `age`, dan `ai_enabled`, tanpa `version`, jadi hanya saat online. `emergency_multiplier` 0 berarti mengikuti status keluarga; teks kosong menghapus `gender`, `birth_place`, atau `birth_date` |
-| PUT | `/me/ai-consent` | `{"enabled": true}`; jawabannya sama dengan `GET /me`. Sejak F5.2, `false` juga menghapus antrean dan vektor pengguna |
-| GET | `/me/export` | seluruh data dalam satu JSON, termasuk yang diarsipkan dan dihapus; tanpa password, sesi, dan tautan email |
+| PUT | `/me/ai-consent` | `{"enabled": true}`; jawabannya sama dengan `GET /me`. `false` juga menghapus indeks pencarian pengguna beserta antreannya |
+| GET | `/me/export` | seluruh data dalam satu JSON, termasuk yang diarsipkan dan dihapus; tanpa password, sesi, dan tautan email. Termasuk sitasi pesan dan isi indeks pencarian (`rag_chunks`, tanpa vektornya) |
 | DELETE | `/me` | `password`; salah dijawab `422`, bukan `401`, supaya aplikasi tidak memperbarui sesi lalu mengulang. Akun admin ditolak (`409 admin_account`) |
 
 ## Admin
@@ -138,6 +138,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | Metode | Path | Isi |
 |---|---|---|
 | GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, anggaran, tujuan dalam urutan tampil, asal target dana darurat, perhatian, dan `market` (harga pasar, null bila belum ada). Saldo per dompet ada di `/accounts` dan `/sync` |
+| GET | `/market/history` | [harga](02-domain-rules.md#harga-pasar) `asset` (`usd`, `gold`, `btc`) selama `range` (`1d`, `1w`, `1m`, `1y`, `5y`): titik harga, `change`, `change_percent`, `low`, `high`. `503 market_unavailable` bila sumbernya belum pernah menjawab |
 | GET | `/analysis/health` | [empat indikator](02-domain-rules.md#indikator-kesehatan); yang belum bisa dihitung bernilai null |
 | GET | `/analysis/benchmark` | [50/30/20](02-domain-rules.md#503020): aktual, pembanding, rincian kebutuhan dan keinginan, serta periode sebelumnya (null bila tanpa catatan) |
 | GET | `/analysis/allocation` | [rencana alokasi](02-domain-rules.md#rencana-alokasi-adaptif) satu periode dengan alasan tiap baris (`reason`), dan ringkasan periode berjalan; `plan` bernilai null bila belum bisa dihitung |
@@ -187,13 +188,15 @@ event: token
 data: {"text": "Bulan ini "}
 
 event: done
-data: {"message": {"id": "...", "role": "assistant", "content": "...", "tools": ["get_spending_by_category"], "cut": false, "created_at": "..."}}
+data: {"message": {"id": "...", "role": "assistant", "content": "...", "tools": ["get_spending_by_category"], "citations": [], "cut": false, "created_at": "..."}}
 
 event: error
 data: {"code": "ai_failed", "message": "..."}
 ```
 
-Sesudah `tool`, klien membuang teks `token` yang sudah tampil: itu bukan jawabannya. Aliran yang berakhir tanpa `done` atau `error` berarti terputus. `event: citation` menyusul di F5.2. Kuota habis dan penolakan lain sebelum pertanyaan tersimpan dijawab JSON dengan statusnya, bukan aliran.
+Sesudah `tool`, klien membuang teks `token` yang sudah tampil: itu bukan jawabannya. Aliran yang berakhir tanpa `done` atau `error` berarti terputus. Kuota habis dan penolakan lain sebelum pertanyaan tersimpan dijawab JSON dengan statusnya, bukan aliran.
+
+Sitasi ada di `message.citations`: `n` (nomor yang tertulis `[n]` di teks), `kind` (`knowledge`, `note`, `period_summary`), `source_id`, `title`, dan `text`. Teks di `done` yang berlaku: nomor yang tidak merujuk sumber mana pun sudah dibuang, jadi teksnya bisa berbeda dari gabungan `token`.
 
 Kode galat AI, sama untuk semua fitur yang memakai model:
 
