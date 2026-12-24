@@ -12,8 +12,9 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F1.4 **selesai** (ditutup pengelola 2026-12-24): API `v0.1.0` di VPS, web di Cloudflare Pages, dan [APK `v0.1.0`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.1.0). Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, CORS hanya untuk alamat web, pendaftaran admin lewat email sungguhan, backup harian dan pemulihannya, serta tanda tangan APK. APK terpasang dan terbuka di Samsung A35 (Android 16).
 - F2.0 **selesai** (2026-12-24): `/accounts`, `/categories`, `/sync`, `PATCH /me`, dan fungsi periode; di aplikasi SQLite dengan outbox, onboarding, Dompet dan utang, Kategori, serta Profil dan periode. Diuji dengan tes otomatis dan di Chrome memakai build dan header produksi: onboarding, catat tanpa koneksi, muat ulang saat API mati, kirim setelah tersambung, dua tab, konflik dengan perangkat lain, dan keluar. Total uang dan utang menunggu `/overview` di F2.3.
 - F2.1 dan F2.2 **selesai** (2026-12-24): `/transactions`, saldo yang dihitung dari transaksi, dan `/accounts/{id}/reconcile` (migrasi 4 dan 5, keduanya hanya menambah tabel); di aplikasi lembar Catat, daftar, filter, dan detail transaksi, navigasi pil, serta cocokkan saldo. Diuji dengan tes otomatis (termasuk saldo terhadap 150 operasi acak) dan di browser pada lebar HP, HP miring, dan desktop: catat dalam 3 langkah, catat saat API mati lalu muat ulang dan terkirim sendiri, serta cocokkan saldo dengan sebagian rincian dicatat dulu.
-- `v0.2.0` (F2.0 sampai F2.2) **terpasang 2026-12-24**: API dengan skema 5, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.2.0). Backup dan pemulihannya diperiksa sebelum migrasi. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk; build web yang sama, diarahkan ke API lokal, diuji di Chrome dengan header produksi. Belum dicoba dengan akun produksi dan belum dipasang di HP.
-- F2.3 **selesai di kode dan diuji lokal** (2026-12-24), dirilis sebagai `v0.3.0`: hitungan periode di `internal/analysis`, `GET /overview`, dan Beranda dengan total uang, ke mana uang pergi, serta dompet yang belum dicocokkan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: yang belum dialokasikan sama dengan perubahan uang harian) dan di browser pada lebar HP dan desktop.
+- `v0.2.0` (F2.0 sampai F2.2) **terpasang 2026-12-24**: API dengan skema 5, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.2.0). Backup dan pemulihannya diperiksa sebelum migrasi. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk; build web yang sama, diarahkan ke API lokal, diuji di Chrome dengan header produksi.
+- F2.3 **selesai** (2026-12-24): hitungan periode di `internal/analysis`, `GET /overview`, dan Beranda dengan total uang, ke mana uang pergi, serta dompet yang belum dicocokkan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: yang belum dialokasikan sama dengan perubahan uang harian) dan di browser pada lebar HP dan desktop.
+- `v0.3.0` (F2.3) **terpasang 2026-12-24**: API, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.3.0). Backup dan pemulihannya diperiksa lebih dulu. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk. Di Samsung A35 aplikasi diperbarui langsung dari `v0.1.0`: sesi lama tetap masuk dan tersinkron.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
@@ -24,13 +25,12 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **Rilis F2.3** setelah disetujui pengelola: commit, API dulu (aplikasi baru membutuhkan `/overview`), lalu web dan APK.
-2. **F2.4**: sesi, ekspor, hapus akun, dan kebijakan privasi.
-3. **[P]** Masuk di web `v0.2.0` dan pasang APK-nya di HP (perbarui, jangan hapus yang lama).
+1. **F2.4**: sesi, ekspor, hapus akun, dan kebijakan privasi.
+2. **[P]** Masuk di web `v0.3.0`.
 
 ### Sisa dari F1.4
 
-- **[P]** Masuk di HP, daftar dengan email kedua lalu setujui, dan periksa pengirim serta footer emailnya. Paling lambat sebelum F2.4.
+- **[P]** Setujui akun email kedua di Akun, dan periksa pengirim serta footer emailnya. Paling lambat sebelum F2.4.
 - Restart VPS dijadwalkan 2026-12-25 01:30 WIB (timer sekali jalan `arta-restart-once`, backup dulu). Periksa hasilnya: semua container kembali hidup dan `/health/ready` menjawab. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
 - Salinan backup ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
