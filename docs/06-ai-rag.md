@@ -103,7 +103,7 @@ SQL-nya di `Search`, `internal/rag/rag.go`.
 
 ### Rerank
 
-Tidak dipakai. Diuji 2026-12-24 dan kalah oleh penggantian model ([ADR 0011](adr/0011-pencarian-menurut-makna.md)).
+Tidak dipakai. Diuji 2026-12-24: dua rerank terbaik setara atau sedikit di atas penggantian model (MRR 0,94 dan 0,95 dibanding 0,93), tetapi menambah sekitar 0,9 detik dan satu pengiriman data per pencarian ([ADR 0011](adr/0011-pencarian-menurut-makna.md)).
 
 ### Indeks ulang
 
