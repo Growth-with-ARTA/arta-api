@@ -56,7 +56,7 @@ func queueMail(to, webURL string) mail.Message {
 
 Ada akun baru yang emailnya sudah terverifikasi dan menunggu persetujuan Anda:
 
-` + webURL + `/#/pengaturan/persetujuan
+` + webURL + `/#/akun/pengguna-baru
 
 ARTA
 `}

@@ -64,7 +64,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **Dari pengelola**
 
-- [ ] [Preflight VPS](08-deployment.md#preflight): `free -h; df -h /; docker stats --no-stream`. Kalau `available` di bawah 500 MB, kosongkan memori dulu. Ini tidak menahan F1.1 sampai F1.3.
+- [x] [Preflight VPS](08-deployment.md#preflight): `free -h; df -h /; docker stats --no-stream`. Kalau `available` di bawah 500 MB, kosongkan memori dulu. Ini tidak menahan F1.1 sampai F1.3. Hasil 2026-12-24: `available` 2,0 GB, disk kosong 7,3 GB.
 
 **Selesai bila:** dokumen tampil di organisasi atas nama ARTA, dan angka preflight tercatat di `HANDOFF.md`.
 
@@ -91,7 +91,8 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **Dari pengelola**
 
 - [x] Docker Desktop menyala.
-- [ ] Setujui palet dan ikon aplikasi.
+- [x] Setujui palet aplikasi (2026-12-24).
+- [ ] Setujui logo gunungan.
 
 **Selesai bila:** aplikasi lokal berhasil memanggil `/health/ready` API lokal, dan CI hijau di kedua repo.
 
@@ -125,8 +126,9 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [x] Beranda dasar dengan avatar menuju Pengaturan, dan kerangka halaman Pengaturan.
-- [x] Persetujuan pendaftaran (hanya admin), dengan jumlah antrean dan konfirmasi saat mencabut akses.
+- [x] Beranda dasar dengan avatar menuju Akun, dan kerangka halaman Akun.
+- [x] "Setujui pengguna baru" di Akun (hanya admin), dengan jumlah antrean dan konfirmasi saat mencabut akses.
+- [x] Logo, pembukaan beranimasi, dan panel kaca (permintaan pengelola setelah melihat hasilnya).
 
 **Selesai bila:** akun uji disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut langsung tertolak.
 
@@ -176,7 +178,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [ ] Onboarding: sambutan, periode, dompet dan saldo awal.
 - [ ] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
 - [ ] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
-- [ ] Pengaturan: kategori, profil dan periode.
+- [ ] Akun: kategori, profil dan periode.
 
 **Selesai bila:** semua dompet dan utang tercatat, dan utang tampil terpisah dari uang yang dimiliki.
 
@@ -231,7 +233,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-app**
 
-- [ ] Pengaturan: sesi, ekspor data, hapus akun.
+- [ ] Akun: sesi, ekspor data, hapus akun.
 - [ ] Halaman kebijakan privasi dengan kontak alamat ARTA.
 
 **Dari pengelola**
@@ -363,7 +365,7 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 **arta-app**
 
 - [ ] Uji streaming di Flutter web.
-- [ ] Persetujuan AI, dan halaman Privasi dan AI di Pengaturan.
+- [ ] Persetujuan AI, dan halaman Privasi dan AI di Akun.
 
 **Dari pengelola**
 
