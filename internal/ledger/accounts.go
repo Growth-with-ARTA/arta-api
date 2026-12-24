@@ -1,8 +1,11 @@
 package ledger
 
 import (
+	"context"
+	"database/sql"
 	"time"
 
+	"arta-api/internal/httpx"
 	"arta-api/internal/period"
 )
 
@@ -28,17 +31,37 @@ type account struct {
 	OpeningBalance           int64
 	OpeningDate              string
 	Archived                 bool
+
+	// Not for the user to set: what the transactions add up to, and when the
+	// balance was last compared with the real one, or "".
+	Moved        int64
+	ReconciledAt string
 }
 
 func (a account) isDebt() bool { return a.Kind == "debt" }
 
+func (a account) balance() int64 { return a.OpeningBalance + a.Moved }
+
 var accounts = table[accountInput, account]{
 	name: "accounts",
 	columns: `name, kind, role, coalesce(debt_type, ''), counts_as_need, paid_in_full, opening_balance,
-		to_char(opening_date, 'YYYY-MM-DD'), archived_at IS NOT NULL`,
+		to_char(opening_date, 'YYYY-MM-DD'), archived_at IS NOT NULL,
+		(SELECT coalesce(sum(CASE
+				WHEN t.to_account_id = accounts.id THEN t.amount
+				WHEN t.type IN ('income', 'adjustment') THEN t.amount
+				ELSE -t.amount - t.fee
+			END), 0)::bigint
+			FROM transactions t
+			WHERE t.user_id = accounts.user_id AND accounts.id IN (t.account_id, t.to_account_id)
+				AND t.deleted_at IS NULL),
+		-- Not while its adjustment is deleted: then the balances differ again.
+		(SELECT coalesce(to_char(max(r.reconciled_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '')
+			FROM reconciliations r
+			LEFT JOIN transactions t ON t.user_id = r.user_id AND t.id = r.adjustment_id
+			WHERE r.user_id = accounts.user_id AND r.account_id = accounts.id AND t.deleted_at IS NULL)`,
 	scan: func(a *account) []any {
 		return []any{&a.Name, &a.Kind, &a.Role, &a.DebtType, &a.CountsAsNeed, &a.PaidInFull,
-			&a.OpeningBalance, &a.OpeningDate, &a.Archived}
+			&a.OpeningBalance, &a.OpeningDate, &a.Archived, &a.Moved, &a.ReconciledAt}
 	},
 	apply: func(in accountInput, a *account, isNew bool) {
 		putTrimmed(&a.Name, in.Name)
@@ -58,11 +81,12 @@ var accounts = table[accountInput, account]{
 		put(&a.Archived, in.Archived)
 	},
 	check: checkAccount,
+	link:  linkAccount,
 	values: func(a account) ([]string, []any) {
 		return []string{"name", "kind", "role", "debt_type", "counts_as_need", "paid_in_full",
 				"opening_balance", "opening_date", "archived_at"},
 			[]any{a.Name, a.Kind, a.Role, orNull(a.DebtType), a.CountsAsNeed, a.PaidInFull,
-				a.OpeningBalance, a.OpeningDate, archivedAt(a.Archived)}
+				a.OpeningBalance, a.OpeningDate, nowIf(a.Archived)}
 	},
 	render: func(r row[account]) any {
 		a := r.Fields
@@ -72,9 +96,7 @@ var accounts = table[accountInput, account]{
 			"counts_as_need": a.CountsAsNeed, "paid_in_full": a.PaidInFull,
 			"opening_balance": a.OpeningBalance, "opening_date": a.OpeningDate,
 			"archived": a.Archived,
-			// Transactions join in with F2.1. They will renew change_seq but not
-			// version: a new balance is no edit of the account.
-			"balance": a.OpeningBalance,
+			"balance":  a.balance(), "reconciled_at": orNull(a.ReconciledAt),
 		}
 	},
 }
@@ -137,6 +159,22 @@ func checkAccount(a account, before *account) map[string]string {
 	return fields
 }
 
+// linkAccount keeps the opening date from passing what is already recorded.
+func linkAccount(ctx context.Context, tx *sql.Tx, userID, id string, a account, before *account) error {
+	if before == nil || a.OpeningDate <= before.OpeningDate {
+		return nil
+	}
+	var earlier bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM transactions t JOIN users u ON u.id = t.user_id
+		WHERE t.user_id = $1 AND $2 IN (t.account_id, t.to_account_id) AND t.deleted_at IS NULL
+			AND (t.occurred_at AT TIME ZONE u.timezone)::date < $3)`, userID, id, a.OpeningDate).Scan(&earlier)
+	if err == nil && earlier {
+		return httpx.Invalid(map[string]string{"opening_date": "Ada transaksi sebelum tanggal ini."})
+	}
+	return err
+}
+
 // orNull keeps "" out of the database and the JSON.
 func orNull(s string) any {
 	if s == "" {
@@ -145,8 +183,9 @@ func orNull(s string) any {
 	return s
 }
 
-func archivedAt(archived bool) any {
-	if !archived {
+// nowIf is the value of a column such as archived_at.
+func nowIf(set bool) any {
+	if !set {
 		return nil
 	}
 	return time.Now()

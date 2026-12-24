@@ -36,7 +36,7 @@ flowchart LR
 
 ## Struktur kode
 
-Yang sudah ada sampai F2.0: `cmd/`, `auth`, `ledger`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F2.2: `cmd/`, `auth`, `ledger`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/

@@ -10,7 +10,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
 - F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Akun, dan Setujui pengguna baru di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut ditolak pada permintaan berikutnya; aplikasi kembali ke layar masuk saat dibuka lagi atau saat memanggil API.
 - F1.4 **selesai** (ditutup pengelola 2026-12-24): API `v0.1.0` di VPS, web di Cloudflare Pages, dan [APK `v0.1.0`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.1.0). Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, CORS hanya untuk alamat web, pendaftaran admin lewat email sungguhan, backup harian dan pemulihannya, serta tanda tangan APK. APK terpasang dan terbuka di Samsung A35 (Android 16).
-- F2.0 **selesai di kode dan diuji lokal** (2026-12-24), **belum dipasang di produksi**: `/accounts`, `/categories`, `/sync`, `PATCH /me`, dan fungsi periode; di aplikasi SQLite dengan outbox, onboarding, Dompet dan utang, Kategori, serta Profil dan periode. Diuji dengan tes otomatis dan di Chrome memakai build dan header produksi: onboarding, catat tanpa koneksi, muat ulang saat API mati, kirim setelah tersambung, dua tab, konflik dengan perangkat lain, dan keluar. Navigasi pil pindah ke F2.1; total uang dan utang menunggu `/overview` di F2.3. APK rilis berhasil dibangun, belum dijalankan di HP.
+- F2.0 **selesai di kode dan diuji lokal** (2026-12-24), **belum dipasang di produksi**: `/accounts`, `/categories`, `/sync`, `PATCH /me`, dan fungsi periode; di aplikasi SQLite dengan outbox, onboarding, Dompet dan utang, Kategori, serta Profil dan periode. Diuji dengan tes otomatis dan di Chrome memakai build dan header produksi: onboarding, catat tanpa koneksi, muat ulang saat API mati, kirim setelah tersambung, dua tab, konflik dengan perangkat lain, dan keluar. Total uang dan utang menunggu `/overview` di F2.3. APK rilis berhasil dibangun, belum dijalankan di HP.
+- F2.1 dan F2.2 **selesai di kode dan diuji lokal** (2026-12-24), **belum dipasang di produksi**: `/transactions`, saldo yang dihitung dari transaksi, dan `/accounts/{id}/reconcile` (migrasi 4 dan 5, keduanya hanya menambah tabel); di aplikasi lembar Catat, daftar, filter, dan detail transaksi, navigasi pil, serta cocokkan saldo. Diuji dengan tes otomatis (termasuk saldo terhadap 150 operasi acak) dan di browser pada lebar HP, HP miring, dan desktop: catat dalam 3 langkah, catat saat API mati lalu muat ulang dan terkirim sendiri, serta cocokkan saldo dengan sebagian rincian dicatat dulu.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
@@ -21,14 +22,13 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **Pasang F2.0 di produksi** setelah disetujui pengelola: API dulu (migrasi 3 hanya menambah tabel dan kolom, jadi aplikasi `v0.1.0` tetap jalan), lalu web dan APK. Coba di HP dan browser.
-2. **F2.1**: transaksi dan navigasi pil.
+1. **Pasang F2.0 sampai F2.2 di produksi** setelah disetujui pengelola: API dulu (migrasi 3 sampai 5 hanya menambah tabel dan kolom, jadi aplikasi `v0.1.0` tetap jalan), lalu web dan APK. APK baru tidak bisa dipakai sebelum API-nya terpasang, karena membutuhkan `/sync`. Coba di HP dan browser.
+2. **F2.3**: Beranda dengan `/overview`.
 
 ### Sisa dari F1.4
 
-- **[P]** Simpan cadangan folder `arta-release` di luar laptop ([rilis](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md)). Tanpa itu, laptop yang rusak berarti aplikasi terpasang tidak bisa diperbarui.
 - **[P]** Masuk di HP, daftar dengan email kedua lalu setujui, dan periksa pengirim serta footer emailnya. Paling lambat sebelum F2.4.
-- **[P]** VPS meminta restart dan punya 35 pembaruan; pengelola yang menentukan waktunya karena stack lain ikut mati sebentar.
+- Restart VPS dijadwalkan 2026-12-25 01:30 WIB (timer sekali jalan `arta-restart-once`, backup dulu). Periksa hasilnya: semua container kembali hidup dan `/health/ready` menjawab. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
 - Salinan backup ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
 

@@ -20,7 +20,7 @@ import (
 	"arta-api/internal/httpx"
 )
 
-// Service implements /accounts, /categories and /sync.
+// Service implements /accounts, /categories, /transactions and /sync.
 type Service struct {
 	db  *sql.DB
 	log *slog.Logger
@@ -33,8 +33,13 @@ func NewService(db *sql.DB, log *slog.Logger) *Service { return &Service{db: db,
 func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g := api.Group("", authenticate)
 	g.GET("/sync", s.sync)
+	g.GET("/accounts", listAll(s, accounts))
 	register(g, s, "/accounts", accounts)
+	g.POST("/accounts/:id/reconcile", httpx.Handle(s.log, s.reconcile))
+	g.GET("/categories", listAll(s, categories))
 	register(g, s, "/categories", categories)
+	g.GET("/transactions", s.listTransactions)
+	register(g, s, "/transactions", transactions)
 }
 
 // row is one record of a user. F holds the fields that the user can change; it
@@ -42,7 +47,7 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 type row[F comparable] struct {
 	ID        string
 	Version   int
-	SortOrder int
+	SortOrder int // 0 when the table is unsorted
 	Fields    F
 
 	seq int64
@@ -50,13 +55,17 @@ type row[F comparable] struct {
 
 // table is how one kind of row is checked and stored. In is the request body.
 type table[In any, F comparable] struct {
-	name    string
-	columns string // read by scan
-	scan    func(*F) []any
+	name     string
+	unsorted bool   // without a sort_order
+	columns  string // read by scan
+	scan     func(*F) []any
 	// apply puts the fields that were sent onto f. isNew asks for the defaults of
 	// the others.
 	apply func(in In, f *F, isNew bool)
 	check func(f F, before *F) map[string]string
+	// link checks f against other tables and updates them. Optional; it runs
+	// after check and before f is stored.
+	link func(ctx context.Context, tx *sql.Tx, userID, id string, f F, before *F) error
 	// values are the columns to store.
 	values func(F) (columns []string, args []any)
 	render func(row[F]) any
@@ -68,11 +77,14 @@ type request struct {
 	Version int    `json:"version"`
 }
 
-func register[In any, F comparable](g *gin.RouterGroup, s *Service, path string, t table[In, F]) {
-	g.GET(path, func(c *gin.Context) {
+func listAll[In any, F comparable](s *Service, t table[In, F]) gin.HandlerFunc {
+	return func(c *gin.Context) {
 		items, err := list(c.Request.Context(), s, t, auth.UserID(c))
 		httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
-	})
+	}
+}
+
+func register[In any, F comparable](g *gin.RouterGroup, s *Service, path string, t table[In, F]) {
 	g.GET(path+"/:id", func(c *gin.Context) {
 		out, err := get(c.Request.Context(), s, t, auth.UserID(c), c.Param("id"))
 		httpx.Answer(c, s.log, http.StatusOK, out, err)
@@ -116,7 +128,11 @@ type querier interface {
 }
 
 func (t table[In, F]) selectFrom(where string) string {
-	return "SELECT " + t.columns + ", id, version, sort_order, change_seq FROM " + t.name + " WHERE user_id = $1 " + where
+	order := "sort_order"
+	if t.unsorted {
+		order = "0"
+	}
+	return "SELECT " + t.columns + ", id, version, " + order + ", change_seq FROM " + t.name + " WHERE user_id = $1 " + where
 }
 
 func (t table[In, F]) read(from interface{ Scan(...any) error }) (row[F], error) {
@@ -195,6 +211,11 @@ func create[In any, F comparable](ctx context.Context, s *Service, t table[In, F
 		if fields := t.check(r.Fields, nil); len(fields) > 0 {
 			return httpx.Invalid(fields)
 		}
+		if t.link != nil {
+			if err := t.link(ctx, tx, userID, r.ID, r.Fields, nil); err != nil {
+				return err
+			}
+		}
 		out, err = t.insert(ctx, tx, userID, r)
 		return err
 	})
@@ -206,12 +227,21 @@ func (t table[In, F]) insert(ctx context.Context, tx *sql.Tx, userID string, r r
 	if err != nil {
 		return nil, err
 	}
+	if !t.unsorted {
+		err := tx.QueryRowContext(ctx,
+			"SELECT coalesce(max(sort_order), 0) + 1 FROM "+t.name+" WHERE user_id = $1", userID).Scan(&r.SortOrder)
+		if err != nil {
+			return nil, err
+		}
+	}
 	columns, args := t.values(r.Fields)
-	err = tx.QueryRowContext(ctx,
-		"INSERT INTO "+t.name+" (user_id, id, change_seq, sort_order, "+strings.Join(columns, ", ")+
-			") VALUES ($1, $2, $3, (SELECT coalesce(max(sort_order), 0) + 1 FROM "+t.name+" WHERE user_id = $1), "+
-			placeholders(4, len(args))+") RETURNING sort_order",
-		append([]any{userID, r.ID, seq}, args...)...).Scan(&r.SortOrder)
+	if !t.unsorted {
+		columns, args = append(columns, "sort_order"), append(args, r.SortOrder)
+	}
+	_, err = tx.ExecContext(ctx,
+		"INSERT INTO "+t.name+" (user_id, id, change_seq, "+strings.Join(columns, ", ")+
+			") VALUES ($1, $2, $3, "+placeholders(4, len(args))+")",
+		append([]any{userID, r.ID, seq}, args...)...)
 	return t.render(r), err
 }
 
@@ -247,6 +277,11 @@ func update[In any, F comparable](ctx context.Context, s *Service, t table[In, F
 		}
 		if fields := t.check(r.Fields, &before); len(fields) > 0 {
 			return httpx.Invalid(fields)
+		}
+		if t.link != nil {
+			if err := t.link(ctx, tx, userID, r.ID, r.Fields, &before); err != nil {
+				return err
+			}
 		}
 		seq, err := nextSeq(ctx, tx, userID)
 		if err != nil {

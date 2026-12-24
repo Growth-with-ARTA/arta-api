@@ -31,7 +31,7 @@ Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transacti
 
 - Kuncinya `(user_id, id)`, karena `id` dibuat aplikasi: `id` yang kebetulan sama milik pengguna lain tidak bertabrakan dan tidak ketahuan.
 - `users.change_seq` menyimpan nomor terakhir. Mengambil nomor mengunci baris pengguna itu, jadi tulisan satu pengguna bergantian dan tidak ada nomor yang terlewat.
-- `version` hanya naik bila pengguna mengubah barisnya. Saldo yang berubah karena transaksi (F2.1) memperbarui `change_seq` saja, supaya tidak menjadi konflik palsu.
+- `version` hanya naik bila pengguna mengubah barisnya. Saldo yang berubah karena transaksi atau pencocokan memperbarui `change_seq` saja, supaya tidak menjadi konflik palsu.
 
 ## Akun dan sesi
 
@@ -80,19 +80,20 @@ Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = 
 | `amount` | bigint | positif; `adjustment` boleh negatif, tidak boleh 0 |
 | `fee` | bigint | default 0, tidak negatif |
 | `category_id` | uuid null | wajib untuk income dan expense |
-| `recurring_id` | uuid null | |
 | `occurred_at` | timestamptz | |
 | `merchant`, `note` | text | |
-| `original_currency`, `original_amount` | char(3), numeric | keterangan saja |
 | `created_at`, `updated_at`, `deleted_at` | timestamptz | hapus lunak untuk urungkan |
+
+`recurring_id` ditambahkan bersama transaksi berulang (F3.0). `original_currency` dan `original_amount` menunggu ada layar yang memakainya.
 
 Constraint (ditegakkan di database, bukan hanya di kode):
 
 - `transfer`: `to_account_id` terisi dan berbeda dari `account_id`, `category_id` kosong.
 - `income` dan `expense`: `category_id` terisi, `to_account_id` kosong. `income` punya `fee = 0`.
 - `adjustment`: `fee = 0`, tanpa kategori dan tanpa tujuan.
+- Dompet dan kategori dirujuk bersama `user_id`, jadi baris tidak bisa menunjuk data pengguna lain.
 
-Indeks: `(user_id, occurred_at desc)`, `(account_id, occurred_at)`, `(to_account_id, occurred_at)`, semuanya `where deleted_at is null`.
+Indeks: `(user_id, occurred_at desc, id desc)`, `(user_id, account_id, occurred_at)`, `(user_id, to_account_id, occurred_at)`, semuanya `where deleted_at is null`.
 
 ### Lainnya
 

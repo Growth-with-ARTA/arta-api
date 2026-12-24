@@ -1,6 +1,6 @@
 # ADR 0009: Sinkronisasi untuk aplikasi offline-first
 
-Status: diterima, 2026-12-24. Dibangun di F2.0 untuk dompet dan kategori.
+Status: diterima, 2026-12-24. Dibangun di F2.0 untuk dompet dan kategori, dan di F2.1 untuk transaksi. Cara menghapus diubah oleh [ADR 0010](0010-hapus-lewat-patch.md).
 
 ## Konteks
 

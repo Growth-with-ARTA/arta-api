@@ -61,7 +61,7 @@ var categories = table[categoryInput, category]{
 	},
 	values: func(c category) ([]string, []any) {
 		return []string{"name", "type", "bucket", "archived_at"},
-			[]any{c.Name, c.Type, orNull(c.Bucket), archivedAt(c.Archived)}
+			[]any{c.Name, c.Type, orNull(c.Bucket), nowIf(c.Archived)}
 	},
 	render: func(r row[category]) any {
 		c := r.Fields

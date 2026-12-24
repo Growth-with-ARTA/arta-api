@@ -187,17 +187,17 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `transactions` dengan constraint dan indeks.
-- [ ] `/transactions`: buat (idempoten dengan UUID klien), transfer dengan admin, daftar dengan filter dan cursor, ubah, hapus lunak, `restore`.
-- [ ] Saldo dihitung dari transaksi.
-- [ ] Tes: properti saldo, idempotensi, constraint.
+- [x] Migrasi `transactions` dengan constraint dan indeks.
+- [x] `/transactions`: buat (idempoten dengan UUID klien), transfer dengan admin, daftar dengan filter dan cursor, ubah, hapus lunak dan kembalikan (lewat `PATCH`).
+- [x] Saldo dihitung dari transaksi.
+- [x] Tes: properti saldo, idempotensi, constraint.
 
 **arta-app**
 
-- [ ] Lembar Catat: pemasukan, pengeluaran, transfer, sakelar "admin dipotong dari nominal" dengan pratinjau.
-- [ ] Catat tanpa koneksi: masuk outbox, tanda "menunggu sinkron", dan penyelesaian konflik.
-- [ ] Daftar dan filter, detail dan ubah, hapus dengan urungkan.
-- [ ] Navigasi pil mengambang di bawah 900 px. Dipindah dari F2.0: Transaksi adalah tujuan keduanya.
+- [x] Lembar Catat: pemasukan, pengeluaran, transfer, sakelar "admin dipotong dari nominal" dengan pratinjau.
+- [x] Catat tanpa koneksi: masuk outbox, tanda "menunggu sinkron", dan penyelesaian konflik.
+- [x] Daftar dan filter, detail dan ubah, hapus dengan urungkan.
+- [x] Navigasi pil mengambang di bawah 900 px. Dipindah dari F2.0: Transaksi adalah tujuan keduanya.
 
 **Selesai bila:** pengeluaran biasa selesai dalam 3 langkah dan saldo sesuai. **Mulai pakai sehari-hari di sini.**
 
@@ -205,11 +205,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `reconciliations`; `/accounts/{id}/reconcile`; selisih menjadi `adjustment`.
+- [x] Migrasi `reconciliations`; `/accounts/{id}/reconcile`; selisih menjadi `adjustment`.
 
 **arta-app**
 
-- [ ] Layar cocokkan saldo, dengan tawaran mencatat rinciannya. Butuh koneksi dan outbox kosong.
+- [x] Layar cocokkan saldo, dengan tawaran mencatat rinciannya. Butuh koneksi dan outbox kosong.
 
 **Selesai bila:** saldo di aplikasi bisa disamakan dengan saldo asli, dan selisihnya tercatat.
 

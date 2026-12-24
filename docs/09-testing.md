@@ -17,7 +17,7 @@
 | RAG | evaluasi | recall@5, isolasi pengguna |
 | Jawaban AI | evaluasi | angka berasal dari tool; "tidak ada" saat data kosong |
 
-Kasus sinkron wajib: kirim ulang setelah respons hilang, dua ubahan berurutan pada baris yang sama, `version` basi, dan cursor `/sync` yang memuat arsip. Mulai F2.1 juga cursor yang memuat penghapusan.
+Kasus sinkron wajib: kirim ulang setelah respons hilang, dua ubahan berurutan pada baris yang sama, `version` basi, dan cursor `/sync` yang memuat arsip. Juga cursor yang memuat penghapusan, dan dompet yang ikut terkirim karena saldonya berubah.
 
 Kasus periode wajib: tanggal awal 1 dan 28, pergantian tahun, tengah malam waktu Jakarta.
 

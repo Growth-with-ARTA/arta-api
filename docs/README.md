@@ -30,6 +30,7 @@ Repo ini adalah **sumber utama** untuk produk, aturan bisnis, data, API, AI, dan
 | [0007](adr/0007-embedding-dan-retrieval.md) | `bge-m3`, hybrid search, tanpa indeks HNSW dulu |
 | [0008](adr/0008-tujuh-tangga.md) | 7 Tangga Ternak Uang dan basis dana darurat |
 | [0009](adr/0009-offline-first-sinkronisasi.md) | Sinkronisasi untuk aplikasi offline-first |
+| [0010](adr/0010-hapus-lewat-patch.md) | Hapus dan kembalikan lewat `PATCH` |
 
 ## Aturan memperbarui dokumen
 

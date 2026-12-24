@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.4.0
+  version: 0.5.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -33,6 +33,10 @@ tags:
     description: >-
       Kategori pemasukan dan pengeluaran. Setiap akun mulai dengan kategori
       bawaan. Kategori tidak dihapus, tetapi diarsipkan lewat `PATCH`.
+  - name: transactions
+    description: >-
+      Pemasukan, pengeluaran, dan transfer. Klien membuat `id` (UUID). Hapus dan
+      urungkan lewat `PATCH` dengan `deleted`.
   - name: admin
     description: >-
       Hanya untuk akun admin. Akun lain mendapat `404`, sama seperti alamat
@@ -324,7 +328,7 @@ paths:
       description: >-
         Baris yang berubah sejak `cursor`, dari perubahan terlama. Simpan
         `cursor` dari jawaban bersama barisnya, lalu ulangi selama `has_more`.
-        Baris yang diarsipkan ikut terkirim. Bila `reset` bernilai true, server
+        Baris yang diarsipkan dan yang dihapus (`deleted`) ikut terkirim. Bila `reset` bernilai true, server
         dipulihkan ke keadaan lama: buang salinan lokal, lalu pakai jawaban ini
         sebagai awal yang baru.
       security:
@@ -477,6 +481,53 @@ paths:
           $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/accounts/{id}/reconcile:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    post:
+      tags: [accounts]
+      operationId: reconcileAccount
+      summary: Cocokkan saldo
+      description: >-
+        Tanpa `recorded_balance`, hanya menghitung selisihnya; tidak ada yang
+        disimpan dan `reconciled_at` bernilai null. Untuk menyimpan, kirim `id`
+        baru dan `recorded_balance` yang dilihat pengguna. Selisihnya menjadi
+        transaksi `adjustment`. Bila saldo tercatat sudah berubah, jawabannya
+        `409`. Pencocokan tanpa selisih juga dicatat. Kirim ulang dengan `id`
+        yang sama aman. Saldo utang ditulis negatif.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReconcileRequest"
+      responses:
+        "200":
+          description: Selisihnya, atau pencocokan yang sudah disimpan sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reconciliation"
+        "201":
+          description: Disimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reconciliation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/AccountConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/categories:
     get:
       tags: [categories]
@@ -594,6 +645,185 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/CategoryConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/transactions:
+    get:
+      tags: [transactions]
+      operationId: listTransactions
+      summary: Daftar transaksi
+      description: >-
+        Terbaru dulu, tanpa yang dihapus. Tanggal dihitung dalam zona waktu
+        pengguna.
+      security:
+        - accessToken: []
+      parameters:
+        - name: from
+          in: query
+          description: Mulai tanggal ini
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Sampai dan termasuk tanggal ini
+          schema:
+            type: string
+            format: date
+        - name: type
+          in: query
+          description: Satu jenis saja
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+        - name: account_id
+          in: query
+          description: Dompet asal atau tujuan
+          schema:
+            type: string
+            format: uuid
+        - name: category_id
+          in: query
+          description: Satu kategori saja
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          description: Kata di merchant atau catatan
+          schema:
+            type: string
+            maxLength: 80
+        - name: cursor
+          in: query
+          description: Isi `next_cursor` dari jawaban sebelumnya
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Satu halaman transaksi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Transaction"
+                  next_cursor:
+                    type: [string, "null"]
+                    description: Null bila sudah habis.
+                    examples: [null]
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [transactions]
+      operationId: createTransaction
+      summary: Catat transaksi
+      description: >-
+        Pada transfer, dompet asal berkurang `amount + fee` dan dompet tujuan
+        bertambah `amount`. Tanggalnya tidak boleh sebelum `opening_date`
+        dompetnya. Permintaan yang sama dengan `id` yang sama tidak
+        menggandakan; jawabannya `200` dengan data yang sudah ada.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/TransactionConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/transactions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [transactions]
+      operationId: getTransaction
+      summary: Satu transaksi
+      description: Juga yang sudah dihapus, dengan `deleted` bernilai true.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data transaksi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [transactions]
+      operationId: updateTransaction
+      summary: Ubah, hapus, atau kembalikan transaksi
+      description: >-
+        Hanya isian yang dikirim yang berubah; `deleted` menghapus dan
+        mengembalikan. `type` tidak bisa diubah, dan pada `adjustment` hanya
+        catatannya. Aturan `version` sama dengan dompet.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/TransactionConflict"
         "422":
           $ref: "#/components/responses/Invalid"
         "500":
@@ -758,6 +988,17 @@ components:
                 properties:
                   current:
                     $ref: "#/components/schemas/Category"
+    TransactionConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Transaction"
     SignedOut:
       description: Access token tidak ada, kedaluwarsa, atau aksesnya sudah dicabut
       content:
@@ -1035,7 +1276,7 @@ components:
       examples: [25]
     SyncPage:
       type: object
-      required: [me, accounts, categories, cursor, has_more, reset]
+      required: [me, accounts, categories, transactions, cursor, has_more, reset]
       properties:
         me:
           $ref: "#/components/schemas/Me"
@@ -1047,6 +1288,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Category"
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
         cursor:
           type: string
           examples: ["42"]
@@ -1124,6 +1369,7 @@ components:
             - version
             - sort_order
             - balance
+            - reconciled_at
             - name
             - kind
             - role
@@ -1144,8 +1390,14 @@ components:
               type: integer
               format: int64
               description: >-
-                Saldo hitungan server. Bisa berubah tanpa `version` berubah.
+                Saldo hitungan server: saldo awal ditambah semua transaksi. Bisa
+                berubah tanpa `version` berubah.
               examples: [1500000]
+            reconciled_at:
+              type: [string, "null"]
+              format: date-time
+              description: Terakhir dicocokkan dengan saldo asli.
+              examples: ["2026-12-23T12:00:00Z"]
         - $ref: "#/components/schemas/AccountFields"
     CategoryFields:
       type: object
@@ -1192,6 +1444,137 @@ components:
             sort_order:
               $ref: "#/components/schemas/SortOrder"
         - $ref: "#/components/schemas/CategoryFields"
+    TransactionType:
+      type: string
+      enum: [income, expense, transfer, adjustment]
+      description: >-
+        `adjustment` hanya dibuat oleh cocokkan saldo.
+      examples: [transfer]
+    TransactionFields:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        account_id:
+          type: string
+          format: uuid
+          description: Dompet asal, atau satu-satunya.
+          examples: [7f1c2a9e-0000-4000-8000-000000000010]
+        to_account_id:
+          type: [string, "null"]
+          format: uuid
+          description: Hanya untuk transfer.
+          examples: [7f1c2a9e-0000-4000-8000-000000000011]
+        amount:
+          type: integer
+          format: int64
+          description: Rupiah, positif. Hanya `adjustment` yang bisa negatif.
+          examples: [100000]
+        fee:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Biaya admin yang ditanggung dompet asal, untuk pengeluaran dan transfer.
+          examples: [1000]
+        category_id:
+          type: [string, "null"]
+          format: uuid
+          description: Wajib untuk pemasukan dan pengeluaran, dan harus sejenis.
+          examples: [null]
+        occurred_at:
+          type: string
+          format: date-time
+          description: Disimpan sampai detik dan dijawab dalam UTC.
+          examples: ["2026-12-23T02:15:00Z"]
+        merchant:
+          type: string
+          maxLength: 80
+          examples: [""]
+        note:
+          type: string
+          maxLength: 500
+          examples: [isi saldo]
+        deleted:
+          type: boolean
+          examples: [false]
+    TransactionCreate:
+      allOf:
+        - type: object
+          required: [id, type, account_id, amount, occurred_at]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/TransactionFields"
+    TransactionUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/TransactionFields"
+    Transaction:
+      allOf:
+        - type: object
+          required:
+            - id
+            - version
+            - type
+            - account_id
+            - to_account_id
+            - amount
+            - fee
+            - category_id
+            - occurred_at
+            - merchant
+            - note
+            - deleted
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/TransactionFields"
+    ReconcileRequest:
+      type: object
+      required: [actual_balance]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Dibuat klien; wajib untuk menyimpan.
+          examples: [7f1c2a9e-0000-4000-8000-000000000020]
+        actual_balance:
+          type: integer
+          format: int64
+          examples: [245000]
+        recorded_balance:
+          type: integer
+          format: int64
+          description: Saldo tercatat yang dilihat pengguna; wajib untuk menyimpan.
+          examples: [260000]
+    Reconciliation:
+      type: object
+      required: [recorded_balance, actual_balance, difference, reconciled_at, adjustment_id]
+      properties:
+        recorded_balance:
+          type: integer
+          format: int64
+          examples: [260000]
+        actual_balance:
+          type: integer
+          format: int64
+          examples: [245000]
+        difference:
+          type: integer
+          format: int64
+          description: Saldo asli dikurangi saldo tercatat.
+          examples: [-15000]
+        reconciled_at:
+          type: [string, "null"]
+          format: date-time
+          examples: ["2026-12-23T12:00:00Z"]
+        adjustment_id:
+          type: [string, "null"]
+          format: uuid
+          description: Null bila tidak ada selisih atau belum disimpan.
+          examples: [7f1c2a9e-0000-4000-8000-000000000021]
     ClientId:
       type: string
       format: uuid

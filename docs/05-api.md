@@ -27,9 +27,9 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 
 | Metode | Path | Keterangan |
 |---|---|---|
-| GET | `/sync?cursor=&limit=` | `me`, lalu baris yang berubah sejak cursor (`accounts`, `categories`), `cursor` baru, `has_more`, dan `reset` |
+| GET | `/sync?cursor=&limit=` | `me`, lalu baris yang berubah sejak cursor (`accounts`, `categories`, `transactions`), `cursor` baru, `has_more`, dan `reset` |
 
-`POST` menerima `id` dari klien. `PATCH` dan `DELETE` membawa `version`; bila basi, jawabannya `409 conflict` dengan data terbaru. Kecuali data server sudah sama dengan perubahan yang dikirim (kirim ulang setelah respons hilang): jawabannya berhasil. Aturan yang sama berlaku untuk `POST` dengan `id` yang sudah ada.
+`POST` menerima `id` dari klien. `PATCH` membawa `version`; bila basi, jawabannya `409 conflict` dengan data terbaru. Kecuali data server sudah sama dengan perubahan yang dikirim (kirim ulang setelah respons hilang): jawabannya berhasil. Aturan yang sama berlaku untuk `POST` dengan `id` yang sudah ada.
 
 `409` membawa data terbaru di `current`. `reset: true` berarti cursor klien lebih maju daripada server (misalnya setelah pemulihan backup): buang salinan lokal dan pakai isi jawaban ini.
 
@@ -70,10 +70,11 @@ Hanya untuk akun admin; selain itu `404`. Respons hanya berisi `id`, `display_na
 | GET, POST | `/categories` |
 | GET, PATCH | `/categories/{id}` |
 | GET, POST | `/transactions` (filter `from`, `to`, `type`, `category_id`, `account_id`, `q`) |
-| GET, PATCH, DELETE | `/transactions/{id}` |
-| POST | `/transactions/{id}/restore` |
+| GET, PATCH | `/transactions/{id}` |
 
-Mengarsipkan dan memakai lagi dompet atau kategori lewat `PATCH` dengan `archived`, supaya ikut aturan `version` yang sama.
+Mengarsipkan dompet atau kategori lewat `PATCH` dengan `archived`; menghapus dan mengembalikan transaksi lewat `PATCH` dengan `deleted` ([ADR 0010](adr/0010-hapus-lewat-patch.md)). Dengan begitu semuanya ikut aturan `version` yang sama. Jenis transaksi tidak bisa diubah, dan `adjustment` hanya bisa diubah catatannya.
+
+Daftar transaksi urut dari yang terbaru. Lanjutkan dengan `cursor` dari `next_cursor`. `from` dan `to` adalah tanggal dalam zona waktu pengguna, keduanya ikut terhitung. `occurred_at` disimpan sampai detik dan dijawab dalam UTC.
 
 Transfer dengan admin:
 
@@ -91,15 +92,27 @@ POST /api/v1/transactions
 }
 ```
 
-Cocokkan saldo:
+Cocokkan saldo, pertama hanya melihat selisihnya:
 
 ```http
 POST /api/v1/accounts/{id}/reconcile
 { "actual_balance": 245000 }
 
 200
-{ "reconciliation_id": "...", "recorded_balance": 260000, "difference": -15000, "adjustment_id": "..." }
+{ "recorded_balance": 260000, "actual_balance": 245000, "difference": -15000, "reconciled_at": null, "adjustment_id": null }
 ```
+
+Lalu menyimpannya, dengan `id` baru dan saldo tercatat yang dilihat pengguna:
+
+```http
+POST /api/v1/accounts/{id}/reconcile
+{ "id": "7f1c2a9e-...", "actual_balance": 245000, "recorded_balance": 260000 }
+
+201
+{ "recorded_balance": 260000, "actual_balance": 245000, "difference": -15000, "reconciled_at": "2026-12-23T12:00:00Z", "adjustment_id": "..." }
+```
+
+Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet terbaru di `current`. Kirim ulang dengan `id` yang sama tidak menyesuaikan dua kali.
 
 ## Rencana
 

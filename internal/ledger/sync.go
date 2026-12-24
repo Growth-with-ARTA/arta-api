@@ -81,12 +81,17 @@ func (s *Service) changes(ctx context.Context, userID string, cursor int64, limi
 		return nil, err
 	}
 	found = append(found, more...)
+	more, err = changed(ctx, tx, transactions, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
 	slices.SortFunc(found, func(a, b change) int { return cmp.Compare(a.seq, b.seq) })
 	hasMore := len(found) > limit
 	if hasMore {
 		found = found[:limit]
 	}
-	out := gin.H{accounts.name: []any{}, categories.name: []any{}}
+	out := gin.H{accounts.name: []any{}, categories.name: []any{}, transactions.name: []any{}}
 	for _, ch := range found {
 		out[ch.kind] = append(out[ch.kind].([]any), ch.data)
 		cursor = ch.seq

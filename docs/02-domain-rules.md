@@ -60,13 +60,15 @@ saldo(dompet) = saldo_awal
               + penyesuaian
 ```
 
-Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Transaksi tidak boleh bertanggal sebelum tanggal saldo awal dompet.
+Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Transaksi tidak boleh bertanggal sebelum tanggal saldo awal dompet, dan tanggal saldo awal tidak bisa digeser melewati transaksi yang sudah ada.
 
 **Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang.
 
 ## Cocokkan saldo
 
-Pengguna memasukkan saldo asli sebuah dompet. Setiap pencocokan dicatat, termasuk yang selisihnya nol. Selisih `asli − tercatat` disimpan sebagai `adjustment`. Penyesuaian tidak dihitung sebagai pemasukan atau pengeluaran. Selisih negatif berarti ada pengeluaran yang belum tercatat, dan bisa dipecah menjadi transaksi biasa kemudian.
+Pengguna memasukkan saldo asli sebuah dompet. Setiap pencocokan dicatat, termasuk yang selisihnya nol. Selisih `asli − tercatat` disimpan sebagai `adjustment`. Penyesuaian tidak dihitung sebagai pemasukan atau pengeluaran. Selisih negatif berarti ada pengeluaran yang belum tercatat.
+
+Rincian yang diingat dicatat dulu sebagai transaksi biasa, dan hanya sisanya yang menjadi penyesuaian. Penyesuaian yang sudah tersimpan dipecah dengan menghapusnya, mencatat rinciannya, lalu mencocokkan lagi. Dompet yang penyesuaiannya dihapus tidak lagi dianggap cocok oleh pencocokan itu.
 
 ## Periode
 
