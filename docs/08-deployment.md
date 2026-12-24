@@ -22,9 +22,25 @@ docker network ls         # harus ada sela-db dan sela-vps_default
 
 Pada 2026-12-23 panel penyedia menunjukkan RAM terpakai 86%, kira-kira 550 MB tersisa. Angka panel bisa ikut menghitung cache, jadi yang menentukan adalah `available`. Kalau kurang dari 500 MB, kosongkan memori dulu sebelum deploy.
 
-## Database
+## Database dan `.env`
 
-Instance Postgres `sela-db` dipakai bersama, dengan database dan peran sendiri. Jalankan sekali:
+Instance Postgres `sela-db` dipakai bersama, dengan database dan peran sendiri. Ambil berkas deploy langsung di VPS:
+
+```bash
+mkdir -p /opt/arta && cd /opt/arta
+for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh restore-check.sh arta-backup.service arta-backup.timer; do curl -fsSLO "https://raw.githubusercontent.com/Growth-with-ARTA/arta-api/main/deploy/$f"; done
+chmod 700 ./*.sh
+```
+
+Lalu, setelah alamat webnya diketahui:
+
+```bash
+./setup.sh https://NAMA-PROYEK.pages.dev
+```
+
+[`setup.sh`](../deploy/setup.sh) membuat peran, database, dan ekstensi, membuat password database dan kunci JWT secara acak, mencari subnet Caddy, menanyakan email admin dan kunci Brevo, lalu menulis `/opt/arta/.env`. Nilai rahasia tidak ditampilkan. Bila `.env` sudah ada, skrip berhenti tanpa mengubah apa pun.
+
+Cara manualnya, bila skrip tidak dipakai:
 
 ```bash
 docker exec -it sela-db-postgres-1 psql -U postgres
@@ -47,11 +63,13 @@ Cadangan tanpa registry: build di laptop, lalu `docker save` dan `docker load` d
 
 ## Compose (`/opt/arta/compose.yml`)
 
-Salin [`deploy/compose.yml`](../deploy/compose.yml) ke `/opt/arta/compose.yml`.
+Berkasnya [`deploy/compose.yml`](../deploy/compose.yml), sudah terunduh di langkah sebelumnya.
 
 > **Nama service harus `arta-api`, jangan `api`.** Stack `sela-vps` sudah punya service `api` di jaringan yang sama dan Caddy meneruskan ke `api:8080`. Dua container bernama `api` membuat sebagian trafiknya nyasar ke ARTA.
 
 ## Variabel lingkungan (`/opt/arta/.env`, `chmod 600`)
+
+Ditulis oleh `setup.sh`, kecuali bagian `AI_*` dan `EMBEDDING_*` yang baru dibutuhkan di F5.0.
 
 ```env
 ARTA_IMAGE=ghcr.io/growth-with-arta/arta-api

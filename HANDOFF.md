@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24.
 - F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
 - F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Akun, dan Setujui pengguna baru di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut ditolak pada permintaan berikutnya; aplikasi kembali ke layar masuk saat dibuka lagi atau saat memanggil API.
-- F1.4 **disiapkan, menunggu pengelola**: workflow rilis kedua repo, berkas [`deploy/`](deploy/), dan header web. Diuji lokal: image berjalan dalam mode produksi dengan batas 256 MB, blok Caddy valid, backup dan pemulihan berhasil, APK bertanda tangan dengan kunci percobaan, web produksi jalan dengan CSP. Belum ada tag, rilis, atau perubahan di VPS.
+- F1.4 **disiapkan, menunggu pengelola**: workflow rilis kedua repo, berkas [`deploy/`](deploy/), dan header web. Diuji lokal: image berjalan dalam mode produksi dengan batas 256 MB, blok Caddy valid, backup dan pemulihan berhasil, `setup.sh` menghasilkan `.env` yang dipakai API untuk menyala, APK bertanda tangan dengan kunci percobaan, web produksi jalan dengan CSP. Belum ada tag, rilis, atau perubahan di VPS.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Belum ada deployment.
@@ -29,10 +29,10 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 Urut, karena tiap langkah memakai hasil langkah sebelumnya. **[P]** hanya bisa dilakukan pengelola; sisanya bisa dikerjakan agen setelah diizinkan.
 
 1. ~~Angka `free -h` VPS~~ sudah (2026-12-24): `available` 2,0 GB, disk kosong 7,3 GB. VPS meminta restart dan punya 35 pembaruan; pengelola yang menentukan waktunya karena stack lain ikut mati sebentar.
-2. **[P]** Keystore, cadangannya, dan tiga secret di repo `arta-app` ([rilis](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md)).
+2. **[P]** Jalankan `tool\make_keystore.ps1` di `arta-app` (keystore dan tiga secret), lalu simpan cadangannya ([rilis](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md)).
 3. **[P]** `wrangler login`, lalu proyek Pages dibuat supaya alamat webnya diketahui.
 4. Tag `v0.1.0` di `arta-api`; **[P]** ubah paket GHCR menjadi publik.
-5. **[P]** Akses SSH, atau jalankan sendiri: database, `/opt/arta`, `.env`, blok Caddy ([deployment](docs/08-deployment.md)). Rahasia Brevo dan `ADMIN_EMAIL` diisi pengelola langsung di `.env`, dan IP VPS diizinkan di Brevo.
+5. **[P]** Di VPS: unduh berkas deploy dan jalankan `setup.sh`, yang menanyakan `ADMIN_EMAIL` dan kunci Brevo langsung di sana; lalu blok Caddy dan `docker compose up -d` ([deployment](docs/08-deployment.md)). IP VPS diizinkan di Brevo.
 6. Deploy web, lalu tag `v0.1.0` di `arta-app` untuk APK.
 7. **[P]** Daftar dengan `ADMIN_EMAIL`, periksa pengirim dan footer email, lalu coba di HP.
 8. Aktifkan backup dan uji pemulihannya di VPS.
