@@ -13,6 +13,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+type profileReply struct {
+	user
+	IsAdmin bool `json:"is_admin"`
+}
+
 type listing struct {
 	Items []registration `json:"items"`
 }
@@ -20,7 +25,12 @@ type listing struct {
 // call sends a request without a body and decodes the answer into out.
 func (e *env) call(method, path, token string, status int, code string, out any) string {
 	e.Helper()
-	req := httptest.NewRequest(method, "/api/v1"+path, nil)
+	return e.send(method, path, token, "", status, code, out)
+}
+
+func (e *env) send(method, path, token, body string, status int, code string, out any) string {
+	e.Helper()
+	req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -99,7 +109,7 @@ func TestMe(t *testing.T) {
 	admin := e.admin()
 	budi := e.activeUser("budi@example.com").body.AccessToken
 
-	var acc account
+	var acc profileReply
 	e.call("GET", "/me", admin, 200, "", &acc)
 	if !acc.IsAdmin || acc.Email != adminEmail {
 		t.Fatalf("admin = %+v", acc)
@@ -107,6 +117,51 @@ func TestMe(t *testing.T) {
 	e.call("GET", "/me", budi, 200, "", &acc)
 	if acc.IsAdmin || acc.Email != "budi@example.com" || acc.DisplayName != "Budi" || acc.ID == "" {
 		t.Fatalf("budi = %+v", acc)
+	}
+}
+
+func TestProfile(t *testing.T) {
+	e := setup(t)
+	budi := e.activeUser("budi@example.com").body.AccessToken
+	ada := e.activeUser("ada@example.com").body.AccessToken
+
+	var acc map[string]any
+	e.call("GET", "/me", budi, 200, "", &acc)
+	if acc["period_start_day"] != 1.0 {
+		t.Fatalf("first day = %v", acc)
+	}
+	patch := func(body string, status int, code string) map[string]any {
+		t.Helper()
+		out := map[string]any{}
+		e.send("PATCH", "/me", budi, body, status, code, &out)
+		return out
+	}
+	acc = patch(`{"period_start_day": 25}`, 200, "")
+	period := acc["period"].(map[string]any)
+	if acc["period_start_day"] != 25.0 || acc["display_name"] != "Budi" ||
+		!strings.HasSuffix(period["start"].(string), "-25") || !strings.HasSuffix(period["end"].(string), "-24") {
+		t.Fatalf("after the day = %v", acc)
+	}
+	acc = patch(`{"display_name": "  Budi S  "}`, 200, "")
+	if acc["period_start_day"] != 25.0 || acc["display_name"] != "Budi S" {
+		t.Fatalf("after the name = %v", acc)
+	}
+	for _, day := range []string{"0", "29", "-1"} {
+		patch(`{"period_start_day": `+day+`}`, 422, "validation_failed")
+	}
+	patch(`{"display_name": " "}`, 422, "validation_failed")
+	patch(`{"period_start_day": "25"}`, 400, "invalid_json")
+	e.send("PATCH", "/me", "", `{}`, 401, "invalid_session", nil)
+	// Neither the email nor the rights can be changed this way.
+	patch(`{"email": "admin@example.com", "is_admin": true, "status": "rejected"}`, 200, "")
+
+	e.call("GET", "/me", budi, 200, "", &acc)
+	if acc["display_name"] != "Budi S" || acc["email"] != "budi@example.com" || acc["is_admin"] != false {
+		t.Fatalf("in the end = %v", acc)
+	}
+	e.call("GET", "/me", ada, 200, "", &acc)
+	if acc["period_start_day"] != 1.0 {
+		t.Fatalf("someone else changed too: %v", acc)
 	}
 }
 
@@ -243,7 +298,7 @@ func TestAdminEndpointsAreHidden(t *testing.T) {
 func TestAdminAccountCannotBeRejected(t *testing.T) {
 	e := setup(t)
 	admin := e.admin()
-	var acc account
+	var acc profileReply
 	e.call(http.MethodGet, "/me", admin, 200, "", &acc)
 	e.call("POST", "/admin/registrations/"+acc.ID+"/reject", admin, 409, "admin_account", nil)
 	e.call("GET", "/me", admin, 200, "", nil)

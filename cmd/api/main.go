@@ -20,6 +20,7 @@ import (
 	"arta-api/internal/auth"
 	"arta-api/internal/config"
 	"arta-api/internal/httpx"
+	"arta-api/internal/ledger"
 	"arta-api/internal/mail"
 )
 
@@ -59,7 +60,9 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	accounts.Register(router.Group("/api/v1"))
+	api := router.Group("/api/v1")
+	accounts.Register(api)
+	ledger.NewService(db, log).Register(api, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

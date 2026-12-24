@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.3.0
+  version: 0.4.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -21,6 +21,18 @@ tags:
       `Authorization: Bearer <access_token>` di endpoint lain.
   - name: me
     description: Akun yang sedang masuk
+  - name: sync
+    description: >-
+      Untuk aplikasi offline-first. Aplikasi menarik perubahan dari sini, lalu
+      mengirim ubahannya lewat `POST` dan `PATCH` di bawah.
+  - name: accounts
+    description: >-
+      Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
+      Dompet tidak dihapus, tetapi diarsipkan lewat `PATCH`.
+  - name: categories
+    description: >-
+      Kategori pemasukan dan pengeluaran. Setiap akun mulai dengan kategori
+      bawaan. Kategori tidak dihapus, tetapi diarsipkan lewat `PATCH`.
   - name: admin
     description: >-
       Hanya untuk akun admin. Akun lain mendapat `404`, sama seperti alamat
@@ -274,6 +286,318 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Ubah profil dan periode
+      description: >-
+        Hanya isian yang dikirim yang berubah. Tidak memakai `version`, jadi
+        aplikasi mengirimnya hanya saat ada koneksi.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeUpdate"
+      responses:
+        "200":
+          description: Akun sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/sync:
+    get:
+      tags: [sync]
+      operationId: sync
+      summary: Tarik perubahan
+      description: >-
+        Baris yang berubah sejak `cursor`, dari perubahan terlama. Simpan
+        `cursor` dari jawaban bersama barisnya, lalu ulangi selama `has_more`.
+        Baris yang diarsipkan ikut terkirim. Bila `reset` bernilai true, server
+        dipulihkan ke keadaan lama: buang salinan lokal, lalu pakai jawaban ini
+        sebagai awal yang baru.
+      security:
+        - accessToken: []
+      parameters:
+        - name: cursor
+          in: query
+          description: Dari jawaban sebelumnya; `0` untuk mengambil semuanya.
+          schema:
+            type: string
+            default: "0"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 500
+      responses:
+        "200":
+          description: Satu halaman perubahan, dan profil saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPage"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/accounts:
+    get:
+      tags: [accounts]
+      operationId: listAccounts
+      summary: Daftar dompet
+      description: Semuanya, termasuk yang diarsipkan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Daftar dompet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [accounts]
+      operationId: createAccount
+      summary: Tambah dompet
+      description: >-
+        `counts_as_need` bawaannya menyala untuk `installment` dan `mortgage`. Permintaan yang sama dengan `id` yang sama tidak menggandakan;
+        jawabannya `200` dengan data yang sudah ada.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/AccountConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/accounts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [accounts]
+      operationId: getAccount
+      summary: Satu dompet
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data dompet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [accounts]
+      operationId: updateAccount
+      summary: Ubah atau arsipkan dompet
+      description: >-
+        Hanya isian yang dikirim yang berubah. `version` adalah versi yang
+        dilihat pengguna; bila server sudah berubah, jawabannya `409` dengan
+        data terbaru. Ubahan yang sudah ada di server dijawab berhasil, supaya
+        aman dikirim ulang.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/AccountConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/categories:
+    get:
+      tags: [categories]
+      operationId: listCategories
+      summary: Daftar kategori
+      description: Semuanya, termasuk yang diarsipkan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Daftar kategori
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [categories]
+      operationId: createCategory
+      summary: Tambah kategori
+      description: >-
+        Nama tidak boleh sama dengan kategori aktif lain yang sejenis. Permintaan yang sama dengan `id` yang sama tidak menggandakan;
+        jawabannya `200` dengan data yang sudah ada.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/CategoryConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/categories/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [categories]
+      operationId: getCategory
+      summary: Satu kategori
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data kategori
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [categories]
+      operationId: updateCategory
+      summary: Ubah atau arsipkan kategori
+      description: >-
+        Hanya isian yang dikirim yang berubah. `version` adalah versi yang
+        dilihat pengguna; bila server sudah berubah, jawabannya `409` dengan
+        data terbaru. Ubahan yang sudah ada di server dijawab berhasil, supaya
+        aman dikirim ulang.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/CategoryConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/admin/registrations:
     get:
       tags: [admin]
@@ -402,7 +726,38 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Isi dengan `access_token` dari `login`.
+  parameters:
+    RowId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 7f1c2a9e-0000-4000-8000-000000000010
   responses:
+    AccountConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Account"
+    CategoryConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Category"
     SignedOut:
       description: Access token tidak ada, kedaluwarsa, atau aksesnya sudah dicabut
       content:
@@ -631,7 +986,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin]
+      required: [id, email, display_name, is_admin, period_start_day, period]
       properties:
         id:
           type: string
@@ -646,6 +1001,234 @@ components:
           type: boolean
           description: Boleh memakai `/admin`.
           examples: [false]
+        period_start_day:
+          $ref: "#/components/schemas/PeriodStartDay"
+        period:
+          type: object
+          description: Periode yang memuat hari ini, di zona waktu pengguna.
+          required: [start, end]
+          properties:
+            start:
+              type: string
+              format: date
+              examples: ["2026-12-25"]
+            end:
+              type: string
+              format: date
+              description: Hari terakhir yang masih termasuk.
+              examples: ["2027-01-24"]
+    MeUpdate:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: [Budi]
+        period_start_day:
+          $ref: "#/components/schemas/PeriodStartDay"
+    PeriodStartDay:
+      type: integer
+      minimum: 1
+      maximum: 28
+      description: Tanggal awal periode, biasanya tanggal gajian.
+      examples: [25]
+    SyncPage:
+      type: object
+      required: [me, accounts, categories, cursor, has_more, reset]
+      properties:
+        me:
+          $ref: "#/components/schemas/Me"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        cursor:
+          type: string
+          examples: ["42"]
+        has_more:
+          type: boolean
+          examples: [false]
+        reset:
+          type: boolean
+          examples: [false]
+    AccountFields:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          examples: [Bank Contoh]
+        kind:
+          type: string
+          description: >-
+            `debt` berarti dompet utang, dan tidak bisa diubah dari atau ke
+            jenis lain.
+          enum: [bank, ewallet, emoney, cash, investment, debt]
+          examples: [bank]
+        role:
+          type: string
+          description: "`debt` untuk dompet utang, dan hanya untuk itu."
+          enum: [daily, buffer, emergency, goal, investment, debt]
+          examples: [daily]
+        debt_type:
+          type: [string, "null"]
+          description: Wajib untuk utang, kosong untuk yang lain.
+          enum: [credit_card, paylater, online_loan, installment, loan, mortgage, null]
+          examples: [null]
+        counts_as_need:
+          type: boolean
+          description: Hanya utang. Pembayarannya dihitung sebagai kebutuhan di 50/30/20.
+          examples: [false]
+        paid_in_full:
+          type: boolean
+          description: Hanya kartu kredit dan paylater. Selalu lunas tiap tagihan.
+          examples: [false]
+        opening_balance:
+          type: integer
+          format: int64
+          description: Rupiah. Nol atau negatif untuk utang.
+          exclusiveMinimum: -1000000000000000
+          exclusiveMaximum: 1000000000000000
+          examples: [1500000]
+        opening_date:
+          type: string
+          format: date
+          description: Tanggal saldo awal; bawaannya hari ini.
+          examples: ["2026-12-24"]
+        archived:
+          type: boolean
+          examples: [false]
+    AccountCreate:
+      allOf:
+        - type: object
+          required: [id, name, kind, role]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/AccountFields"
+    AccountUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/AccountFields"
+    Account:
+      allOf:
+        - type: object
+          required:
+            - id
+            - version
+            - sort_order
+            - balance
+            - name
+            - kind
+            - role
+            - debt_type
+            - counts_as_need
+            - paid_in_full
+            - opening_balance
+            - opening_date
+            - archived
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+            sort_order:
+              $ref: "#/components/schemas/SortOrder"
+            balance:
+              type: integer
+              format: int64
+              description: >-
+                Saldo hitungan server. Bisa berubah tanpa `version` berubah.
+              examples: [1500000]
+        - $ref: "#/components/schemas/AccountFields"
+    CategoryFields:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          examples: [Kopi]
+        type:
+          type: string
+          description: Tidak bisa diubah setelah dibuat.
+          enum: [income, expense]
+          examples: [expense]
+        bucket:
+          type: [string, "null"]
+          description: Kebutuhan atau keinginan. Wajib untuk pengeluaran, kosong untuk pemasukan.
+          enum: [needs, wants, null]
+          examples: [wants]
+        archived:
+          type: boolean
+          examples: [false]
+    CategoryCreate:
+      allOf:
+        - type: object
+          required: [id, name, type]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/CategoryFields"
+    CategoryUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/CategoryFields"
+    Category:
+      allOf:
+        - type: object
+          required: [id, version, sort_order, name, type, bucket, archived]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+            sort_order:
+              $ref: "#/components/schemas/SortOrder"
+        - $ref: "#/components/schemas/CategoryFields"
+    ClientId:
+      type: string
+      format: uuid
+      description: Dibuat klien.
+      examples: [7f1c2a9e-0000-4000-8000-000000000010]
+    Version:
+      type: integer
+      minimum: 1
+      description: Naik setiap kali pengguna mengubah data ini.
+      examples: [1]
+    SortOrder:
+      type: integer
+      description: Urutan tampil. Yang baru diletakkan di akhir.
+      examples: [1]
+    Versioned:
+      type: object
+      required: [version]
+      properties:
+        version:
+          $ref: "#/components/schemas/Version"
+    Conflict:
+      type: object
+      required: [error, current]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              const: conflict
+            message:
+              type: string
+              examples: [Data ini sudah berubah di perangkat lain.]
+        current:
+          type: object
+          description: Data di server saat ini.
     Registration:
       type: object
       required: [id, display_name, email, status, created_at, decided_at]

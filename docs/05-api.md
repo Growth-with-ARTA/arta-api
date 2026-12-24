@@ -23,13 +23,15 @@ Kontrak resmi adalah `internal/apidocs/openapi.yaml`, ditanam ke binary dan disa
 
 ## Sinkronisasi
 
-Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)). Dibuat mulai F2.0.
+Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
 
 | Metode | Path | Keterangan |
 |---|---|---|
-| GET | `/sync?cursor=&limit=` | baris yang berubah sejak cursor, termasuk yang dihapus, dan cursor baru |
+| GET | `/sync?cursor=&limit=` | `me`, lalu baris yang berubah sejak cursor (`accounts`, `categories`), `cursor` baru, `has_more`, dan `reset` |
 
-`POST` menerima `id` dari klien. `PATCH` dan `DELETE` membawa `version`; bila basi, jawabannya `409 conflict` dengan data terbaru. Kecuali data server sudah sama dengan perubahan yang dikirim (kirim ulang setelah respons hilang): jawabannya berhasil.
+`POST` menerima `id` dari klien. `PATCH` dan `DELETE` membawa `version`; bila basi, jawabannya `409 conflict` dengan data terbaru. Kecuali data server sudah sama dengan perubahan yang dikirim (kirim ulang setelah respons hilang): jawabannya berhasil. Aturan yang sama berlaku untuk `POST` dengan `id` yang sudah ada.
+
+`409` membawa data terbaru di `current`. `reset: true` berarti cursor klien lebih maju daripada server (misalnya setelah pemulihan backup): buang salinan lokal dan pakai isi jawaban ini.
 
 ## Auth dan profil
 
@@ -43,7 +45,7 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 | POST | `/auth/logout` | `refresh_token` |
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
 | GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | |
-| GET, PATCH | `/me` | GET sudah ada sejak F1.3: `id`, `email`, `display_name`, `is_admin`. Periode, status keluarga, dana darurat, dan PATCH menyusul |
+| GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`. PATCH menerima `display_name` dan `period_start_day`, tanpa `version`, jadi hanya saat online. Status keluarga dan dana darurat menyusul di F3.2 |
 | PUT | `/me/ai-consent` | `{"enabled": true}`; `false` juga menghapus antrean dan vektor pengguna |
 | GET | `/me/export` | JSON seluruh data |
 | DELETE | `/me` | minta password lagi |
@@ -64,13 +66,14 @@ Hanya untuk akun admin; selain itu `404`. Respons hanya berisi `id`, `display_na
 |---|---|
 | GET, POST | `/accounts` |
 | GET, PATCH | `/accounts/{id}` |
-| POST | `/accounts/{id}/archive` |
 | POST | `/accounts/{id}/reconcile` |
 | GET, POST | `/categories` |
-| PATCH | `/categories/{id}` |
+| GET, PATCH | `/categories/{id}` |
 | GET, POST | `/transactions` (filter `from`, `to`, `type`, `category_id`, `account_id`, `q`) |
 | GET, PATCH, DELETE | `/transactions/{id}` |
 | POST | `/transactions/{id}/restore` |
+
+Mengarsipkan dan memakai lagi dompet atau kategori lewat `PATCH` dengan `archived`, supaya ikut aturan `version` yang sama.
 
 Transfer dengan admin:
 

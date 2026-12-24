@@ -29,11 +29,15 @@ erDiagram
 
 Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transactions`, dan yang menyusul) punya `version int`, `updated_at`, `change_seq bigint` (nomor urut untuk `/sync`), dan `deleted_at` bila barisnya bisa dihapus ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
 
+- Kuncinya `(user_id, id)`, karena `id` dibuat aplikasi: `id` yang kebetulan sama milik pengguna lain tidak bertabrakan dan tidak ketahuan.
+- `users.change_seq` menyimpan nomor terakhir. Mengambil nomor mengunci baris pengguna itu, jadi tulisan satu pengguna bergantian dan tidak ada nomor yang terlewat.
+- `version` hanya naik bila pengguna mengubah barisnya. Saldo yang berubah karena transaksi (F2.1) memperbarui `change_seq` saja, supaya tidak menjadi konflik palsu.
+
 ## Akun dan sesi
 
 | Tabel | Kolom penting |
 |---|---|
-| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `ai_enabled`, `ai_consent_at` |
+| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `change_seq`, `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `ai_enabled`, `ai_consent_at` |
 | `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `created_at`, `expires_at`, `revoked_at` |
 | `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `created_at`, `expires_at`, `used_at` |
 
@@ -54,15 +58,15 @@ Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = 
 | `role` | text | `daily`, `buffer`, `emergency`, `goal`, `investment`, `debt` |
 | `debt_type` | text null | `credit_card`, `paylater`, `online_loan`, `installment`, `loan`, `mortgage` |
 | `counts_as_need` | bool | hanya utang |
-| `paid_in_full` | bool | hanya utang |
+| `paid_in_full` | bool | hanya kartu kredit dan paylater |
 | `opening_balance` | bigint | negatif untuk utang |
 | `opening_date` | date | |
-| `sort_order` | int | |
+| `sort_order` | int | urutan dibuat |
 | `archived_at` | timestamptz null | dompet tidak dihapus bila punya transaksi |
 
 ### `categories`
 
-`id`, `user_id`, `name`, `type` (`income`, `expense`), `bucket` (`needs`, `wants`, null untuk pemasukan), `sort_order`, `archived_at`. Unik per `(user_id, type, lower(name))` untuk yang belum diarsipkan.
+`id`, `user_id`, `name`, `type` (`income`, `expense`), `bucket` (`needs`, `wants`, null untuk pemasukan), `sort_order`, `archived_at`. Unik per `(user_id, type, lower(name))` untuk yang belum diarsipkan. Kategori bawaan dibuat pada permintaan pertama akun yang belum punya kategori sama sekali, jadi akun lama juga mendapatkannya.
 
 ### `transactions`
 

@@ -1,6 +1,6 @@
 # ADR 0009: Sinkronisasi untuk aplikasi offline-first
 
-Status: diterima, 2026-12-24. Belum dibangun; mulai F2.0.
+Status: diterima, 2026-12-24. Dibangun di F2.0 untuk dompet dan kategori.
 
 ## Konteks
 
@@ -13,7 +13,8 @@ Aplikasi harus bisa dibuka dan mencatat tanpa koneksi ([ADR 0005 aplikasi](https
 - **Menarik perubahan.** `GET /sync?cursor=` mengembalikan baris yang berubah sejak cursor, termasuk yang dihapus, beserta cursor baru. Cursor adalah nomor urut perubahan dari server, bukan jam perangkat. Penulisan per pengguna diserialkan agar nomor tidak terlewat.
 - **Konflik.** `PATCH` dan `DELETE` mengirim `version` yang dilihat klien. Bila server sudah berubah, jawabannya `409` dengan data terbaru, dan pengguna memilih. Menghapus yang sudah terhapus dianggap berhasil. Tidak ada "tulisan terakhir menang" untuk data uang.
 - **Kirim ulang setelah respons hilang.** Bila `version` basi tetapi data server sudah sama dengan perubahan yang dikirim, jawabannya berhasil, bukan `409`.
-- **Tetap wajib online:** daftar, masuk, persetujuan admin, ekspor, hapus akun, cocokkan saldo (selisihnya dihitung server), chat, dan insight.
+- **Server mundur.** Bila cursor klien lebih maju daripada server (database dipulihkan dari backup), jawabannya `reset: true` dan klien mengambil ulang semuanya.
+- **Tetap wajib online:** daftar, masuk, mengubah profil dan periode (tidak punya `version`), persetujuan admin, ekspor, hapus akun, cocokkan saldo (selisihnya dihitung server), chat, dan insight.
 
 ## Konsekuensi
 

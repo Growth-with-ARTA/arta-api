@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"arta-api/internal/httpx"
 	"arta-api/internal/mail"
 )
 
@@ -90,7 +91,7 @@ func (s *Service) register(ctx context.Context, ip, email, password, name string
 	checkNewPassword(password, fields)
 	name = checkName(name, fields)
 	if len(fields) > 0 {
-		return invalid(fields)
+		return httpx.Invalid(fields)
 	}
 	// Every check that can refuse comes before the account is looked up, so a
 	// refusal says nothing about whether the address is registered.
@@ -118,7 +119,7 @@ func (s *Service) resendVerification(ctx context.Context, ip, email string) erro
 	fields := map[string]string{}
 	email = checkEmail(email, fields)
 	if len(fields) > 0 {
-		return invalid(fields)
+		return httpx.Invalid(fields)
 	}
 	if err := s.allowVerificationMail(ctx, ip, email); err != nil {
 		return err
@@ -133,7 +134,7 @@ func (s *Service) forgotPassword(ip, email string) error {
 	fields := map[string]string{}
 	email = checkEmail(email, fields)
 	if len(fields) > 0 {
-		return invalid(fields)
+		return httpx.Invalid(fields)
 	}
 	if err := take(s.mailsPerIP, ipKey(ip), s.mailsPerEmail, email); err != nil {
 		return err
@@ -225,7 +226,7 @@ func (s *Service) inBackground(what string, work func(context.Context) error) {
 			return
 		}
 		if err := work(ctx); err != nil {
-			s.log.Error("mail failed", "what", what, "error", safeError(err))
+			s.log.Error("mail failed", "what", what, "error", httpx.SafeError(err))
 		}
 	})
 }
@@ -236,7 +237,7 @@ func (s *Service) verifyEmail(ctx context.Context, ip, token, password string) (
 	fields := map[string]string{}
 	checkPassword(password, fields)
 	if len(fields) > 0 {
-		return "", invalid(fields)
+		return "", httpx.Invalid(fields)
 	}
 	if wait, ok := s.triesPerIP.take(ipKey(ip)); !ok {
 		return "", rateLimited(wait)
@@ -293,7 +294,7 @@ func (s *Service) resetPassword(ctx context.Context, ip, token, password string)
 	fields := map[string]string{}
 	checkNewPassword(password, fields)
 	if len(fields) > 0 {
-		return "", invalid(fields)
+		return "", httpx.Invalid(fields)
 	}
 	if wait, ok := s.triesPerIP.take(ipKey(ip)); !ok {
 		return "", rateLimited(wait)
@@ -380,7 +381,7 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 	email = checkEmail(email, fields)
 	checkPassword(password, fields)
 	if len(fields) > 0 {
-		return session{}, invalid(fields)
+		return session{}, httpx.Invalid(fields)
 	}
 	if err := take(s.triesPerIP, ipKey(ip), s.triesPerAccount, email); err != nil {
 		return session{}, err

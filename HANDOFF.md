@@ -10,8 +10,9 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
 - F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Akun, dan Setujui pengguna baru di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut ditolak pada permintaan berikutnya; aplikasi kembali ke layar masuk saat dibuka lagi atau saat memanggil API.
 - F1.4 **selesai** (ditutup pengelola 2026-12-24): API `v0.1.0` di VPS, web di Cloudflare Pages, dan [APK `v0.1.0`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.1.0). Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, CORS hanya untuk alamat web, pendaftaran admin lewat email sungguhan, backup harian dan pemulihannya, serta tanda tangan APK. APK terpasang dan terbuka di Samsung A35 (Android 16).
+- F2.0 **selesai di kode dan diuji lokal** (2026-12-24), **belum dipasang di produksi**: `/accounts`, `/categories`, `/sync`, `PATCH /me`, dan fungsi periode; di aplikasi SQLite dengan outbox, onboarding, Dompet dan utang, Kategori, serta Profil dan periode. Diuji dengan tes otomatis dan di Chrome memakai build dan header produksi: onboarding, catat tanpa koneksi, muat ulang saat API mati, kirim setelah tersambung, dua tab, konflik dengan perangkat lain, dan keluar. Navigasi pil pindah ke F2.1; total uang dan utang menunggu `/overview` di F2.3. APK rilis berhasil dibangun, belum dijalankan di HP.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
-- 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
+- 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
 - Tempat produksi: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
 - Preflight 2026-12-24: `available` 2,0 GB (minimal 500 MB), disk kosong 7,3 GB (minimal 3 GB). Lolos.
@@ -20,7 +21,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **F2.0**: dompet, utang, kategori, dan SQLite.
+1. **Pasang F2.0 di produksi** setelah disetujui pengelola: API dulu (migrasi 3 hanya menambah tabel dan kolom, jadi aplikasi `v0.1.0` tetap jalan), lalu web dan APK. Coba di HP dan browser.
+2. **F2.1**: transaksi dan navigasi pil.
 
 ### Sisa dari F1.4
 
@@ -53,7 +55,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 ## Belum diverifikasi
 
 - Tema baru di HP sungguhan.
-- `drift` di web: penyimpanan dan header yang dibutuhkan (diuji di F2.0).
+- SQLite aplikasi di HP Android sungguhan dan di Safari iOS.
 
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (diuji di F5.0).
@@ -93,8 +95,8 @@ Usulan agen yang sudah ditulis di dokumen tetapi **belum dikonfirmasi** pengelol
 Lainnya:
 
 - Rerank dimatikan sampai evaluasi menunjukkan manfaat.
-- Bila jawaban `/auth/refresh` hilang di jalan, mencoba lagi setelah 10 detik dianggap pemakaian ulang dan pengguna harus masuk lagi. Tinjau di F2.0 (offline-first).
-- Auth memakai SQL langsung lewat `database/sql`, karena hampir semua query-nya butuh penguncian. GORM ([ADR 0003](docs/adr/0003-stack-backend.md)) baru masuk bila ada CRUD sederhana yang terbantu, paling cepat F2.0.
+- Bila jawaban `/auth/refresh` hilang di jalan, mencoba lagi setelah 10 detik dianggap pemakaian ulang dan pengguna harus masuk lagi. Ditinjau di F2.0: dibiarkan, karena catatan yang belum terkirim tetap ada setelah masuk lagi.
+- Semua akses database memakai SQL langsung lewat `database/sql`. GORM ([ADR 0003](docs/adr/0003-stack-backend.md)) belum terpakai: dompet dan kategori pun butuh penguncian dan nomor urut.
 
 ## Rahasia (tidak pernah ada di repo)
 

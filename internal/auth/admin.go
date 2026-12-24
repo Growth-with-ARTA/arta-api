@@ -9,6 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+
+	"arta-api/internal/httpx"
 )
 
 // registration is all that the admin sees of another account.
@@ -29,7 +31,7 @@ func (r *registration) scan(row interface{ Scan(...any) error }) error {
 
 func (s *Service) listRegistrations(c *gin.Context) {
 	items, err := s.registrations(c.Request.Context(), c.DefaultQuery("status", "pending"))
-	s.answer(c, http.StatusOK, gin.H{"items": items}, err)
+	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
 // decide returns the handler that moves an account to status.
@@ -37,11 +39,11 @@ func (s *Service) decide(status string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := uuid.Parse(c.Param("id"))
 		if err != nil {
-			s.answer(c, 0, nil, errNotFound)
+			httpx.Answer(c, s.log, 0, nil, httpx.ErrNotFound)
 			return
 		}
 		out, err := s.setStatus(c.Request.Context(), id.String(), status)
-		s.answer(c, http.StatusOK, out, err)
+		httpx.Answer(c, s.log, http.StatusOK, out, err)
 	}
 }
 
@@ -50,7 +52,7 @@ func (s *Service) decide(status string) gin.HandlerFunc {
 // nothing to decide about it.
 func (s *Service) registrations(ctx context.Context, status string) ([]registration, error) {
 	if status != "pending" && status != "active" && status != "rejected" {
-		return nil, invalid(map[string]string{"status": "Pakai pending, active, atau rejected."})
+		return nil, httpx.Invalid(map[string]string{"status": "Pakai pending, active, atau rejected."})
 	}
 	// shortcut: no paging. Add a cursor before there are 500 accounts.
 	rows, err := s.db.QueryContext(ctx, `
@@ -82,7 +84,7 @@ func (s *Service) setStatus(ctx context.Context, id, status string) (registratio
 			SELECT `+registrationColumns+` FROM users
 			WHERE id = $1 AND email_verified_at IS NOT NULL FOR UPDATE`, id))
 		if errors.Is(err, sql.ErrNoRows) {
-			return errNotFound
+			return httpx.ErrNotFound
 		}
 		if err != nil {
 			return err

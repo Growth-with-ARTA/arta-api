@@ -17,7 +17,7 @@
 | RAG | evaluasi | recall@5, isolasi pengguna |
 | Jawaban AI | evaluasi | angka berasal dari tool; "tidak ada" saat data kosong |
 
-Kasus sinkron wajib (mulai F2.0): kirim ulang setelah respons hilang, dua ubahan berurutan pada baris yang sama, `version` basi, dan cursor `/sync` yang memuat penghapusan.
+Kasus sinkron wajib: kirim ulang setelah respons hilang, dua ubahan berurutan pada baris yang sama, `version` basi, dan cursor `/sync` yang memuat arsip. Mulai F2.1 juga cursor yang memuat penghapusan.
 
 Kasus periode wajib: tanggal awal 1 dan 28, pergantian tahun, tengah malam waktu Jakarta.
 
@@ -47,7 +47,7 @@ $env:TEST_DATABASE_URL = "postgres://arta:arta@127.0.0.1:5433/arta_test?sslmode=
 go test -tags=integration ./...
 ```
 
-Tes `internal/auth` membuat database sementara sendiri di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
+Tes `internal/auth` dan `internal/ledger` membuat database sementara sendiri (`internal/testdb`) di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
 
 Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
 

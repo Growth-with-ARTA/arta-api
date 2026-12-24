@@ -4,17 +4,13 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -22,11 +18,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"arta-api/internal/httpx"
 	"arta-api/internal/mail"
-	"arta-api/migrations"
+	"arta-api/internal/testdb"
 )
 
 const (
@@ -54,60 +49,16 @@ type env struct {
 	outbox *outbox
 }
 
-// setup gives every test its own database, because the migration test of
-// cmd/migrate rolls back TEST_DATABASE_URL while this package runs.
 func setup(t *testing.T) *env {
 	t.Helper()
-	base := os.Getenv("TEST_DATABASE_URL")
-	if base == "" {
-		t.Fatal("TEST_DATABASE_URL is required")
-	}
-	server, err := sql.Open("pgx", base)
-	if err != nil {
-		t.Fatal(err)
-	}
-	name := "arta_auth_" + strings.ToLower(rand.Text())
-	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
-		t.Fatal(err)
-	}
-	u, err := url.Parse(base)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.Path = "/" + name
-	db, err := sql.Open("pgx", u.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-
+	db := testdb.New(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	box := &outbox{}
 	svc := NewService(Config{
 		AccessSecret: []byte("0123456789abcdef0123456789abcdef"), AccessTTL: 15 * time.Minute, RefreshTTL: 720 * time.Hour,
 		AdminEmail: adminEmail, WebBaseURL: "https://web.example", VerificationsPerDay: 30,
 	}, db, box, log)
-	t.Cleanup(func() {
-		svc.Wait()
-		_ = db.Close()
-		if _, err := server.Exec("DROP DATABASE " + name + " WITH (FORCE)"); err != nil {
-			t.Error(err)
-		}
-		_ = server.Close()
-	})
-
-	files, err := fs.Glob(migrations.FS, "*.up.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range files {
-		script, err := migrations.FS.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := db.Exec(string(script)); err != nil {
-			t.Fatalf("%s: %v", file, err)
-		}
-	}
+	t.Cleanup(svc.Wait)
 
 	gin.SetMode(gin.TestMode)
 	router, err := httpx.NewRouter(log, nil, nil, db.PingContext)
@@ -475,7 +426,7 @@ func TestValidation(t *testing.T) {
 	if len(r.body.Error.Fields) != 3 {
 		t.Fatalf("fields = %v", r.body.Error.Fields)
 	}
-	e.want(e.post("register", map[string]string{"email": "a@example.com", "password": password, "display_name": strings.Repeat("x", maxBody)}), 400, "invalid_json")
+	e.want(e.post("register", map[string]string{"email": "a@example.com", "password": password, "display_name": strings.Repeat("x", 16<<10)}), 400, "invalid_json")
 	if len(e.outbox.sent) != 0 {
 		t.Fatal("mail sent for invalid input")
 	}

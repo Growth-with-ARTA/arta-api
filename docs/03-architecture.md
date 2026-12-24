@@ -34,7 +34,9 @@ flowchart LR
 | OpenRouter | Model bahasa, embedding, rerank |
 | Brevo | Email verifikasi, reset password, dan persetujuan akun |
 
-## Struktur kode (rencana)
+## Struktur kode
+
+Yang sudah ada sampai F2.0: `cmd/`, `auth`, `ledger`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/
@@ -42,13 +44,16 @@ cmd/
   migrate/        migrasi (dijalankan sebelum api)
   healthcheck/    dipakai Docker (image distroless tanpa shell)
 internal/
-  auth/  account/  category/  transaction/  recurring/
+  auth/           akun, sesi, profil, persetujuan
+  ledger/         dompet, kategori, GET /sync, versi, dan konflik
+  period/         fungsi periode
+  transaction/  recurring/
   budget/  goal/  analysis/   (indikator, 50/30/20, alokasi, tangga, compounding)
   insight/  chat/  ai/        (klien OpenRouter, definisi tool)
-  sync/           GET /sync, versi, dan konflik (F2.0)
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/
+  testdb/         database sementara untuk tes integrasi
 migrations/
 knowledge/        materi RAG (ditambahkan di F5.2)
 eval/             set evaluasi RAG

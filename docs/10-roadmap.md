@@ -167,20 +167,19 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `accounts`, `categories`, dengan kolom sinkron.
-- [ ] `GET /sync` dan aturan versi ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
-- [ ] `/accounts` termasuk dompet utang (`debt_type`, `counts_as_need`, `paid_in_full`) dan arsip.
-- [ ] `/categories` dengan kategori bawaan, dibuat juga untuk akun yang sudah ada sebelum fase ini.
-- [ ] `PATCH /me` untuk tanggal awal periode; fungsi periode dengan tes (tanggal 1 dan 28, pergantian tahun, tengah malam Jakarta).
+- [x] Migrasi `accounts`, `categories`, dengan kolom sinkron.
+- [x] `GET /sync` dan aturan versi ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)).
+- [x] `/accounts` termasuk dompet utang (`debt_type`, `counts_as_need`, `paid_in_full`) dan arsip.
+- [x] `/categories` dengan kategori bawaan, dibuat juga untuk akun yang sudah ada sebelum fase ini.
+- [x] `PATCH /me` untuk tanggal awal periode; fungsi periode dengan tes (tanggal 1 dan 28, pergantian tahun, tengah malam Jakarta).
 
 **arta-app**
 
-- [ ] SQLite (`drift`) di Android dan web, repository membaca dari SQLite, outbox dan tarik perubahan.
-- [ ] Navigasi pil mengambang di bawah 900 px (saat tujuan kedua ada).
-- [ ] Onboarding: sambutan, periode, dompet dan saldo awal.
-- [ ] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
-- [ ] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
-- [ ] Akun: kategori, profil dan periode.
+- [x] SQLite (`drift`) di Android dan web, repository membaca dari SQLite, outbox dan tarik perubahan.
+- [x] Onboarding: sambutan, periode, dompet dan saldo awal.
+- [x] Dompet: daftar, detail, tambah dan ubah, termasuk utang.
+- [x] Beranda menampilkan dompet dan saldonya (dilengkapi di F2.3).
+- [x] Akun: kategori, profil dan periode.
 
 **Selesai bila:** semua dompet dan utang tercatat, dan utang tampil terpisah dari uang yang dimiliki.
 
@@ -198,6 +197,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 - [ ] Lembar Catat: pemasukan, pengeluaran, transfer, sakelar "admin dipotong dari nominal" dengan pratinjau.
 - [ ] Catat tanpa koneksi: masuk outbox, tanda "menunggu sinkron", dan penyelesaian konflik.
 - [ ] Daftar dan filter, detail dan ubah, hapus dengan urungkan.
+- [ ] Navigasi pil mengambang di bawah 900 px. Dipindah dari F2.0: Transaksi adalah tujuan keduanya.
 
 **Selesai bila:** pengeluaran biasa selesai dalam 3 langkah dan saldo sesuai. **Mulai pakai sehari-hari di sini.**
 
