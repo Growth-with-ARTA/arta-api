@@ -38,7 +38,7 @@ flowchart LR
 
 ## Struktur kode
 
-Yang sudah ada sampai F5.0: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator, 50/30/20, tangga, alokasi, compounding), `ai`, `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F5.1: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator, 50/30/20, tangga, alokasi, compounding), `ai`, `chat`, `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/
@@ -53,7 +53,8 @@ internal/
   market/         harga dolar, emas, dan bitcoin
   analysis/       indikator, 50/30/20, alokasi, tangga, compounding
   ai/             satu-satunya jalan ke model: klien OpenRouter, persetujuan, kuota, anggaran
-  insight/  chat/
+  chat/           percakapan, putaran tool, SSE, ringkasan
+  insight/        (ditambahkan di F5.3)
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/
@@ -76,7 +77,7 @@ deploy/vps/
 
 ## Alur chat
 
-Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, panggil model dengan daftar tool, jalankan tool di server dengan `user_id` dari sesi, kirim jawaban secara streaming, simpan jejak tool dan sitasi.
+Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, panggil model dengan daftar tool, jalankan tool di server dengan `user_id` dari sesi, kirim jawaban secara streaming, simpan jawaban dan jejak tool.
 
 ## Pekerjaan latar (di dalam proses API)
 

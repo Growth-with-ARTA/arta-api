@@ -18,12 +18,16 @@ Angka tidak pernah diambil dari korpus untuk dijumlahkan ulang oleh model.
 
 ## Alur satu pesan chat
 
-1. Cek status akun, persetujuan AI, kuota harian, dan batas biaya.
-2. Susun konteks: instruksi sistem, ringkasan percakapan, 10 pesan terakhir.
-3. Panggil model dengan daftar tool.
-4. Jalankan tool di server dengan `user_id` dari sesi. Maksimal 4 putaran.
-5. Alirkan jawaban, simpan pesan, jejak tool, sitasi, penyedia, token, dan biaya.
-6. Bila percakapan lebih dari 20 pesan, perbarui ringkasannya.
+Kodenya di `internal/chat`.
+
+1. Pertanyaan yang `id`-nya sudah terjawab dijawab dengan jawaban tersimpan, tanpa memakai jatah. Selain itu: cek status akun, persetujuan AI, kuota harian, dan batas biaya. Penolakan di sini adalah galat JSON biasa dan tidak menyimpan apa pun.
+2. Simpan pertanyaannya. Pertanyaan pertama sekaligus membuat percakapannya, dengan awal pertanyaan sebagai judul.
+3. Susun konteks: instruksi sistem dengan tanggal hari ini dan periode berjalan, ringkasan percakapan, dan pesan yang belum diringkas. Nama pengguna dan hasil tool dari pertanyaan sebelumnya tidak ikut.
+4. Panggil model dengan daftar tool, lalu jalankan tool di server dengan `user_id` dari sesi. Maksimal 4 putaran dan 8 tool per putaran; sesudahnya model wajib menjawab (`tool_choice: none`). Argumen yang salah dikembalikan ke model sebagai `{"error": ...}`.
+5. Alirkan jawaban. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Simpan jawaban, jejak tool, penyedia, token, dan biaya. Sitasi menyusul di F5.2.
+6. Bila lebih dari 20 pesan belum diringkas, ringkas semuanya kecuali 10 terakhir. Ini satu panggilan tambahan sesudah jawabannya sampai, tidak memakai jatah, dan kegagalannya tidak mengganggu. Pesan aslinya tetap tersimpan dan tetap bisa dibaca.
+
+Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke penyedia. Pertanyaannya tersimpan tanpa jawaban dan bisa dikirim ulang. Percakapan yang dihapus selagi dijawab tidak hidup lagi.
 
 ## Tool (hanya baca)
 
@@ -42,12 +46,15 @@ Angka tidak pernah diambil dari korpus untuk dijumlahkan ulang oleh model.
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |
 
-Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Belum ada tool yang mengubah data.
+Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Belum ada tool yang mengubah data. Kodenya di `internal/ledger/tools.go`, dengan fungsi yang sama seperti layarnya; dua tool pencarian terakhir menyusul di F5.2.
+
+Hasil tool memakai nama dompet dan kategori, bukan ID, dan tanggal di zona waktu pengguna. `search_transactions` menyertakan jumlah dan total semua yang cocok, juga bila daftarnya terpotong di 50, supaya model tidak menjumlahkan sendiri.
 
 ## Aturan jawaban (instruksi sistem)
 
 - Bahasa Indonesia yang lugas, tanpa menghakimi.
-- Angka hanya dari hasil tool. Materi dan catatan disitasi `[n]`.
+- Angka hanya dari hasil tool di giliran itu, bukan dari ingatan percakapan. Sejak F5.2, materi dan catatan disitasi `[n]`.
+- "Bulan ini" berarti periode berjalan. Teks biasa tanpa Markdown.
 - Kalau tidak ditemukan: katakan "tidak ada di data atau materi ARTA".
 - Bedakan data, asumsi, dan saran umum.
 - Tidak merekomendasikan produk investasi dan tidak menjanjikan imbal hasil.
@@ -169,13 +176,24 @@ Potret 2026-12-23 (USD per 1 juta token; uptime 1 hari):
 - `max_price` mencegah cadangan jatuh ke jalur mahal.
 - Jangan memakai filter `quantizations: ["fp8"]`: Cloudflare melapor `unknown` dan akan tersaring.
 - `reasoning` dimatikan. Bawaan model ini `high`, dan token penalaran ikut memakan `max_tokens`, sehingga jawabannya bisa kosong.
-- `zdr: true` saja belum cukup. Bila akun OpenRouter belum disetel ke **ZDR only**, penyedia "Safety Retention", yang boleh menyimpan permintaan untuk mencegah penyalahgunaan, tetap ikut dipilih ([aturannya](https://openrouter.ai/docs/guides/features/zdr)). Setelan itu ada di akun, bukan di permintaan.
+- `zdr: true` saja belum cukup: akunnya juga harus disetel ([setelan privasi](#setelan-privasi-openrouter)).
 - OpenRouter memeriksa semua permintaan untuk konten pelecehan anak dan bisa menyimpan yang dicurigai, juga pada jalur ZDR. Kebijakan privasi di aplikasi menyebutnya.
 - Sebelum memakai kunci, model, atau penyedia baru, jalankan `go run ./cmd/aicheck`. Perintah ini mengajukan pertanyaan fiktif ke tiap penyedia di `order`, tanpa cadangan: tool harus dipanggil dengan argumen yang benar, dan angka dari tool harus muncul di jawaban.
-- Diperiksa lagi 2026-12-24 di daftar endpoint OpenRouter: ketiganya masuk daftar ZDR, di bawah `max_price`, dan mendukung `tools`. Pemanggilannya sendiri belum diuji.
+- Diperiksa lagi 2026-12-24 di daftar endpoint OpenRouter: ketiganya masuk daftar ZDR, di bawah `max_price`, dan mendukung `tools`. `aicheck` lolos pada ketiganya di hari yang sama, setelah [setelan akunnya](#setelan-privasi-openrouter) dibetulkan.
 - Ada snapshot lebih baru, `-1214` (14 Desember 2026). Pindah hanya setelah lolos set evaluasi.
 
 Sumber harga: [endpoint model di OpenRouter](https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints), [aturan routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+### Setelan privasi OpenRouter
+
+Setelannya ada di akun (`openrouter.ai/settings/privacy`), bukan di permintaan:
+
+| Bagian | Pilih | Sebabnya |
+|---|---|---|
+| Require ZDR for | **All models** | "All models, Verified ZDR only" juga menuntut audit independen. Ketiga penyedia kita ada di [daftar ZDR](https://openrouter.ai/api/v1/endpoints/zdr), tetapi dengan pilihan itu OpenRouter menjawab 404 |
+| Safety Retention exceptions | **mati** semua | Selama menyala, model terbuka di Google Vertex boleh menjawab, dan Google boleh menyimpan permintaan untuk mencegah penyalahgunaan |
+
+Disetel pengelola 2026-12-24: `aicheck` berubah dari 404 menjadi lolos pada ketiga penyedia. Bila 404 muncul lagi, periksa setelan ini lebih dulu. Memilih "Verified ZDR only" berarti ketiga penyedianya harus diganti.
 
 ## Biaya dan batas
 

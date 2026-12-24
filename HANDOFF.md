@@ -4,9 +4,9 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. F4.1 sampai F4.4 sudah jadi di kedua repo, tetapi belum dirilis.
-- F5.0 (pagar AI) tinggal satu butir: uji tool calling dengan penyedia sungguhan, yang menunggu API key OpenRouter. Sesudahnya **F5.1 Chat dengan data**. Aturannya di [AI dan RAG](docs/06-ai-rag.md), tugasnya di [roadmap](docs/10-roadmap.md).
-- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). API key OpenRouter termasuk di sana.
+- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. F4.1 sampai F4.4, F5.0, dan F5.1 sudah jadi di kedua repo, tetapi belum dirilis; API produksi belum punya alamatnya.
+- F5.0 (pagar AI) selesai: `go run ./cmd/aicheck` lolos pada ketiga penyedia (2026-12-24). F5.1 (chat dengan data) sudah jadi di kedua repo dan diuji dengan penyedia tiruan. Berikutnya **F5.2 RAG**. Aturannya di [AI dan RAG](docs/06-ai-rag.md), tugasnya di [roadmap](docs/10-roadmap.md).
+- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Yang pertama adalah batas kredit kunci OpenRouter.
 
 ## Posisi sekarang
 
@@ -21,7 +21,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - `v0.2.0` (F2.0 sampai F2.2) **terpasang 2026-12-24**: API dengan skema 5, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.2.0). Backup dan pemulihannya diperiksa sebelum migrasi. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk; build web yang sama, diarahkan ke API lokal, diuji di Chrome dengan header produksi.
 - F2.3 **selesai** (2026-12-24): hitungan periode di `internal/analysis`, `GET /overview`, dan Beranda dengan total uang, ke mana uang pergi, serta dompet yang belum dicocokkan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: yang belum dialokasikan sama dengan perubahan uang harian) dan di browser pada lebar HP dan desktop.
 - `v0.3.0` (F2.3) **terpasang 2026-12-24**: API, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.3.0). Backup dan pemulihannya diperiksa lebih dulu. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk. Di Samsung A35 aplikasi diperbarui langsung dari `v0.1.0`: sesi lama tetap masuk dan tersinkron.
-- F2.4 **selesai**: `/auth/sessions`, `GET /me/export`, `DELETE /me`, uji pengguna A terhadap B di semua alamat API, dan di aplikasi Perangkat, Unduh data, Hapus akun, serta Kebijakan privasi. Kontaknya diberikan pengelola 2026-12-24 dan ada di `AppConfig.contactEmail`.
+- F2.4 **selesai**: `/auth/sessions`, `GET /me/export`, `DELETE /me`, uji pengguna A terhadap B di semua alamat API, dan di aplikasi Perangkat, Unduh data, Hapus akun, serta Kebijakan privasi. Kontaknya diberikan pengelola dan ada di `AppConfig.contactEmail`; alamat emailnya diganti 2026-12-24.
 - F3.0 **selesai**: `/recurring` dengan `due`, `confirm`, dan `skip` (migrasi 6), jatuh tempo di "perhatian", serta tab Rencana. Notifikasi Android belum terlihat muncul di HP.
 - F3.1 dan F3.2 **selesai**: `/budgets`, `/goals`, `/goals/order`, `/goal-entries`, status keluarga dan dana darurat di `PATCH /me`, serta hitungannya di `/overview` (migrasi 7 dan 8).
 - F4.0 **selesai**: `/analysis/health` dan tab Wawasan. Bersamanya, atas permintaan pengelola: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9), serta harga dolar, emas, dan bitcoin di `/overview`.
@@ -30,7 +30,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F4.2 **selesai** (2026-12-24), belum dirilis: `GET /analysis/ladder`, layar 7 Tangga di Wawasan, serta atribusi dan disclaimer di Akun, Tentang & kredit. Tidak ada migrasi baru. Diuji dengan tes otomatis dan di browser pada lebar HP dan desktop bersama API lokal: posisi naik dari tangga 3 sampai 6 saat datanya diubah, dan tetap terbaca saat API mati. Belum dicoba di HP sungguhan.
 - F4.3 **selesai** (2026-12-24), belum dirilis: `GET /analysis/allocation` dan layar Rencana alokasi di Wawasan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 2.000 kasus acak) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
 - F4.4 **selesai** (2026-12-24), belum dirilis: `POST /analysis/compounding` dan Simulator di Wawasan, dengan grafik pertama aplikasi. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 kasus acak yang dihitung ulang bulan demi bulan) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
-- F5.0 **sebagian** (2026-12-24), belum dirilis: `internal/ai` (klien OpenRouter, persetujuan, kuota harian, anggaran bulanan), `PUT /me/ai-consent`, `ai_usage` (migrasi 10, hanya menambah tabel), serta layar persetujuan di Tanya dan di Akun. Diuji dengan tes otomatis terhadap penyedia tiruan dan di browser bersama API lokal. `internal/ai` belum dipakai endpoint mana pun; itu bagian F5.1. Belum pernah ada permintaan ke penyedia sungguhan.
+- F5.0 **selesai** (2026-12-24), belum dirilis: `internal/ai` (klien OpenRouter, persetujuan, kuota harian, anggaran bulanan), `PUT /me/ai-consent`, `ai_usage` (migrasi 10, hanya menambah tabel), serta layar persetujuan di Tanya dan di Akun. Diuji dengan tes otomatis terhadap penyedia tiruan dan di browser bersama API lokal. `aicheck` dijalankan pengelola 2026-12-24: awalnya 404, lalu lolos pada Cohere, Cloudflare, dan InferenceNet setelah setelan privasi akun OpenRouter diubah.
+- F5.1 **selesai dibuat** (2026-12-24), belum dirilis: `internal/chat` (`/conversations`, SSE, ringkasan), sepuluh tool baca di `internal/ledger/tools.go`, dan migrasi 11 (hanya menambah tabel). Di aplikasi: layar Tanya dan percakapan. Diuji dengan tes otomatis dan di browser terhadap penyedia tiruan. Satu pertanyaan fiktif juga dijawab model sungguhan dengan angka yang benar (2026-12-24, 4 detik). Yang menjawab **Google**, penyedia cadangan di luar `AI_PROVIDER_ORDER` yang memakai Safety Retention, karena saat itu ketiga penyedia pilihan tersaring setelan akun ([setelannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Yang belum diketahui: seberapa patuh model sungguhan pada instruksinya (memanggil tool yang tepat, tidak memakai Markdown, menjawab "tidak ada di data ARTA").
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -41,11 +42,13 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **F5.0**, sisanya: **[P]** buat API key OpenRouter khusus ARTA dengan batas kredit, setel akunnya ke **ZDR only** di pengaturan privasi, lalu isi `AI_API_KEY` langsung di `.env`. Setelah itu jalankan `go run ./cmd/aicheck`, dan centang di roadmap bila semua penyedia lolos.
-2. **F5.1**: Chat dengan data. Tesnya bisa memakai penyedia tiruan seperti di `internal/ai`, tetapi mutu jawabannya baru bisa dinilai dengan API key.
-3. **[P]** Masuk di web `v0.4.0` dan pastikan catatan tampil sama dengan di HP.
-4. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
-5. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
+1. **[P]** Pastikan kunci OpenRouter punya batas kredit. Setelan privasinya sudah benar (2026-12-24); jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Kuncinya sudah ada di `.env` lokal.
+2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
+3. **Rilis `v0.5.0`** (F4.1 sampai F5.1), hanya bila diminta pengelola. API lebih dulu, dengan migrasi 10 dan 11 setelah backup; lalu web dan APK. **[P]** isi `AI_API_KEY` di `/opt/arta/.env`; tanpa itu bagian lain tetap jalan dan Tanya ARTA mengatakan belum tersedia. Alamat kontak baru di kebijakan privasi juga baru tampil setelah rilis ini.
+4. **F5.2**: RAG. Embedding dan evaluasinya juga membutuhkan API key.
+5. **[P]** Masuk di web `v0.4.0` dan pastikan catatan tampil sama dengan di HP.
+6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
+7. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
 
 ### Sisa dari F1.4
 
@@ -58,7 +61,7 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 Dipakai bila diminta "kerjakan fase berikutnya".
 
-1. **Fase berikutnya** adalah fase pertama di [roadmap](docs/10-roadmap.md) yang masih punya tugas `arta-api` atau `arta-app` belum tercentang. Butir "Dari pengelola" dan pemeriksaan di HP sungguhan (misalnya notifikasi F3.0) yang belum beres dilaporkan, tetapi tidak membuat fase itu diulang. Kalau butir itu menahan pekerjaan, berhenti dan jelaskan. Pengecualian: selama `AI_API_KEY` belum ada, uji tool calling di F5.0 cukup dilaporkan, lalu lanjut ke F5.1.
+1. **Fase berikutnya** adalah fase pertama di [roadmap](docs/10-roadmap.md) yang masih punya tugas `arta-api` atau `arta-app` belum tercentang. Butir "Dari pengelola" dan pemeriksaan di HP sungguhan (misalnya notifikasi F3.0) yang belum beres dilaporkan, tetapi tidak membuat fase itu diulang. Kalau butir itu menahan pekerjaan, berhenti dan jelaskan.
 2. Kerjakan **satu fase**, lalu berhenti dan laporkan: apa yang sudah jalan, cara mengujinya, yang harus dilakukan pengelola, dan fase berikutnya.
 3. Centang tugas hanya setelah diuji, dalam commit yang sama dengan pekerjaannya. Kalau fase berhenti di tengah, catat posisinya di file ini.
 4. Sebelum commit, cek `git remote -v` dan author (`ARTA <noreply@arta.invalid>`). Commit dan push hanya bila diminta.
@@ -72,7 +75,7 @@ Untuk akun uji: daftar di aplikasi dengan email `@example.com`, buka tautannya d
 
 ## Isian yang dibutuhkan dari pengelola
 
-Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang perlu diisi, supaya ada akun yang bisa masuk; sisanya punya nilai bawaan.
+Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang perlu diisi, supaya ada akun yang bisa masuk, dan `AI_API_KEY` untuk Tanya ARTA; sisanya punya nilai bawaan. Selama `AI_API_KEY` terisi, pertanyaan dari server lokal benar-benar terkirim ke OpenRouter, jadi pakai data fiktif.
 
 | Fase | Dari pengelola | Bisa dibuat agen |
 |---|---|---|
@@ -84,7 +87,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 
 - SQLite aplikasi di Safari iOS.
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
-- Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (`go run ./cmd/aicheck`, menunggu API key).
+- Kepatuhan model sungguhan pada instruksi Tanya ARTA, di luar satu pertanyaan yang sudah dicoba.
 - Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).
 
 ## Sudah disepakati (2026-12-23)

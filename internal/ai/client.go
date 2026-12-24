@@ -47,6 +47,14 @@ type Tool struct {
 	Parameters  json.RawMessage // JSON Schema
 }
 
+// Prompt is what one call sends.
+type Prompt struct {
+	Messages []Message
+	Tools    []Tool
+	// MustAnswer is for when the model has looked up enough: no more tools.
+	MustAnswer bool
+}
+
 // Reply is an answer, or the tools to run before there can be one.
 type Reply struct {
 	Text      string
@@ -100,11 +108,11 @@ type chunk struct {
 	} `json:"usage"`
 }
 
-// complete sends messages and passes the answer on to onText as it comes in.
+// complete sends p and passes the answer on to onText as it comes in.
 // With an error, Reply still says what the call cost. The errors never quote
 // the provider: its messages can repeat the question.
-func (c *client) complete(ctx context.Context, messages []Message, tools []Tool, onText func(string)) (Reply, error) {
-	body, err := json.Marshal(c.request(messages, tools))
+func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (Reply, error) {
+	body, err := json.Marshal(c.request(p))
 	if err != nil {
 		return Reply{}, err
 	}
@@ -128,20 +136,22 @@ func (c *client) complete(ctx context.Context, messages []Message, tools []Tool,
 	// The cost comes last. Until then, assume the most it can be: no token is
 	// shorter than a byte, and max_price caps what each costs.
 	reply := Reply{CostUSD: (float64(len(body))*c.cfg.MaxPricePrompt + maxAnswerTokens*c.cfg.MaxPriceCompletion) / 1e6}
-	err = reply.read(res.Body, onText)
+	if err = reply.read(res.Body, onText); err == nil && p.MustAnswer && len(reply.ToolCalls) > 0 {
+		err = errors.New("the model asked for a tool again")
+	}
 	return reply, err
 }
 
-func (c *client) request(messages []Message, tools []Tool) map[string]any {
-	functions := make([]map[string]any, len(tools))
-	for i, tool := range tools {
+func (c *client) request(p Prompt) map[string]any {
+	functions := make([]map[string]any, len(p.Tools))
+	for i, tool := range p.Tools {
 		functions[i] = map[string]any{"type": "function", "function": map[string]any{
 			"name": tool.Name, "description": tool.Description, "parameters": tool.Parameters,
 		}}
 	}
 	request := map[string]any{
 		"model":      c.cfg.Model,
-		"messages":   messages,
+		"messages":   p.Messages,
 		"stream":     true,
 		"max_tokens": maxAnswerTokens,
 		// Thinking counts as output and could use up all of max_tokens.
@@ -155,8 +165,11 @@ func (c *client) request(messages []Message, tools []Tool) map[string]any {
 			"max_price":          map[string]float64{"prompt": c.cfg.MaxPricePrompt, "completion": c.cfg.MaxPriceCompletion},
 		},
 	}
-	if len(tools) > 0 {
+	if len(p.Tools) > 0 {
 		request["tools"] = functions
+		if p.MustAnswer {
+			request["tool_choice"] = "none"
+		}
 	}
 	return request
 }
@@ -232,7 +245,7 @@ func (r *Reply) read(body io.Reader, onText func(string)) error {
 		return errors.New("the answer broke off")
 	case finish != "stop" && finish != "tool_calls" && finish != "length":
 		return fmt.Errorf("the answer ended with %q", finish)
-	case r.Text == "" && len(r.ToolCalls) == 0:
+	case strings.TrimSpace(r.Text) == "" && len(r.ToolCalls) == 0:
 		return fmt.Errorf("the answer is empty, it ended with %q", finish)
 	}
 	for i := range r.ToolCalls {

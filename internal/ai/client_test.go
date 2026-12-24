@@ -54,6 +54,8 @@ const (
 	done  = "data: [DONE]\n\n"
 )
 
+var halo = Prompt{Messages: []Message{{Role: "user", Content: "Halo"}}}
+
 func delta(content, finish string) string {
 	text, _ := json.Marshal(content)
 	return `data: {"model":"test/model","provider":"Cohere","choices":[{"delta":{"content":` + string(text) + `},"finish_reason":"` + finish + `"}]}` + "\n\n"
@@ -97,7 +99,7 @@ func TestComplete(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFake(t, tt.stream)
 			var heard strings.Builder
-			reply, err := newClient(f.AI).complete(context.Background(), []Message{{Role: "user", Content: "rahasia"}}, nil,
+			reply, err := newClient(f.AI).complete(context.Background(), Prompt{Messages: []Message{{Role: "user", Content: "rahasia"}}},
 				func(piece string) { heard.WriteString(piece) })
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
@@ -120,7 +122,7 @@ func TestComplete(t *testing.T) {
 
 func TestCost(t *testing.T) {
 	ask := func(stream string) float64 {
-		reply, _ := newClient(newFake(t, stream).AI).complete(context.Background(), []Message{{Role: "user", Content: "Halo"}}, nil, nil)
+		reply, _ := newClient(newFake(t, stream).AI).complete(context.Background(), halo, nil)
 		return reply.CostUSD
 	}
 	if cost := ask(delta("Halo", "stop") + usage + done); cost != 0.0000076 {
@@ -138,7 +140,7 @@ func TestCost(t *testing.T) {
 // What docs/06-ai-rag.md promises about every request.
 func TestRequest(t *testing.T) {
 	f := newFake(t, delta("Halo", "stop")+usage+done)
-	if _, err := newClient(f.AI).complete(context.Background(), []Message{{Role: "user", Content: "Halo"}}, nil, nil); err != nil {
+	if _, err := newClient(f.AI).complete(context.Background(), halo, nil); err != nil {
 		t.Fatal(err)
 	}
 	var body struct {
@@ -163,6 +165,18 @@ func TestRequest(t *testing.T) {
 	}
 	if f.header.Get("Authorization") != "Bearer test-key" {
 		t.Fatal("no key")
+	}
+}
+
+func TestMustAnswer(t *testing.T) {
+	f := newFake(t, delta("Halo", "stop")+usage+done, toolCall("get_goals", "{}"))
+	p := halo
+	p.Tools, p.MustAnswer = []Tool{{Name: "get_goals", Parameters: json.RawMessage("{}")}}, true
+	if _, err := newClient(f.AI).complete(context.Background(), p, nil); err != nil || !strings.Contains(*f.last.Load(), `"tool_choice":"none"`) {
+		t.Fatalf("err = %v, request = %s", err, *f.last.Load())
+	}
+	if _, err := newClient(f.AI).complete(context.Background(), p, nil); err == nil {
+		t.Fatal("a tool is no answer")
 	}
 }
 

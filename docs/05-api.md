@@ -171,9 +171,11 @@ Contoh respons `/analysis/ladder` (dipotong):
 |---|---|---|
 | GET, POST | `/insights` | POST membuat insight untuk satu periode (dibatasi) |
 | GET | `/insights/{id}` | `outdated: true` bila transaksi periodenya berubah |
-| GET, POST | `/conversations` | |
-| PATCH, DELETE | `/conversations/{id}` | ganti judul, hapus |
-| GET, POST | `/conversations/{id}/messages` | POST menjawab secara streaming |
+| GET | `/conversations` | yang terakhir dipakai lebih dulu |
+| DELETE | `/conversations/{id}` | menghapus permanen beserta pesannya |
+| GET, POST | `/conversations/{id}/messages` | POST `{id, content}` menjawab secara streaming |
+
+Tidak ada `POST /conversations`: klien membuat UUID percakapan, dan pertanyaan pertama membuatnya. Mengirim pertanyaan dengan `id` yang sama lagi tidak menggandakannya. Membaca dan menghapus tidak butuh persetujuan AI.
 
 Streaming memakai Server-Sent Events:
 
@@ -184,15 +186,14 @@ data: {"name": "get_spending_by_category"}
 event: token
 data: {"text": "Bulan ini "}
 
-event: citation
-data: {"n": 1, "source_type": "knowledge", "title": "Dana darurat"}
-
 event: done
-data: {"message_id": "..."}
+data: {"message": {"id": "...", "role": "assistant", "content": "...", "tools": ["get_spending_by_category"], "cut": false, "created_at": "..."}}
 
 event: error
-data: {"code": "quota_exceeded", "message": "..."}
+data: {"code": "ai_failed", "message": "..."}
 ```
+
+Sesudah `tool`, klien membuang teks `token` yang sudah tampil: itu bukan jawabannya. Aliran yang berakhir tanpa `done` atau `error` berarti terputus. `event: citation` menyusul di F5.2. Kuota habis dan penolakan lain sebelum pertanyaan tersimpan dijawab JSON dengan statusnya, bukan aliran.
 
 Kode galat AI, sama untuk semua fitur yang memakai model:
 

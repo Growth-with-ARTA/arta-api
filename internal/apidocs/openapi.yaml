@@ -29,6 +29,10 @@ tags:
     description: Angka Beranda, dihitung server
   - name: analysis
     description: Yang terbaca dari catatan, dihitung server
+  - name: conversations
+    description: >-
+      Tanya ARTA. Angka dalam jawaban dihitung server; model bahasa hanya
+      menjelaskannya. Membaca dan menghapus tidak butuh persetujuan AI.
   - name: accounts
     description: >-
       Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
@@ -680,6 +684,189 @@ paths:
           $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/conversations:
+    get:
+      tags: [conversations]
+      operationId: listConversations
+      summary: Daftar percakapan
+      description: Yang terakhir dipakai lebih dulu.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua percakapan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Conversation"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/conversations/{id}:
+    delete:
+      tags: [conversations]
+      operationId: deleteConversation
+      summary: Hapus percakapan
+      description: Beserta semua pesannya, dan tidak bisa dikembalikan.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      responses:
+        "204":
+          description: Terhapus
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/conversations/{id}/messages:
+    get:
+      tags: [conversations]
+      operationId: listMessages
+      summary: Isi percakapan
+      description: >-
+        Dari yang paling lama. Bila yang terakhir dari `user`, pertanyaannya
+        belum terjawab dan bisa dikirim lagi dengan `id` yang sama.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      responses:
+        "200":
+          description: Semua pesan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [conversations]
+      operationId: ask
+      summary: Bertanya, dijawab mengalir
+      description: >-
+        Percakapan dengan `id` baru dibuat bersama pertanyaan pertamanya.
+        Mengirim pertanyaan yang sama lagi, setelah jawaban yang hilang atau
+        gagal, tidak menggandakannya. Yang sudah terjawab dijawab dengan jawaban
+        yang tersimpan, tanpa memakai jatah.
+
+
+        Jawabannya Server-Sent Events dengan `data` berupa JSON. `tool` dengan
+        `name`: ARTA sedang membaca data, dan teks yang sudah tampil bukan bagian
+        jawaban. `token` dengan `text`: potongan jawaban. `done` dengan
+        `message`: jawaban lengkap. `error` dengan `code` dan `message`: gagal
+        setelah pertanyaannya tersimpan. Aliran yang berakhir tanpa `done` atau
+        `error` berarti terputus.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, content]
+              properties:
+                id:
+                  $ref: "#/components/schemas/ClientId"
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  examples: ["Berapa pengeluaran makan bulan ini?"]
+      responses:
+        "200":
+          description: Aliran jawaban
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event: tool
+                data: {"name":"get_spending_by_category"}
+
+                event: token
+                data: {"text":"Rp18.000 untuk makan."}
+
+                event: done
+                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "403":
+          description: Pengguna belum menyetujui AI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: ai_consent_required
+                  message: "Setujui dulu pemakaian AI di Akun, Privasi dan AI."
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "`id` pertanyaan ini sudah dipakai untuk isi atau percakapan lain"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: conflict
+                  message: Pertanyaan ini sudah pernah dikirim dengan isi lain.
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          description: Jatah hari ini habis
+          headers:
+            Retry-After:
+              description: Berapa detik lagi sampai tengah malam di zona waktu pengguna.
+              schema:
+                type: integer
+                examples: [3600]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: quota_exceeded
+                  message: Jatah pertanyaan Anda hari ini sudah habis. Coba lagi besok.
+        "500":
+          $ref: "#/components/responses/Error"
+        "503":
+          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini habis (`ai_budget_spent`)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: ai_unavailable
+                  message: Tanya ARTA belum tersedia.
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -2281,7 +2468,7 @@ components:
           examples: [true]
     Export:
       type: object
-      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage]
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, conversations, messages]
       properties:
         exported_at:
           type: string
@@ -2425,6 +2612,83 @@ components:
               cost_usd:
                 type: number
                 examples: [0.0015]
+        conversations:
+          type: array
+          items:
+            type: object
+            required: [id, title, summary, created_at, updated_at]
+            properties:
+              id:
+                $ref: "#/components/schemas/ClientId"
+              title:
+                type: string
+                examples: ["Berapa pengeluaran makan bulan ini?"]
+              summary:
+                type: string
+                description: Ringkasan bagian awal percakapan panjang, untuk model.
+                examples: [""]
+              created_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-24T03:00:00Z"]
+              updated_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-24T03:00:00Z"]
+        messages:
+          type: array
+          description: >-
+            Pesan semua percakapan, dengan `conversation_id`, tool yang dipakai
+            beserta argumennya, model, penyedia, token, dan biaya.
+          items:
+            type: object
+            required: [id, conversation_id, role, content, created_at, tool_calls, cut, model, provider, tokens_in, tokens_out, cost_usd]
+            properties:
+              id:
+                $ref: "#/components/schemas/ClientId"
+              conversation_id:
+                $ref: "#/components/schemas/ClientId"
+              role:
+                type: string
+                enum: [user, assistant]
+                examples: [assistant]
+              content:
+                type: string
+                examples: ["Rp18.000 untuk makan."]
+              created_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-24T03:00:00Z"]
+              tool_calls:
+                type: array
+                items:
+                  type: object
+                  required: [name, arguments]
+                  properties:
+                    name:
+                      type: string
+                      examples: [get_spending_by_category]
+                    arguments:
+                      type: object
+                      examples: [{}]
+              cut:
+                type: boolean
+                examples: [false]
+              model:
+                type: string
+                examples: [deepseek/deepseek-v4.1-flash-1017]
+              provider:
+                type: string
+                examples: [Cohere]
+              tokens_in:
+                type: integer
+                examples: [6000]
+              tokens_out:
+                type: integer
+                examples: [120]
+              cost_usd:
+                type: number
+                examples: [0.0003]
     MeUpdate:
       type: object
       properties:
@@ -3825,6 +4089,51 @@ components:
           type: [integer, "null"]
           description: Bagian dari `income`, dibulatkan. Null bila belum ada pemasukan.
           examples: [20]
+    Conversation:
+      type: object
+      required: [id, title, updated_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        title:
+          type: string
+          description: Awal pertanyaan pertama.
+          examples: ["Berapa pengeluaran makan bulan ini?"]
+        updated_at:
+          type: string
+          format: date-time
+          description: Kapan terakhir ada pertanyaan.
+          examples: ["2026-12-24T03:00:00Z"]
+    Message:
+      type: object
+      required: [id, role, content, tools, cut, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000041]
+        role:
+          type: string
+          enum: [user, assistant]
+          examples: [assistant]
+        content:
+          type: string
+          description: Teks biasa, tanpa Markdown.
+          examples: ["Rp18.000 untuk makan."]
+        tools:
+          type: array
+          description: Data yang dibaca untuk jawaban ini, berurutan.
+          items:
+            type: string
+            examples: [get_spending_by_category]
+        cut:
+          type: boolean
+          description: Jawabannya terpotong di batas panjang.
+          examples: [false]
+        created_at:
+          type: string
+          format: date-time
+          examples: ["2026-12-24T03:00:00Z"]
     ClientId:
       type: string
       format: uuid

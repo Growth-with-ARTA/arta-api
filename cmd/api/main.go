@@ -17,7 +17,9 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 
+	"arta-api/internal/ai"
 	"arta-api/internal/auth"
+	"arta-api/internal/chat"
 	"arta-api/internal/config"
 	"arta-api/internal/httpx"
 	"arta-api/internal/ledger"
@@ -64,7 +66,12 @@ func run(log *slog.Logger) error {
 	api := router.Group("/api/v1")
 	accounts.Register(api)
 	prices := market.NewSource()
-	ledger.NewService(db, log, prices.Latest).Register(api, accounts.Authenticate)
+	books := ledger.NewService(db, log, prices.Latest)
+	books.Register(api, accounts.Authenticate)
+	if cfg.AI.Key == "" {
+		log.Warn("AI_API_KEY is empty: Tanya ARTA answers nothing")
+	}
+	chat.NewService(db, log, ai.NewService(cfg.AI, db, log), books).Register(api, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -27,6 +28,11 @@ type simulation struct {
 
 // compounding simulates and stores nothing.
 func (s *Service) compounding(c *gin.Context, in compoundingInput) (int, any, error) {
+	out, err := s.simulate(c.Request.Context(), auth.UserID(c), in)
+	return http.StatusOK, out, err
+}
+
+func (s *Service) simulate(ctx context.Context, userID string, in compoundingInput) (*simulation, error) {
 	scenario := analysis.Scenario{ReturnPercent: 5, Years: 10}
 	fields := map[string]string{}
 	amount := func(field string, to *int64, from *int64) {
@@ -55,14 +61,13 @@ func (s *Service) compounding(c *gin.Context, in compoundingInput) (int, any, er
 		}
 	}
 	if len(fields) > 0 {
-		return 0, nil, httpx.Invalid(fields)
+		return nil, httpx.Invalid(fields)
 	}
 
-	ctx, userID := c.Request.Context(), auth.UserID(c)
 	if in.Initial == nil {
 		wallets, err := accounts.query(ctx, s.db, "AND archived_at IS NULL", userID)
 		if err != nil {
-			return 0, nil, err
+			return nil, err
 		}
 		for _, w := range wallets {
 			if w.Fields.Role == analysis.RoleInvestment {
@@ -74,7 +79,7 @@ func (s *Service) compounding(c *gin.Context, in compoundingInput) (int, any, er
 	if in.Monthly == nil {
 		suggested, err := s.allocationAt(ctx, userID, time.Now())
 		if err != nil {
-			return 0, nil, err
+			return nil, err
 		}
 		if suggested.Plan != nil {
 			scenario.Monthly = suggested.Plan.Invested()
@@ -82,8 +87,8 @@ func (s *Service) compounding(c *gin.Context, in compoundingInput) (int, any, er
 	}
 	rows := analysis.Compound(scenario, maxAmount)
 	if rows == nil {
-		return 0, nil, httpx.Invalid(map[string]string{
+		return nil, httpx.Invalid(map[string]string{
 			"years": "Hasilnya terlalu besar untuk dihitung. Kecilkan setoran, imbal hasil, atau durasinya."})
 	}
-	return http.StatusOK, simulation{scenario, rows}, nil
+	return &simulation{scenario, rows}, nil
 }

@@ -85,16 +85,16 @@ func (s *Service) Begin(ctx context.Context, userID string) (*Question, error) {
 	return &Question{service: s, userID: userID, day: day}, nil
 }
 
-// Ask sends messages to the model. onText, which may be nil, gets the answer
-// piece by piece. Consent and budget are checked again, because the user can
+// Ask sends p to the model. onText, which may be nil, gets the answer piece by
+// piece. Consent and budget are checked again, because the user can
 // withdraw between two calls.
-func (q *Question) Ask(ctx context.Context, messages []Message, tools []Tool, onText func(string)) (Reply, error) {
+func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Reply, error) {
 	s := q.service
 	if _, err := s.allow(ctx, q.userID); err != nil {
 		return Reply{}, err
 	}
 	start := time.Now()
-	reply, failed := s.client.complete(ctx, messages, tools, onText)
+	reply, failed := s.client.complete(ctx, p, onText)
 	s.log.Info("ai call", "provider", reply.Provider, "model", reply.Model, "ok", failed == nil,
 		"duration_ms", time.Since(start).Milliseconds())
 	// The call costs money even when the user has already left.

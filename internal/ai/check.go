@@ -28,7 +28,7 @@ func CheckProvider(ctx context.Context, cfg config.AI, provider string) (Reply, 
 		{Role: "user", Content: "Berapa pengeluaran saya untuk Makan & Minum bulan ini?"},
 	}
 
-	first, err := c.complete(ctx, messages, tools, nil)
+	first, err := c.complete(ctx, Prompt{Messages: messages, Tools: tools}, nil)
 	if err != nil {
 		return first, fmt.Errorf("first call: %w", err)
 	}
@@ -48,7 +48,7 @@ func CheckProvider(ctx context.Context, cfg config.AI, provider string) (Reply, 
 	messages = append(messages,
 		Message{Role: "assistant", Content: first.Text, ToolCalls: first.ToolCalls},
 		Message{Role: "tool", ToolCallID: call.ID, Content: `{"total_rupiah": 1234500}`})
-	last, err := c.complete(ctx, messages, tools, nil)
+	last, err := c.complete(ctx, Prompt{Messages: messages, Tools: tools}, nil)
 	last.CostUSD += first.CostUSD
 	switch {
 	case err != nil:

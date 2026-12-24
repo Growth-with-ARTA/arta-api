@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -277,33 +278,67 @@ const (
 	maxList     = 200
 )
 
-// listTransactions answers newest first, with the filters of the query.
-func (s *Service) listTransactions(c *gin.Context) {
-	fields := map[string]string{}
-	args := []any{auth.UserID(c)}
-	where := "AND deleted_at IS NULL"
-	filter := func(condition string, values ...any) {
+// filter narrows down the transactions of a user. What is empty is not asked for.
+type filter struct {
+	from, to, kind        string // the days are those of the user
+	accounts, categories  []string
+	text                  string // in the merchant or the note
+	beforeTime, beforeRow string // go on after this one
+}
+
+// where is the condition for table.query, whose $1 is the user.
+func (f filter) where(userID string) (condition string, args []any, invalid map[string]string) {
+	invalid = map[string]string{}
+	condition, args = "AND deleted_at IS NULL", []any{userID}
+	add := func(part string, values ...any) {
 		for _, value := range values {
 			args = append(args, value)
-			condition = strings.Replace(condition, "?", "$"+strconv.Itoa(len(args)), 1)
+			part = strings.Replace(part, "?", "$"+strconv.Itoa(len(args)), 1)
 		}
-		where += " AND " + condition
+		condition += " AND " + part
 	}
 
 	const localDay = `(occurred_at AT TIME ZONE (SELECT timezone FROM users WHERE id = $1))::date`
-	for name, condition := range map[string]string{"from": localDay + " >= ?", "to": localDay + " <= ?"} {
-		if value := c.Query(name); value != "" {
-			if _, err := time.Parse(time.DateOnly, value); err != nil {
-				fields[name] = "Tulis tanggal seperti 2026-12-24."
-				continue
-			}
-			filter(condition, value)
+	for _, day := range []struct{ name, value, part string }{
+		{"from", f.from, localDay + " >= ?"}, {"to", f.to, localDay + " <= ?"},
+	} {
+		if day.value == "" {
+			continue
 		}
+		if _, err := time.Parse(time.DateOnly, day.value); err != nil {
+			invalid[day.name] = "Tulis tanggal seperti 2026-12-24."
+			continue
+		}
+		add(day.part, day.value)
 	}
-	if value := c.Query("type"); value != "" {
-		filter("type = ?", value)
+	if f.kind != "" {
+		add("type = ?", f.kind)
 	}
-	for _, name := range []string{"account_id", "category_id"} {
+	if f.accounts != nil {
+		add("(account_id = ANY(?::uuid[]) OR to_account_id = ANY(?::uuid[]))", f.accounts, f.accounts)
+	}
+	if f.categories != nil {
+		add("category_id = ANY(?::uuid[])", f.categories)
+	}
+	if text := strings.TrimSpace(f.text); text != "" {
+		if !utf8.ValidString(text) || checkText(text, 80) != "" {
+			invalid["q"] = "Tulis kata yang dicari, maksimal 80 karakter."
+		}
+		add("position(lower(?) IN lower(merchant || ' ' || note)) > 0", text)
+	}
+	if f.beforeRow != "" {
+		add("(occurred_at, id) < (?, ?)", f.beforeTime, f.beforeRow)
+	}
+	return condition, args, invalid
+}
+
+const newestFirst = " ORDER BY occurred_at DESC, id DESC LIMIT "
+
+// listTransactions answers newest first, with the filters of the query.
+func (s *Service) listTransactions(c *gin.Context) {
+	f := filter{from: c.Query("from"), to: c.Query("to"), kind: c.Query("type"), text: c.Query("q")}
+	fields := map[string]string{}
+	for name, ids := range map[string]*[]string{"account_id": &f.accounts, "category_id": &f.categories} {
 		value := c.Query(name)
 		if value == "" {
 			continue
@@ -313,17 +348,7 @@ func (s *Service) listTransactions(c *gin.Context) {
 			fields[name] = "Isi dengan UUID."
 			continue
 		}
-		if name == "account_id" {
-			filter("(account_id = ? OR to_account_id = ?)", id.String(), id.String())
-		} else {
-			filter("category_id = ?", id.String())
-		}
-	}
-	if value := strings.TrimSpace(c.Query("q")); value != "" {
-		if !utf8.ValidString(value) || checkText(value, 80) != "" {
-			fields["q"] = "Tulis kata yang dicari, maksimal 80 karakter."
-		}
-		filter("position(lower(?) IN lower(merchant || ' ' || note)) > 0", value)
+		*ids = []string{id.String()}
 	}
 	if value := c.Query("cursor"); value != "" {
 		at, id, _ := strings.Cut(value, "_")
@@ -331,20 +356,21 @@ func (s *Service) listTransactions(c *gin.Context) {
 		if err != nil || uuid.Validate(id) != nil {
 			fields["cursor"] = "Pakai cursor dari jawaban sebelumnya."
 		} else {
-			filter("(occurred_at, id) < (?, ?)", at, id)
+			f.beforeTime, f.beforeRow = at, id
 		}
 	}
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", strconv.Itoa(defaultList)))
 	if err != nil || limit < 1 || limit > maxList {
 		fields["limit"] = "Pakai 1 sampai " + strconv.Itoa(maxList) + "."
 	}
+	where, args, invalid := f.where(auth.UserID(c))
+	maps.Copy(fields, invalid)
 	if len(fields) > 0 {
 		httpx.Answer(c, s.log, 0, nil, httpx.Invalid(fields))
 		return
 	}
 
-	rows, err := transactions.query(c.Request.Context(), s.db,
-		where+" ORDER BY occurred_at DESC, id DESC LIMIT "+strconv.Itoa(limit+1), args...)
+	rows, err := transactions.query(c.Request.Context(), s.db, where+newestFirst+strconv.Itoa(limit+1), args...)
 	var next any
 	if len(rows) > limit {
 		rows = rows[:limit]

@@ -40,7 +40,7 @@ func code(err error) string {
 	return ""
 }
 
-var question = []Message{{Role: "user", Content: "Berapa pengeluaran saya?"}}
+var question = Prompt{Messages: []Message{{Role: "user", Content: "Berapa pengeluaran saya?"}}}
 
 // ask is a whole message: count it, then call the model once.
 func ask(s *Service, userID string) (Reply, error) {
@@ -48,7 +48,7 @@ func ask(s *Service, userID string) (Reply, error) {
 	if err != nil {
 		return Reply{}, err
 	}
-	return q.Ask(context.Background(), question, nil, nil)
+	return q.Ask(context.Background(), question, nil)
 }
 
 // TestNothingLeaves is the promise of the consent screen: the provider hears
@@ -87,7 +87,7 @@ func TestNothingLeaves(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(t, db, `UPDATE users SET ai_enabled = false WHERE id = $1`, budi)
-	if _, err := q.Ask(context.Background(), question, nil, nil); code(err) != "ai_consent_required" {
+	if _, err := q.Ask(context.Background(), question, nil); code(err) != "ai_consent_required" {
 		t.Errorf("withdrawn: err = %v", err)
 	}
 	exec(t, db, `UPDATE users SET ai_enabled = true WHERE id = $1`, budi)
@@ -142,7 +142,7 @@ func TestUsage(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	if _, err := q.Ask(ctx, question, nil, func(string) { cancel() }); err == nil {
+	if _, err := q.Ask(ctx, question, func(string) { cancel() }); err == nil {
 		t.Fatal("an answer that broke off counts as one")
 	}
 	if _, _, _, cost := read(); cost < 0.001 {

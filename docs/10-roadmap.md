@@ -364,7 +364,7 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] Uji tool calling pada tiap penyedia di `AI_PROVIDER_ORDER`. Alat ujinya siap (`go run ./cmd/aicheck`); menunggu API key.
+- [x] Uji tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (`go run ./cmd/aicheck`). Lolos pada ketiganya 2026-12-24.
 - [x] Klien OpenRouter (urutan penyedia, ZDR, batas harga).
 - [x] `PUT /me/ai-consent`, `ai_usage`, kuota harian, batas biaya bulanan.
 
@@ -375,8 +375,8 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **Dari pengelola**
 
-- [ ] API key OpenRouter khusus ARTA dengan batas kredit.
-- [ ] Pengaturan privasi akun OpenRouter disetel ke **ZDR only**, sebelum kuncinya dipakai dengan data pengguna ([alasannya](06-ai-rag.md#model-dan-penyedia)).
+- [ ] API key OpenRouter khusus ARTA dengan batas kredit. Kuncinya sudah ada di `.env` lokal (2026-12-24); batas kreditnya belum dikonfirmasi.
+- [x] Setelan privasi akun OpenRouter: ZDR untuk **All models**, dengan semua pengecualian Safety Retention mati, sebelum kuncinya dipakai dengan data pengguna ([alasannya](06-ai-rag.md#setelan-privasi-openrouter)).
 
 **Selesai bila:** tool calling lolos pada penyedia yang dipakai, cara streaming di web sudah diputuskan, dan tanpa persetujuan tidak ada data terkirim.
 
@@ -384,15 +384,15 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] Migrasi `conversations`, `messages`; `/conversations` dan pesan dengan SSE.
-- [ ] Sepuluh [tool baca](06-ai-rag.md#tool-hanya-baca) di luar pencarian teks, memakai fungsi yang sama dengan layar.
-- [ ] Instruksi sistem, ringkasan percakapan, catatan penyedia, token, dan biaya.
+- [x] Migrasi `conversations`, `messages`; `/conversations` dan pesan dengan SSE.
+- [x] Sepuluh [tool baca](06-ai-rag.md#tool-hanya-baca) di luar pencarian teks, memakai fungsi yang sama dengan layar.
+- [x] Instruksi sistem, ringkasan percakapan, catatan penyedia, token, dan biaya.
 
 **arta-app**
 
-- [ ] Tab Tanya: daftar percakapan, jawaban mengalir, coba lagi, kuota habis, keterangan batasan.
+- [x] Tab Tanya: daftar percakapan, jawaban mengalir, coba lagi, kuota habis, keterangan batasan.
 
-**Selesai bila:** "berapa pengeluaran makan bulan ini?" dijawab dengan angka dari tool.
+**Selesai bila:** "berapa pengeluaran makan bulan ini?" dijawab dengan angka dari tool. Terbukti dengan penyedia tiruan dan satu pertanyaan ke model sungguhan (2026-12-24).
 
 ### F5.2 RAG
 

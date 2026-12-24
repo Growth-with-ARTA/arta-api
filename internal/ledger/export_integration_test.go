@@ -70,6 +70,17 @@ func fill(e *env, name string) *books {
 		e.Fatal(err)
 	}
 
+	for _, query := range []string{
+		`INSERT INTO conversations (user_id, id, title) SELECT id, gen_random_uuid(), 'Pengeluaran' FROM users WHERE email = $1`,
+		`INSERT INTO messages (user_id, id, conversation_id, role, content)
+			SELECT user_id, gen_random_uuid(), c.id, 'user', 'Berapa pengeluaran saya?'
+			FROM conversations c JOIN users u ON u.id = c.user_id WHERE u.email = $1`,
+	} {
+		if _, err := e.db.Exec(query, name+"@example.com"); err != nil {
+			e.Fatal(err)
+		}
+	}
+
 	salt := make([]byte, 16)
 	b64 := base64.RawStdEncoding.EncodeToString
 	hash := fmt.Sprintf("$argon2id$v=19$m=64,t=1,p=1$%s$%s", b64(salt), b64(argon2.IDKey([]byte("rahasia sekali"), salt, 1, 64, 1, 32)))
