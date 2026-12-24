@@ -212,12 +212,18 @@ Kerangka oleh **Ternak Uang (Timothy Ronald dan Kalimasada)**. Sumber: [unggahan
 | 1 | Pegang setidaknya Rp10 juta sebagai aset likuid | saldo `buffer` + `emergency` ≥ Rp10.000.000 | |
 | 2 | Lunasi semua utang kecil, kecuali KPR | sisa semua utang selain `mortgage` = 0. Kartu atau paylater yang ditandai "selalu lunas tiap tagihan" tidak dihitung | |
 | 3 | Dana darurat 3 sampai 6 kali | `darurat_dihitung ≥ target` | |
-| 4 | Investasikan minimal 20% pendapatan | rata-rata transfer bersih ke `investment` ÷ pendapatan ≥ 20% selama 3 periode tertutup | |
-| 5 | Siapkan dana pendidikan anak | ada tujuan `education` yang tercapai, atau aktif dengan kontribusi dalam 3 periode terakhir | tidak punya dan tidak berencana punya anak |
+| 4 | Investasikan minimal 20% pendapatan | transfer bersih ke dompet `investment` ÷ pendapatan ≥ 20%, dijumlahkan selama 3 periode tertutup | |
+| 5 | Siapkan dana pendidikan anak | ada tujuan `education` yang tercapai, atau aktif dengan kontribusi di periode ini atau dua periode sebelumnya | tidak punya dan tidak berencana punya anak |
 | 6 | Lunasi KPR secepat mungkin | sisa dompet `mortgage` = 0 | tidak punya dompet KPR |
 | 7 | Kekayaan abadi dan berbagi | tidak pernah ditandai selesai otomatis | |
 
-Tangga 3 memakai `darurat_dihitung` dari [Dana darurat](#dana-darurat).
+Rincian perhitungan:
+
+- Dompet yang diarsipkan tidak dihitung, sama seperti di Beranda.
+- Tangga 2: sisa utang dijumlahkan per dompet. Kelebihan bayar di satu kartu tidak menutup utang di dompet lain. Tanpa utang berarti terpenuhi.
+- Tangga 3 memakai `darurat_dihitung` dari [Dana darurat](#dana-darurat). Targetnya dihitung walau tujuan dana darurat belum dibuat. Dengan 1 atau 2 periode tertutup, tangga tetap dinilai dengan catatan "data belum lengkap"; tanpa rata-rata, "belum bisa dinilai".
+- Tangga 4: yang dihitung adalah transfer dari dompet lain ke dompet investasi, dikurangi transfer keluar. Transfer antar dompet investasi, pemasukan, dan penyesuaian di dalamnya tidak dihitung. Kurang dari 3 periode tertutup atau tanpa pendapatan: "belum bisa dinilai".
+- Tangga 5: jawabannya dari pertanyaan status keluarga di dana darurat. Belum dijawab berarti "belum bisa dinilai", kecuali tujuan pendidikannya sudah memenuhi syarat. Tujuan yang aktif dan sudah terkumpul penuh dianggap tercapai; tujuan yang dijeda atau diarsipkan tidak dihitung.
 
 **Perbedaan sumber.** Slide resmi menulis dana darurat 3 sampai 6 kali **total pendapatan**. Artikel menulis 3 sampai 6 bulan **pengeluaran** (lajang 3, menikah 4 sampai 5, punya anak 6). ARTA memakai pengeluaran sebagai default agar sama dengan indikator kesehatan, dan pengguna bisa memilih basis pendapatan.
 
@@ -225,10 +231,10 @@ Slide juga menyebut aset likuid stabil 5 sampai 6% per tahun (tangga 3) dan aset
 
 ### Status
 
-- **Tangga saat ini** = tangga pertama yang berlaku dan belum terpenuhi.
+- **Tangga saat ini** = tangga pertama yang berlaku dan belum terpenuhi. Tangga yang belum bisa dinilai juga menahan di situ. Tangga 7 tidak pernah selesai, jadi selalu ada tangga saat ini.
 - Tangga setelahnya boleh ditandai "sudah terpenuhi", tetapi tangga saat ini tidak meloncat.
 - Status dihitung ulang dari data terbaru, jadi bisa turun. Tampilkan dengan bahasa netral.
-- Data kurang (misalnya belum 3 periode untuk tangga 4): "belum bisa dinilai".
+- Data kurang (misalnya belum 3 periode untuk tangga 4): "belum bisa dinilai", bersama data apa yang kurang.
 
 ## Rencana alokasi adaptif
 

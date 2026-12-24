@@ -260,6 +260,15 @@ type emergencyFigures struct {
 	Periods    int    `json:"periods"` // how many it is the average of, at most 3
 }
 
+// target is how large the fund should be; null before anything is known.
+func (f emergencyFigures) target() *int64 {
+	if f.Average == nil {
+		return nil
+	}
+	total := int64(f.Multiplier) * *f.Average
+	return &total
+}
+
 // goalsAt lists the goals in the order the user should see them. The two
 // balances are those of the wallets with that role.
 func goalsAt(ctx context.Context, q querier, userID string, today time.Time, current period.Period, zone string,
@@ -282,11 +291,7 @@ func goalsAt(ctx context.Context, q querier, userID string, today time.Time, cur
 			if fund, err = emergencyTarget(ctx, q, userID, current, zone); err != nil {
 				return nil, nil, err
 			}
-			have, target = analysis.EmergencyFund(emergencyBalance, bufferBalance), nil
-			if fund.Average != nil {
-				total := int64(fund.Multiplier) * *fund.Average
-				target = &total
-			}
+			have, target = analysis.EmergencyFund(emergencyBalance, bufferBalance), fund.target()
 		}
 		var left *int
 		if g.Deadline != "" && g.Status == "active" {
@@ -358,8 +363,8 @@ func emergencyTarget(ctx context.Context, q querier, userID string, current peri
 	}
 	out.Periods = len(closed)
 	// An average of nothing says nothing about how much is needed.
-	if sum > 0 {
-		average := sum / int64(len(closed))
+	if n := int64(len(closed)); n > 0 && sum >= n {
+		average := sum / n
 		out.Average = &average
 	}
 	return &out, nil

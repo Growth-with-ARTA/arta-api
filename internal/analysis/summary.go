@@ -42,6 +42,8 @@ type Summary struct {
 	Wants       Part  `json:"wants"`
 	Savings     Part  `json:"savings"`
 	Unallocated Part  `json:"unallocated"`
+
+	Invested int64 `json:"-"` // moved into investments, less what was moved out; for the 7 Tangga
 }
 
 // Unrecorded is what the adjustments of a period say was never written down.
@@ -80,6 +82,12 @@ func Summarize(transactions []Transaction) (Summary, Unrecorded) {
 			}
 			save(t.From, -t.Amount-t.Fee)
 			save(t.To, t.Amount)
+			if t.To.Role == "investment" {
+				s.Invested += t.Amount
+			}
+			if t.From.Role == "investment" {
+				s.Invested -= t.Amount
+			}
 		case "adjustment":
 			if t.Amount < 0 {
 				u.Out -= t.Amount

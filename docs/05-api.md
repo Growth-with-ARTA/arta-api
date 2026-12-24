@@ -141,7 +141,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | GET | `/analysis/health` | [empat indikator](02-domain-rules.md#indikator-kesehatan); yang belum bisa dihitung bernilai null |
 | GET | `/analysis/benchmark` | [50/30/20](02-domain-rules.md#503020): aktual, pembanding, rincian kebutuhan dan keinginan, serta periode sebelumnya (null bila tanpa catatan) |
 | GET | `/analysis/allocation` | rencana alokasi dengan alasan |
-| GET | `/analysis/ladder` | status 7 Tangga |
+| GET | `/analysis/ladder` | status [7 Tangga](02-domain-rules.md#7-tangga-ternak-uang), dengan asal target dana darurat dan atribusi |
 | POST | `/analysis/compounding` | simulasi, tidak disimpan |
 
 Contoh respons `/analysis/ladder` (dipotong):
@@ -151,14 +151,19 @@ Contoh respons `/analysis/ladder` (dipotong):
   "current_step": 3,
   "steps": [
     {"number": 1, "applicable": true, "met": true,
-     "progress": {"value": 14500000, "target": 10000000}},
+     "progress": {"value": 14500000, "target": 10000000, "percent": 145}},
     {"number": 3, "applicable": true, "met": false,
-     "progress": {"value": 4500000, "target": 12000000}, "basis": "expense"},
-    {"number": 6, "applicable": false, "met": null}
+     "progress": {"value": 4500000, "target": 12000000, "percent": 37}},
+    {"number": 5, "applicable": true, "met": null, "progress": null},
+    {"number": 6, "applicable": false, "met": null, "progress": null},
+    {"number": 7, "applicable": true, "met": false, "progress": null}
   ],
+  "emergency": {"multiplier": 3, "basis": "expense", "average": 4000000, "periods": 3},
   "attribution": "Ternak Uang (Timothy Ronald, Kalimasada)"
 }
 ```
+
+`met: null` pada tangga yang berlaku berarti belum bisa dinilai. `progress` dalam rupiah dengan persen dibulatkan ke bawah; untuk utang (tangga 2 dan 6) `value` adalah sisanya, `target` 0, dan `percent` null.
 
 ## Insight dan chat
 

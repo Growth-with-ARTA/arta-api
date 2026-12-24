@@ -322,11 +322,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `GET /analysis/ladder` sesuai [kriteria](02-domain-rules.md#7-tangga-ternak-uang), termasuk "belum bisa dinilai" dan atribusi.
+- [x] `GET /analysis/ladder` sesuai [kriteria](02-domain-rules.md#7-tangga-ternak-uang), termasuk "belum bisa dinilai" dan atribusi.
 
 **arta-app**
 
-- [ ] Layar 7 Tangga; halaman Tentang (atribusi dan disclaimer).
+- [x] Layar 7 Tangga; Tentang & kredit di Akun (atribusi dan disclaimer).
 
 **Selesai bila:** tangga saat ini, syarat, dan progresnya tampil dari data.
 

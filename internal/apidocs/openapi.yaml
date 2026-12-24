@@ -564,6 +564,29 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/analysis/ladder:
+    get:
+      tags: [analysis]
+      operationId: getLadder
+      summary: Posisi di 7 Tangga
+      description: >-
+        Kerangka oleh Ternak Uang (Timothy Ronald dan Kalimasada). ARTA tidak
+        berafiliasi dengannya, dan kriteria lulusnya adalah interpretasi ARTA.
+        Dihitung ulang dari data terbaru, jadi posisinya bisa turun. Dompet
+        yang diarsipkan tidak dihitung. Bukan nasihat keuangan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Posisi saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ladder"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -3089,30 +3112,10 @@ components:
                     examples: [7f1c2a9e-0000-4000-8000-000000000071]
               - $ref: "#/components/schemas/GoalFigures"
         emergency:
-          type: [object, "null"]
-          description: Asal target dana darurat. Null bila tujuannya belum dibuat.
-          required: [multiplier, basis, average, periods]
-          properties:
-            multiplier:
-              type: integer
-              minimum: 3
-              maximum: 6
-              examples: [4]
-            basis:
-              type: string
-              enum: [expense, income]
-              examples: [expense]
-            average:
-              type: [integer, "null"]
-              format: int64
-              description: Rata-rata kebutuhan atau pendapatan per periode yang sudah berakhir.
-              examples: [2500000]
-            periods:
-              type: integer
-              minimum: 0
-              maximum: 3
-              description: Dari berapa periode rata-ratanya. Di bawah 3 berarti data belum lengkap.
-              examples: [2]
+          description: Null bila tujuan dana darurat belum dibuat.
+          anyOf:
+            - $ref: "#/components/schemas/EmergencyTarget"
+            - type: "null"
         attention:
           type: array
           description: >-
@@ -3359,6 +3362,100 @@ components:
               $ref: "#/components/schemas/Period"
             summary:
               $ref: "#/components/schemas/Summary"
+    EmergencyTarget:
+      type: object
+      description: Asal target dana darurat.
+      required: [multiplier, basis, average, periods]
+      properties:
+        multiplier:
+          type: integer
+          minimum: 3
+          maximum: 6
+          examples: [4]
+        basis:
+          type: string
+          enum: [expense, income]
+          examples: [expense]
+        average:
+          type: [integer, "null"]
+          format: int64
+          description: Rata-rata kebutuhan atau pendapatan per periode yang sudah berakhir.
+          examples: [2500000]
+        periods:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Dari berapa periode rata-ratanya. Di bawah 3 berarti data belum lengkap.
+          examples: [2]
+    Ladder:
+      type: object
+      required: [current_step, steps, emergency, attribution]
+      properties:
+        current_step:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: >-
+            Tangga pertama yang berlaku dan belum diketahui terpenuhi. Tangga
+            setelahnya bisa sudah terpenuhi.
+          examples: [3]
+        steps:
+          type: array
+          description: Ketujuh tangga, berurutan.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: object
+            required: [number, applicable, met, progress]
+            properties:
+              number:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: >-
+                  1 Rp10 juta likuid, 2 utang selain KPR lunas, 3 dana darurat,
+                  4 investasi 20% pendapatan, 5 dana pendidikan anak, 6 KPR
+                  lunas, 7 berbagi.
+                examples: [3]
+              applicable:
+                type: boolean
+                description: >-
+                  Tangga 5 tidak berlaku tanpa anak dan rencana punya anak;
+                  tangga 6 tanpa dompet KPR.
+                examples: [true]
+              met:
+                type: [boolean, "null"]
+                description: >-
+                  Null bila tidak berlaku atau belum bisa dinilai. Tangga 7
+                  selalu false.
+                examples: [false]
+              progress:
+                type: [object, "null"]
+                description: >-
+                  Null bila tidak ada nominal yang bisa dibandingkan, dan selalu
+                  null di tangga 5 dan 7. Tangga 4 memakai jumlah tiga periode
+                  terakhir yang sudah berakhir.
+                required: [value, target, percent]
+                properties:
+                  value:
+                    type: integer
+                    format: int64
+                    description: Yang sudah ada; di tangga 2 dan 6 sisa utangnya.
+                    examples: [4500000]
+                  target:
+                    type: integer
+                    format: int64
+                    description: 0 di tangga 2 dan 6.
+                    examples: [12000000]
+                  percent:
+                    type: [integer, "null"]
+                    description: Dibulatkan ke bawah, bisa di atas 100. Null di tangga 2 dan 6.
+                    examples: [37]
+        emergency:
+          $ref: "#/components/schemas/EmergencyTarget"
+        attribution:
+          type: string
+          examples: ["Ternak Uang (Timothy Ronald, Kalimasada)"]
     BenchmarkPart:
       type: object
       required: [amount, percent]

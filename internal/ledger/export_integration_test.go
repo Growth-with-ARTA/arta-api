@@ -184,6 +184,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 		"GET /overview":             {{status: 200}},
 		"GET /analysis/health":      {{status: 200}},
 		"GET /analysis/benchmark":   {{status: 200}},
+		"GET /analysis/ladder":      {{status: 200}},
 		"GET /accounts":             {{status: 200}},
 		"GET /categories":           {{status: 200}},
 		"DELETE /auth/sessions/:id": {{status: 404, path: "/auth/sessions/" + session}},
