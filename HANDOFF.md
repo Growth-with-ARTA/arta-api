@@ -4,8 +4,8 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.5.0` (F1.0 sampai F5.1): API, web, dan APK.
-- **F5.2 (RAG) dan grafik harga pasar sudah dibuat di kedua repo (2026-12-24), belum di-commit dan belum dipasang.** Syarat selesai F5.2 "set evaluasi lolos" **belum terpenuhi**: recall@5 belum diukur dengan model sungguhan. Berikutnya **F5.3 Insight berkala** ([roadmap](docs/10-roadmap.md)).
+- Produksi menjalankan `v0.6.0` (F1.0 sampai F5.2): API, web, dan APK.
+- Berikutnya **F5.3 Insight berkala** ([roadmap](docs/10-roadmap.md)).
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Yang pertama adalah batas kredit kunci OpenRouter.
 
 ## Posisi sekarang
@@ -35,6 +35,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F5.2 **selesai dibuat** (2026-12-24): `knowledge/`, `internal/rag` (indeks dan pencarian hybrid), embedding di `internal/ai`, ringkasan periode di `internal/ledger/records.go`, tool `search_knowledge` dan `search_my_notes`, sitasi, dan migrasi 12 (dua tabel dan satu kolom baru). Di aplikasi: sumber di bawah jawaban yang bisa diketuk. Mesin pencarinya lalu ditulis ulang di hari yang sama ([ADR 0011](docs/adr/0011-pencarian-menurut-makna.md)): recall@5 naik dari 0,88 menjadi 1,00 pada set evaluasi yang sama. Diuji dengan tes otomatis, evaluasi memakai model sungguhan, dan tujuh pertanyaan ke model bahasa sungguhan atas akun fiktif. Migrasi 13 mematikan persetujuan AI lama, atas keputusan pengelola, supaya setiap orang menyetujui teks yang baru.
 - Diminta pengelola 2026-12-24: grafik harga dolar, emas, dan bitcoin (`GET /market/history`, layar `/harga/:asset`), per hari, minggu, bulan, 1 tahun, dan 5 tahun. Datanya dari Yahoo Finance yang bukan API resmi. Diuji dengan tes otomatis dan di browser dari laptop.
 - `v0.5.0` (F4.1 sampai F5.1) **terpasang 2026-12-24**: API dengan skema 11, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.5.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, dan transaksi tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. `AI_API_KEY` sudah diisi pengelola di server, tetapi **Tanya ARTA di produksi belum dicoba**, karena butuh akun yang masuk.
+- `v0.6.0` (F5.2, grafik harga, traktir kopi) **terpasang 2026-12-24**: API dengan skema 13, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.6.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, dan transaksi tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token, CORS, container layanan lain, materi terindeks (28 potongan), Yahoo Finance menjawab dari VPS, dan web sampai layar masuk. Semua persetujuan AI lama mati. Tanya ARTA di produksi belum dicoba, karena butuh akun yang masuk.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -47,9 +48,9 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 1. **[P]** Pastikan kunci OpenRouter punya batas kredit. Setelan privasinya sudah benar (2026-12-24); jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Kuncinya sudah ada di `.env` lokal.
 2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
-3. **[P]** Masuk di `v0.5.0`, setujui AI di Tanya ARTA, lalu ajukan satu pertanyaan. Bila gagal, lihat baris `ai call` di `docker logs arta-arta-api-1`.
+3. **[P]** Masuk di `v0.6.0`, setujui AI sekali lagi di Tanya ARTA, lalu ajukan satu pertanyaan. Bila gagal, lihat baris `ai call` dan `ai embedding` di `docker logs arta-arta-api-1`.
 4. **[P]** Buat kunci OpenRouter terpisah berbatas kecil, lalu simpan sebagai secret `RAG_EVAL_API_KEY` di repo arta-api, supaya recall@5 juga terukur di CI. Di laptop sudah diukur ([hasilnya](docs/06-ai-rag.md#evaluasi)).
-5. **[P]** Masuk di web `v0.5.0` dan pastikan catatan tampil sama dengan di HP.
+5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
 
@@ -92,7 +93,8 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Kepatuhan model sungguhan pada instruksi Tanya ARTA, di luar satu pertanyaan yang sudah dicoba.
 - Kualitas pencarian pada catatan sungguhan. Evaluasinya memakai catatan fiktif yang dibuat orang yang sama dengan mesinnya.
-- Sumber grafik harga (Yahoo Finance) dari VPS. Kalau VPS ditolak, grafik menampilkan pesan gagal; harga di Beranda tidak terpengaruh.
+- Grafik harga di produksi dengan akun yang masuk. Yahoo Finance menjawab 200 dari VPS (2026-12-24).
+- Aplikasi `v0.5.0` yang belum diperbarui masih menampilkan teks persetujuan AI lama, dan API menerimanya. Hilang begitu HP memakai `v0.6.0`.
 - Data per 15 menit emas dari sumber itu bisa berlubang (24 Des: berhenti pukul 11.45 WIB selama berjam-jam). Titik grafik berjarak sama, jadi lubangnya tidak terlihat.
 
 ## Sudah disepakati (2026-12-23)
