@@ -42,6 +42,9 @@ func (a account) isDebt() bool { return a.Kind == "debt" }
 
 func (a account) balance() int64 { return a.OpeningBalance + a.Moved }
 
+// owed is what is left of a debt; one that was paid too much is no debt.
+func (a account) owed() int64 { return max(0, -a.balance()) }
+
 var accounts = table[accountInput, account]{
 	name: "accounts",
 	columns: `name, kind, role, coalesce(debt_type, ''), counts_as_need, paid_in_full, opening_balance,

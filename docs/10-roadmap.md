@@ -336,11 +336,11 @@ Butuh F4.2, karena pembagiannya mengikuti tangga saat ini.
 
 **arta-api**
 
-- [ ] `GET /analysis/allocation` dengan alasan tiap baris.
+- [x] `GET /analysis/allocation` dengan alasan tiap baris.
 
 **arta-app**
 
-- [ ] Layar rencana alokasi.
+- [x] Layar rencana alokasi.
 
 **Selesai bila:** setiap angka saran punya alasan.
 

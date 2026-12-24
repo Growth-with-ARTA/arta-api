@@ -248,18 +248,24 @@ W = min(30% × I, max(0, I − N − max(20% × I, C)))     porsi keinginan
 S = max(0, I − N − W)                                 porsi tabungan
 ```
 
-Belum ada periode tertutup: tampilkan "belum bisa dihitung". Bila `N > I`, tampilkan "kebutuhan melebihi pendapatan" tanpa nada menghakimi.
+- Rata-rata memakai periode tertutup terakhir, paling banyak 3. "Kebutuhan dari transaksi berulang" mencakup semua biaya admin dan cicilan utang yang dihitung sebagai kebutuhan.
+- Cicilan dibatasi sisa utangnya. Utang yang diarsipkan tidak dihitung.
+- Saran berlaku untuk satu periode penuh dan tidak dikurangi uang yang sudah dipindahkan. Karena itu ringkasan periode berjalan ikut dikirim dan ditampilkan di sampingnya.
+
+Belum ada periode tertutup, atau `I` = 0: tampilkan "belum bisa dihitung". Bila `N > I`, tampilkan "kebutuhan melebihi pendapatan" tanpa nada menghakimi.
 
 `C` diambil dari `S` lebih dulu, di tangga mana pun; kartu atau paylater yang selalu lunas tidak masuk `C`. Bila `S < C`, tampilkan "cicilan belum tertutup". Sisa `S` dibagi menurut tangga saat ini:
 
 | Tangga | Urutan pembagian `S` |
 |---|---|
-| 1 | `buffer` sampai syarat Rp10 juta, sisanya ke tujuan prioritas 2 |
-| 2 | pelunasan utang (sisa terkecil dulu), sisanya ke tujuan prioritas 2 |
-| 3 | `emergency` sampai target, sisanya ke tujuan prioritas 2 |
-| 4 ke atas | investasi sampai 20% × I, lalu tujuan prioritas 2 sesuai estimasi per periode, sisanya investasi |
+| 1 | `buffer` sampai `buffer` + `emergency` mencapai Rp10 juta, sisanya ke tujuan |
+| 2 | pelunasan utang selain KPR (sisa terkecil dulu), di luar cicilan yang sudah masuk `C` atau `N`; sisanya ke tujuan |
+| 3 | `emergency` sampai target, sisanya ke tujuan |
+| 4 ke atas | investasi sampai 20% × I, lalu tujuan sesuai estimasi per periode, sisanya investasi |
 
-Tujuan prioritas 3 disarankan diambil dari `W`. Setiap baris hasil menyertakan tujuan, nominal, dan alasan.
+"Tujuan" di tabel berarti tujuan aktif prioritas 1 lalu 2, selain dana darurat. Di tangga 1 sampai 3 tujuan diisi berurutan sampai targetnya. Di tangga 4 ke atas hanya sebesar estimasinya, jadi tujuan tanpa tenggat tidak mendapat baris.
+
+Tujuan prioritas 3 disarankan diambil dari `W`, sesuai estimasi per periode. Sisa `W`, dan sisa `S` di tangga 1 sampai 3, menjadi baris "sisa", sehingga jumlah baris selalu sama dengan `S` dan `W`. Setiap baris hasil menyertakan tujuan, nominal, dan alasan.
 
 ## Compounding
 

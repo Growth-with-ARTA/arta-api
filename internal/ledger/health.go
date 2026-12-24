@@ -35,9 +35,12 @@ func (s *Service) healthAt(ctx context.Context, userID string, now time.Time) (*
 		if err != nil {
 			return err
 		}
-		fixed, err := obligations(ctx, tx, userID)
+		fixed, payments, err := obligations(ctx, tx, userID)
 		if err != nil {
 			return err
+		}
+		for _, amount := range payments {
+			fixed += amount
 		}
 		toReconcile := 0
 		for _, a := range o.Attention {
@@ -52,29 +55,36 @@ func (s *Service) healthAt(ctx context.Context, userID string, now time.Time) (*
 	return out, err
 }
 
-// obligations adds up the recurring needs and debt payments per period. A card
-// that is always paid in full only repeats spending that was counted already.
-func obligations(ctx context.Context, q querier, userID string) (int64, error) {
+// obligations adds up what comes back every period: the needs, with every fee,
+// and the payments on each debt. A card that is always paid in full only
+// repeats spending that was counted already.
+func obligations(ctx context.Context, q querier, userID string) (needs int64, payments map[string]int64, err error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT r.amount + r.fee, r.unit, r.every
+		SELECT r.amount, r.fee, r.unit, r.every, coalesce(a.id::text, '')
 		FROM recurring r
 		LEFT JOIN categories c ON c.user_id = r.user_id AND c.id = r.category_id
 		LEFT JOIN accounts a ON a.user_id = r.user_id AND a.id = r.to_account_id
 		WHERE r.user_id = $1 AND r.deleted_at IS NULL
 			AND (c.bucket = 'needs' OR (a.kind = 'debt' AND NOT a.paid_in_full))`, userID)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	var sum int64
+	payments = map[string]int64{}
 	for rows.Next() {
-		var amount int64
-		var unit string
+		var amount, fee int64
+		var unit, debt string
 		var every int
-		if err := rows.Scan(&amount, &unit, &every); err != nil {
-			return 0, err
+		if err := rows.Scan(&amount, &fee, &unit, &every, &debt); err != nil {
+			return 0, nil, err
 		}
-		sum += analysis.PerPeriod(amount, unit, every)
+		all := analysis.PerPeriod(amount+fee, unit, every)
+		if debt != "" {
+			payment := analysis.PerPeriod(amount, unit, every)
+			payments[debt] += payment
+			all -= payment
+		}
+		needs += all
 	}
-	return sum, rows.Err()
+	return needs, payments, rows.Err()
 }

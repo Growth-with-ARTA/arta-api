@@ -7,6 +7,7 @@
 | Rumus domain (`analysis/`) | unit, tabel kasus | periode, 50/30/20, alokasi, tangga, compounding |
 | Saldo | properti | total saldo = saldo awal + pemasukan − pengeluaran − biaya + penyesuaian; transfer tidak menambah uang |
 | 50/30/20 | properti | `belum_dialokasikan` = perubahan dompet `daily` tanpa saldo awal dan penyesuaian (utang berpenanda kebutuhan hanya menerima pembayaran); rincian berjumlah sama dengan kebutuhan dan keinginan |
+| Rencana alokasi | properti | kebutuhan + keinginan + tabungan = pendapatan + kekurangan; baris berjumlah sama dengan bagiannya; tidak melebihi sisa utang |
 | Urungkan | integrasi | hapus lalu pulihkan transaksi mengembalikan saldo dan progres tujuan |
 | Persetujuan AI | integrasi | tanpa persetujuan tidak ada pekerjaan embedding; pencabutan menghapus vektor |
 | Constraint transaksi | integrasi | transfer ke dompet yang sama ditolak |

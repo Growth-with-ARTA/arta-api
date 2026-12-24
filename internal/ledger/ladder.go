@@ -34,36 +34,12 @@ func (s *Service) ladderAt(ctx context.Context, userID string, now time.Time) (*
 		if err != nil {
 			return err
 		}
-		var at analysis.Standing
 		wallets, err := accounts.query(ctx, tx, "AND archived_at IS NULL", userID)
 		if err != nil {
 			return err
 		}
-		for _, w := range wallets {
-			a := w.Fields
-			switch owed := max(0, -a.balance()); {
-			case a.Role == "buffer":
-				at.Buffer += a.balance()
-			case a.Role == emergency:
-				at.Emergency += a.balance()
-			case a.DebtType == "mortgage":
-				if at.Mortgage != nil {
-					owed += *at.Mortgage
-				}
-				at.Mortgage = &owed
-			case a.isDebt() && !a.PaidInFull:
-				at.Debt += owed
-			}
-		}
-		fund, err := emergencyTarget(ctx, tx, userID, p, zone)
+		at, fund, err := standing(ctx, tx, userID, p, zone, wallets)
 		if err != nil {
-			return err
-		}
-		at.EmergencyTarget = fund.target()
-		if at.Closed, err = closedPeriods(ctx, tx, userID, p, zone); err != nil {
-			return err
-		}
-		if at.Children, at.Education, err = education(ctx, tx, userID, p); err != nil {
 			return err
 		}
 		out = &ladder{Emergency: *fund, Attribution: "Ternak Uang (Timothy Ronald, Kalimasada)"}
@@ -71,6 +47,36 @@ func (s *Service) ladderAt(ctx context.Context, userID string, now time.Time) (*
 		return nil
 	})
 	return out, err
+}
+
+// standing gathers what the steps look at. wallets are the active ones.
+func standing(ctx context.Context, q querier, userID string, current period.Period, zone string, wallets []row[account]) (
+	at analysis.Standing, fund *emergencyFigures, err error) {
+	for _, w := range wallets {
+		a := w.Fields
+		switch owed := a.owed(); {
+		case a.Role == "buffer":
+			at.Buffer += a.balance()
+		case a.Role == emergency:
+			at.Emergency += a.balance()
+		case a.DebtType == "mortgage":
+			if at.Mortgage != nil {
+				owed += *at.Mortgage
+			}
+			at.Mortgage = &owed
+		case a.isDebt() && !a.PaidInFull:
+			at.Debt += owed
+		}
+	}
+	if fund, err = emergencyTarget(ctx, q, userID, current, zone); err != nil {
+		return at, nil, err
+	}
+	at.EmergencyTarget = fund.target()
+	if at.Closed, err = closedPeriods(ctx, q, userID, current, zone); err != nil {
+		return at, nil, err
+	}
+	at.Children, at.Education, err = education(ctx, q, userID, current)
+	return at, fund, err
 }
 
 // education tells whether the user has or plans children, null until they said

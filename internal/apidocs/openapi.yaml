@@ -587,6 +587,29 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/analysis/allocation:
+    get:
+      tags: [analysis]
+      operationId: getAllocation
+      summary: Rencana alokasi periode ini
+      description: >-
+        Saran untuk satu periode penuh, dengan urutan menurut posisi di 7
+        Tangga. Dihitung ulang dari data terbaru: uang yang sudah dipindahkan di
+        periode ini tidak dikurangkan dari `plan`, jadi bandingkan dengan
+        `summary`. Bukan nasihat keuangan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Saran saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -3456,6 +3479,159 @@ components:
         attribution:
           type: string
           examples: ["Ternak Uang (Timothy Ronald, Kalimasada)"]
+    Allocation:
+      type: object
+      required: [period, periods, summary, plan]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        periods:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Dari berapa periode yang sudah berakhir rata-ratanya. Di bawah 3 berarti data belum lengkap.
+          examples: [3]
+        summary:
+          $ref: "#/components/schemas/Summary"
+        plan:
+          type: [object, "null"]
+          description: >-
+            Null bila belum ada periode yang berakhir (`periods` 0) atau belum
+            ada pemasukan. `needs`, `wants`, dan `savings` berjumlah sama dengan
+            `income`, kecuali bila `needs_short` lebih dari 0.
+          required: [current_step, income, needs, wants, savings, needs_short, installments_short, rows]
+          properties:
+            current_step:
+              type: integer
+              minimum: 1
+              maximum: 7
+              description: Tangga saat ini, yang menentukan urutan pembagian tabungan.
+              examples: [2]
+            income:
+              type: object
+              description: Yang terbesar dari `recorded` dan `average`.
+              required: [amount, basis, recorded, average]
+              properties:
+                amount:
+                  type: integer
+                  format: int64
+                  examples: [9100000]
+                basis:
+                  type: string
+                  enum: [recorded, average]
+                recorded:
+                  type: integer
+                  format: int64
+                  description: Pemasukan yang tercatat di periode berjalan.
+                  examples: [8500000]
+                average:
+                  type: integer
+                  format: int64
+                  description: Rata-rata per periode yang sudah berakhir.
+                  examples: [9100000]
+            needs:
+              type: object
+              description: Yang terbesar dari `average` dan `recurring`.
+              required: [amount, percent, basis, average, recurring]
+              properties:
+                amount:
+                  type: integer
+                  format: int64
+                  examples: [4346000]
+                percent:
+                  type: [integer, "null"]
+                  description: Bagian dari `income`, dibulatkan.
+                  examples: [48]
+                basis:
+                  type: string
+                  enum: [average, recurring]
+                average:
+                  type: integer
+                  format: int64
+                  examples: [4346000]
+                recurring:
+                  type: integer
+                  format: int64
+                  description: Dari transaksi berulang, termasuk cicilan yang dihitung sebagai kebutuhan.
+                  examples: [2550000]
+            wants:
+              type: object
+              required: [amount, percent, basis]
+              properties:
+                amount:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  examples: [2730000]
+                percent:
+                  type: [integer, "null"]
+                  examples: [30]
+                basis:
+                  type: string
+                  enum: [share, savings, installments]
+                  description: >-
+                    Yang membatasinya. `share`: 30% pemasukan. `savings`:
+                    menyisakan 20% untuk tabungan. `installments`: menyisakan
+                    cukup untuk cicilan.
+            savings:
+              $ref: "#/components/schemas/SummaryPart"
+            needs_short:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Kelebihan kebutuhan atas pemasukan.
+              examples: [0]
+            installments_short:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Cicilan yang tidak tertutup oleh tabungan.
+              examples: [0]
+            rows:
+              type: array
+              description: >-
+                Pembagiannya, berurutan. Baris dari `savings` berjumlah sama
+                dengan tabungan, dan baris dari `wants` sama dengan keinginan.
+              items:
+                type: object
+                required: [from, kind, reason, account_id, goal_id, amount, needed]
+                properties:
+                  from:
+                    type: string
+                    enum: [savings, wants]
+                  kind:
+                    type: string
+                    enum: [debt, buffer, emergency, investment, goal, free]
+                  reason:
+                    type: string
+                    enum: [installment, first_step, smallest_debt, emergency_target, invest_fifth, goal_target, goal_estimate, remainder]
+                    description: >-
+                      `installment`: cicilan berulang. `first_step`: Rp10 juta
+                      untuk tangga 1. `smallest_debt`: pelunasan dari sisa
+                      terkecil. `emergency_target`: target dana darurat.
+                      `invest_fifth`: 20% pemasukan. `goal_target`: kekurangan
+                      tujuan. `goal_estimate`: estimasi tujuan per periode.
+                      `remainder`: sisanya.
+                  account_id:
+                    type: [string, "null"]
+                    format: uuid
+                    description: Hanya untuk `debt`.
+                    examples: [7f1c2a9e-0000-4000-8000-000000000011]
+                  goal_id:
+                    type: [string, "null"]
+                    format: uuid
+                    description: Hanya untuk `goal`.
+                    examples: [null]
+                  amount:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    examples: [800000]
+                  needed:
+                    type: integer
+                    format: int64
+                    description: Yang dibutuhkan alasannya. Lebih dari `amount` bila uangnya tidak cukup.
+                    examples: [800000]
     BenchmarkPart:
       type: object
       required: [amount, percent]

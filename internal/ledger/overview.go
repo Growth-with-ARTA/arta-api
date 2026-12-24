@@ -113,7 +113,7 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 	}
 	for _, w := range wallets {
 		if w.Fields.isDebt() {
-			out.TotalDebt += max(0, -w.Fields.balance())
+			out.TotalDebt += w.Fields.owed()
 			continue
 		}
 		out.TotalMoney += w.Fields.balance()

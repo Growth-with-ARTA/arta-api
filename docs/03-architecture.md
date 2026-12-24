@@ -38,7 +38,7 @@ flowchart LR
 
 ## Struktur kode
 
-Yang sudah ada sampai F4.0: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator), `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F4.3: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator, 50/30/20, tangga, alokasi), `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/

@@ -250,6 +250,8 @@ func followTransaction(ctx context.Context, tx *sql.Tx, userID, id string, amoun
 type goalFigures struct {
 	GoalID string `json:"goal_id"`
 	analysis.Progress
+
+	fields goal
 }
 
 // emergencyFigures is where the target of the emergency fund comes from.
@@ -305,7 +307,7 @@ func goalsAt(ctx context.Context, q querier, userID string, today time.Time, cur
 			}
 			left = &n
 		}
-		out[i] = goalFigures{GoalID: r.ID, Progress: analysis.NewProgress(have, target, left)}
+		out[i] = goalFigures{GoalID: r.ID, Progress: analysis.NewProgress(have, target, left), fields: g}
 	}
 	return out, fund, nil
 }
