@@ -51,7 +51,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 
 - [x] Akun admin sudah terdaftar.
 - [ ] Email uji sudah diperiksa: pengirim ARTA, footer tanpa data pribadi.
-- [ ] Halaman kebijakan privasi singkat di aplikasi (sudah dibuat, menunggu alamat kontak dan persetujuan pengelola), dengan kontak pengelola berupa alamat khusus ARTA (UU PDP memberi pengguna hak tahu siapa yang memegang datanya).
+- [x] Halaman kebijakan privasi singkat di aplikasi, dengan kontak pengelola berupa alamat khusus ARTA (UU PDP memberi pengguna hak tahu siapa yang memegang datanya).
 - [x] Uji otorisasi: pengguna A tidak bisa membaca atau mengubah data B di semua endpoint. `TestEveryRouteKeepsUsersApart` membaca daftar alamat dari router, jadi endpoint baru tanpa kasus uji membuatnya gagal.
 - [x] Hapus akun dan ekspor sudah dicoba (lokal, lewat aplikasi, 2026-12-24).
 - [x] Restore backup sudah dicoba sekali.

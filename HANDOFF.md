@@ -2,6 +2,12 @@
 
 Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
 
+## Ringkas
+
+- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. Tidak ada kode yang belum di-commit atau belum dirilis.
+- Pekerjaan berikutnya: **F4.1 50/30/20**, dimulai dari `GET /analysis/benchmark` di arta-api. Rumusnya di [aturan domain](docs/02-domain-rules.md#503020), tugasnya di [roadmap](docs/10-roadmap.md#f41-503020).
+- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Tidak ada yang menahan F4.1.
+
 ## Posisi sekarang
 
 - Dokumen produk dan teknis ada di `docs/`.
@@ -15,13 +21,14 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - `v0.2.0` (F2.0 sampai F2.2) **terpasang 2026-12-24**: API dengan skema 5, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.2.0). Backup dan pemulihannya diperiksa sebelum migrasi. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk; build web yang sama, diarahkan ke API lokal, diuji di Chrome dengan header produksi.
 - F2.3 **selesai** (2026-12-24): hitungan periode di `internal/analysis`, `GET /overview`, dan Beranda dengan total uang, ke mana uang pergi, serta dompet yang belum dicocokkan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: yang belum dialokasikan sama dengan perubahan uang harian) dan di browser pada lebar HP dan desktop.
 - `v0.3.0` (F2.3) **terpasang 2026-12-24**: API, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.3.0). Backup dan pemulihannya diperiksa lebih dulu. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk. Di Samsung A35 aplikasi diperbarui langsung dari `v0.1.0`: sesi lama tetap masuk dan tersinkron.
-- F2.4 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/auth/sessions`, `GET /me/export`, `DELETE /me`, uji pengguna A terhadap B di semua alamat API, dan di aplikasi Perangkat, Unduh data, Hapus akun, serta Kebijakan privasi. Tidak ada migrasi baru. Dicoba di Chrome: perangkat lain dikeluarkan, file terunduh, password salah ditolak, lalu akun fiktif dihapus dan barisnya habis dari database. Rilis menunggu alamat kontak ARTA dan persetujuan isi kebijakan privasi.
-- F3.0 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/recurring` dengan `due`, `confirm`, dan `skip` (migrasi 6, hanya menambah tabel dan satu kolom), jatuh tempo di "perhatian", serta tab Rencana di aplikasi. Diuji dengan tes otomatis, termasuk akhir bulan dan delapan konfirmasi serentak, lalu di Chrome pada build rilis. Notifikasi Android belum dicoba di HP.
-- F3.1 dan F3.2 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/budgets`, `/goals`, `/goals/order`, `/goal-entries`, status keluarga dan dana darurat di `PATCH /me`, serta hitungannya di `/overview` (migrasi 7 dan 8, hanya menambah tabel). Diuji dengan tes otomatis dan di Chrome pada lebar HP dan desktop dengan dev server.
-- F4.0 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/analysis/health` dan tab Wawasan. Bersamanya, atas permintaan pengelola: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9, hanya menambah kolom), serta harga dolar, emas, dan bitcoin dari sumber publik di `/overview`. Server sekarang bertanya ke internet tiap jam untuk harga itu; belum dicoba dari VPS. Diuji dengan tes otomatis, migrasi naik-turun-naik, dan di Chrome pada lebar HP dan desktop dengan dev server.
+- F2.4 **selesai**: `/auth/sessions`, `GET /me/export`, `DELETE /me`, uji pengguna A terhadap B di semua alamat API, dan di aplikasi Perangkat, Unduh data, Hapus akun, serta Kebijakan privasi. Kontaknya diberikan pengelola 2026-12-24 dan ada di `AppConfig.contactEmail`.
+- F3.0 **selesai**: `/recurring` dengan `due`, `confirm`, dan `skip` (migrasi 6), jatuh tempo di "perhatian", serta tab Rencana. Notifikasi Android belum terlihat muncul di HP.
+- F3.1 dan F3.2 **selesai**: `/budgets`, `/goals`, `/goals/order`, `/goal-entries`, status keluarga dan dana darurat di `PATCH /me`, serta hitungannya di `/overview` (migrasi 7 dan 8).
+- F4.0 **selesai**: `/analysis/health` dan tab Wawasan. Bersamanya, atas permintaan pengelola: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9), serta harga dolar, emas, dan bitcoin di `/overview`.
+- `v0.4.0` (F2.4 sampai F4.0) **terpasang 2026-12-24**: API dengan skema 9, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.4.0). Fase-fase itu diuji dengan tes otomatis dan di Chrome bersama API lokal. Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, CORS, layanan lain di VPS, sumber harga pasar dari VPS, serta web sampai layar masuk dan kebijakan privasi.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
-- Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
+- Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
 - Tempat produksi: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
 - Preflight 2026-12-24: `available` 2,0 GB (minimal 500 MB), disk kosong 7,3 GB (minimal 3 GB). Lolos.
 
@@ -29,14 +36,14 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **[P]** Alamat kontak ARTA dan persetujuan isi kebijakan privasi. Isi alamatnya di `lib/core/config.dart` (arta-app), lalu rilis F2.4 sampai F4.0 dengan API lebih dulu (migrasi 6 sampai 9). Kebijakan privasinya sekarang juga menyebut data diri. Samsung A35 sudah memakai aplikasi yang lebih baru daripada API `v0.3.0`: anggaran, tujuan, dan transaksi berulang yang dicatat di sana ditolak sampai API dirilis.
-2. **[P]** Masuk di web `v0.3.0`.
-3. Coba pengingat jatuh tempo di HP Android setelah APK baru dipasang, lalu centang di roadmap.
-4. **F4.1**: 50/30/20.
+1. **F4.1**: 50/30/20.
+2. **[P]** Masuk di web `v0.4.0` dan pastikan catatan tampil sama dengan di HP.
+3. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
+4. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
 
 ### Sisa dari F1.4
 
-- **[P]** Setujui akun email kedua di Akun, dan periksa pengirim serta footer emailnya. Paling lambat sebelum alamat aplikasi dibagikan.
+- **[P]** Akun kedua sudah disetujui. Periksa pengirim dan footer emailnya, dan apakah Brevo melacak buka dan klik, paling lambat sebelum alamat aplikasi dibagikan.
 - Restart VPS dijadwalkan 2026-12-25 01:30 WIB (timer sekali jalan `arta-restart-once`, backup dulu). Periksa hasilnya: semua container kembali hidup dan `/health/ready` menjawab. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
 - Salinan backup ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
@@ -45,11 +52,17 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 Dipakai bila diminta "kerjakan fase berikutnya".
 
-1. **Fase berikutnya** adalah fase pertama di [roadmap](docs/10-roadmap.md) yang masih punya tugas `arta-api` atau `arta-app` belum tercentang. Butir "Dari pengelola" yang belum beres dilaporkan, tetapi tidak membuat fase itu diulang. Kalau butir itu menahan pekerjaan, berhenti dan jelaskan.
+1. **Fase berikutnya** adalah fase pertama di [roadmap](docs/10-roadmap.md) yang masih punya tugas `arta-api` atau `arta-app` belum tercentang. Butir "Dari pengelola" dan pemeriksaan di HP sungguhan (misalnya notifikasi F3.0) yang belum beres dilaporkan, tetapi tidak membuat fase itu diulang. Kalau butir itu menahan pekerjaan, berhenti dan jelaskan.
 2. Kerjakan **satu fase**, lalu berhenti dan laporkan: apa yang sudah jalan, cara mengujinya, yang harus dilakukan pengelola, dan fase berikutnya.
 3. Centang tugas hanya setelah diuji, dalam commit yang sama dengan pekerjaannya. Kalau fase berhenti di tengah, catat posisinya di file ini.
 4. Sebelum commit, cek `git remote -v` dan author (`ARTA <noreply@arta.invalid>`). Commit dan push hanya bila diminta.
 5. Tanyakan dulu sebelum menyentuh VPS, membuat tag atau rilis, memakai rahasia, atau menghapus apa pun.
+
+## Mencoba di laptop
+
+Dev server dimatikan di akhir sesi 2026-12-24, termasuk container Postgres dan Mailpit; datanya tetap ada. Nyalakan lagi sesuai [README](README.md#menjalankan-lokal), lalu `go run ./cmd/migrate up`.
+
+Untuk akun uji: daftar di aplikasi dengan email `@example.com`, buka tautannya di Mailpit (`http://127.0.0.1:8025`), lalu setujui dari akun admin lokal atau ubah `users.status` menjadi `active` di database lokal. Hapus akunnya setelah selesai.
 
 ## Isian yang dibutuhkan dari pengelola
 
@@ -63,9 +76,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 
 ## Belum diverifikasi
 
-- Tema baru di HP sungguhan.
-- SQLite aplikasi di HP Android sungguhan dan di Safari iOS.
-
+- SQLite aplikasi di Safari iOS.
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (diuji di F5.0).
 - Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).

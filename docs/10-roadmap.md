@@ -236,12 +236,13 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **arta-app**
 
 - [x] Akun: perangkat (sesi), ekspor data, hapus akun.
-- [ ] Halaman kebijakan privasi dengan kontak alamat ARTA. Halamannya sudah ada; alamatnya diisi di `AppConfig.contactEmail`.
+- [x] Halaman kebijakan privasi dengan kontak alamat ARTA.
 
 **Dari pengelola**
 
-- [ ] Sisa F1.4: daftar dengan email kedua lalu disetujui, dan pengirim serta footer email tidak memuat data pribadi. Periksa juga apakah Brevo melacak buka dan klik; bila ya, matikan atau sebutkan di kebijakan privasi.
-- [ ] Tentukan alamat kontak ARTA yang boleh tampil untuk umum, dan setujui isi kebijakan privasi.
+- [x] Sisa F1.4: daftar dengan email kedua lalu disetujui.
+- [ ] Sisa F1.4: pengirim serta footer email tidak memuat data pribadi. Periksa juga apakah Brevo melacak buka dan klik; bila ya, matikan atau sebutkan di kebijakan privasi.
+- [x] Alamat kontak ARTA yang boleh tampil untuk umum, dan rilis kebijakan privasi (2026-12-24).
 - [ ] Coba di iPhone sungguhan, dari Safari dan dari layar utama.
 
 **Selesai bila:** semua butir [wajib sebelum membagikan](07-security-privacy.md#wajib-sebelum-membagikan-alamat-aplikasi) tercentang. **Akun orang lain baru disetujui setelah fase ini.**
