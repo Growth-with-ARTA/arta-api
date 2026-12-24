@@ -1,6 +1,6 @@
 # Deployment
 
-API belum terpasang; web sudah tayang di `https://growth-with-arta.pages.dev`. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
+API `v0.1.0` terpasang sejak 2026-12-24; web di `https://growth-with-arta.pages.dev`. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
 
 ## Tempat
 
@@ -128,6 +128,8 @@ docker cp Caddyfile sela-vps-caddy-1:/tmp/Caddyfile.new
 docker exec sela-vps-caddy-1 caddy validate --config /tmp/Caddyfile.new --adapter caddyfile
 docker exec sela-vps-caddy-1 caddy reload --config /tmp/Caddyfile.new --adapter caddyfile
 ```
+
+Berkas `/etc/caddy/Caddyfile` di dalam container bisa tertinggal dari berkas di server, karena mount satu file tidak mengikuti file yang diganti. Yang aktif adalah hasil `reload` terakhir. Sebelum menambah blok, pastikan `/tmp/Caddyfile.new` di container sama dengan berkas di server.
 
 Kalau `validate` gagal, pulihkan dari cadangan dan jangan reload. CORS ditangani API, bukan Caddy. `/docs` disajikan oleh binary Go (file ditanam), karena Caddy bersama tidak punya mount untuk file ARTA.
 

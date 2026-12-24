@@ -9,10 +9,10 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24.
 - F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
 - F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Akun, dan Setujui pengguna baru di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut ditolak pada permintaan berikutnya; aplikasi kembali ke layar masuk saat dibuka lagi atau saat memanggil API.
-- F1.4 **berjalan**: tag `v0.1.0` `arta-api` sudah ada dan image-nya di GHCR (belum publik); web tayang di `https://growth-with-arta.pages.dev`, tetapi belum bisa dipakai karena API belum terpasang. Persiapannya: workflow rilis kedua repo, berkas [`deploy/`](deploy/), dan header web. Diuji lokal: image berjalan dalam mode produksi dengan batas 256 MB, blok Caddy valid, backup dan pemulihan berhasil, `setup.sh` menghasilkan `.env` yang dipakai API untuk menyala, APK bertanda tangan dengan kunci percobaan, web produksi jalan dengan CSP. Belum ada APK rilis atau perubahan di VPS.
+- F1.4 **berjalan**: API `v0.1.0` terpasang di VPS dan web di Cloudflare Pages sejak 2026-12-24. Diperiksa dari luar: `/health/ready`, `/docs`, penolakan tanpa token, dan CORS hanya untuk alamat web. Login SMTP ke Brevo diterima, backup harian aktif, pemulihannya berhasil, dan salinannya ada di luar VPS. **Belum:** pendaftaran admin, email sungguhan, APK rilis, dan uji di HP.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
-- Produksi: hanya web. API belum terpasang.
+- Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
 - Tempat produksi yang direncanakan: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
 - Panel VPS pada 2026-12-23: CPU 19%, RAM 86%, uptime 15 hari.
 - Preflight 2026-12-24: `available` 2,0 GB (minimal 500 MB), disk kosong 7,3 GB (minimal 3 GB). Lolos.
@@ -31,11 +31,11 @@ Urut, karena tiap langkah memakai hasil langkah sebelumnya. **[P]** hanya bisa d
 1. ~~Angka `free -h` VPS~~ sudah (2026-12-24): `available` 2,0 GB, disk kosong 7,3 GB. VPS meminta restart dan punya 35 pembaruan; pengelola yang menentukan waktunya karena stack lain ikut mati sebentar.
 2. ~~Keystore dan tiga secret~~ sudah (2026-12-24). **[P]** Simpan cadangan folder `arta-release` di luar laptop ([rilis](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/05-release.md)).
 3. ~~Proyek Pages~~ sudah: `growth-with-arta`.
-4. ~~Tag `v0.1.0` di `arta-api`~~ sudah. **[P]** Ubah paket GHCR menjadi publik.
-5. **[P]** Di VPS: unduh berkas deploy dan jalankan `./setup.sh https://growth-with-arta.pages.dev`, yang menanyakan `ADMIN_EMAIL` dan kunci Brevo langsung di sana; lalu blok Caddy dan `docker compose up -d` ([deployment](docs/08-deployment.md)). IP VPS diizinkan di Brevo.
+4. ~~Tag `v0.1.0` di `arta-api` dan paket publik~~ sudah.
+5. ~~Database, `.env`, API, dan blok Caddy di VPS~~ sudah.
 6. Tag `v0.1.0` di `arta-app` untuk APK, setelah API menjawab.
 7. **[P]** Daftar dengan `ADMIN_EMAIL`, periksa pengirim dan footer email, lalu coba di HP.
-8. Aktifkan backup dan uji pemulihannya di VPS.
+8. ~~Backup dan uji pemulihan~~ sudah. Salinan ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 
 ## Cara melanjutkan
 
