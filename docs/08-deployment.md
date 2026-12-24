@@ -1,6 +1,6 @@
 # Deployment
 
-API `v0.1.0` terpasang sejak 2026-12-24; web di `https://growth-with-arta.pages.dev`. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
+API `v0.2.0` terpasang sejak 2026-12-24; web di `https://growth-with-arta.pages.dev`. Berkas yang dipasang ada di [`deploy/`](../deploy/); dokumen ini urutannya. Preflight dijalankan di F1.0, lalu diulang sesaat sebelum deploy karena memori bebas berubah.
 
 ## Tempat
 
@@ -73,7 +73,7 @@ Ditulis oleh `setup.sh`, kecuali bagian `AI_*` dan `EMBEDDING_*` yang baru dibut
 
 ```env
 ARTA_IMAGE=ghcr.io/growth-with-arta/arta-api
-ARTA_VERSION=v0.1.0
+ARTA_VERSION=v0.2.0
 APP_ENV=production
 APP_PORT=8080
 APP_BASE_URL=https://arta.191.222.34.92.sslip.io
@@ -145,7 +145,15 @@ curl -fsS https://arta.191.222.34.92.sslip.io/health/ready
 
 Periksa juga bahwa layanan lain di VPS masih menjawab.
 
-**Rollback:** set `ARTA_VERSION` ke versi sebelumnya, lalu `docker compose up -d`. Migrasi expand-contract membuat versi lama tetap jalan.
+**Memperbarui:** jalankan `backup-daily.sh` dan uji hasilnya dengan `restore-check.sh`, ubah `ARTA_VERSION`, lalu ulangi perintah di atas. API dipasang sebelum web dan APK yang membutuhkannya.
+
+**Rollback:** set `ARTA_VERSION` ke versi sebelumnya, lalu jalankan API saja:
+
+```bash
+docker compose up -d --no-deps arta-api
+```
+
+Tanpa `--no-deps`, `arta-migrate` versi lama berhenti dengan `no migration found for version ...` dan API tidak menyala (dicoba 2026-12-24, `v0.1.0` di atas skema 5). Migrasi expand-contract membuat API versi lama tetap jalan di skema baru.
 
 ## Akun admin
 
