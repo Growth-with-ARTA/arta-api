@@ -39,6 +39,12 @@ tags:
       menjelaskannya. Untuk konsep dan isi catatan, server mencari di materi
       ARTA dan catatan pengguna sendiri, lalu jawabannya menunjuk sumbernya.
       Membaca dan menghapus tidak butuh persetujuan AI.
+  - name: insights
+    description: >-
+      Penjelasan AI atas satu periode yang sudah berakhir. Setiap angka di
+      temuan dicocokkan dengan hitungan server sebelum disimpan. ARTA membuatnya
+      sendiri untuk periode terakhir, mulai hari kedua periode berikutnya, bila
+      pengguna menyetujui AI. Membaca tidak butuh persetujuan.
   - name: accounts
     description: >-
       Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
@@ -931,6 +937,155 @@ paths:
                 error:
                   code: ai_unavailable
                   message: Tanya ARTA belum tersedia.
+  /api/v1/insights:
+    get:
+      tags: [insights]
+      operationId: listInsights
+      summary: Periode yang berakhir dan insight-nya
+      description: >-
+        Terbaru dulu: semua insight yang ada, dan paling banyak 24 periode
+        terakhir yang ada catatannya.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua periode
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [period, insight]
+                      properties:
+                        period:
+                          $ref: "#/components/schemas/ClosedPeriod"
+                        insight:
+                          description: Null bila belum dibuat.
+                          oneOf:
+                            - $ref: "#/components/schemas/Insight"
+                            - type: "null"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [insights]
+      operationId: createInsight
+      summary: Buat insight satu periode
+      description: >-
+        Paling banyak 3 per hari, dan bisa berjalan sampai 90 detik. Insight yang
+        sudah ada dan masih cocok dijawab apa adanya tanpa memakai jatah; yang
+        `outdated` diganti. Bila koneksi terputus, hasilnya tetap tersimpan dan
+        muncul di daftar.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_start]
+              properties:
+                period_start:
+                  type: string
+                  format: date
+                  description: Hari pertama periode dari daftar.
+                  examples: ["2026-11-25"]
+      responses:
+        "200":
+          description: Sudah ada dan masih cocok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insight"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insight"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "403":
+          description: Pengguna belum menyetujui AI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: ai_consent_required
+                  message: "Setujui dulu pemakaian AI di Akun, Privasi dan AI."
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          description: Jatah hari ini habis
+          headers:
+            Retry-After:
+              description: Berapa detik lagi sampai tengah malam di zona waktu pengguna.
+              schema:
+                type: integer
+                examples: [3600]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: quota_exceeded
+                  message: Jatah insight Anda hari ini sudah habis. Coba lagi besok.
+        "500":
+          $ref: "#/components/responses/Error"
+        "502":
+          description: Penyedia gagal, atau tulisannya tidak cocok dengan data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: ai_failed
+                  message: ARTA belum berhasil menulis insight yang cocok dengan data Anda. Coba lagi.
+        "503":
+          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini habis (`ai_budget_spent`)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: ai_unavailable
+                  message: Tanya ARTA belum tersedia.
+  /api/v1/insights/{id}:
+    get:
+      tags: [insights]
+      operationId: getInsight
+      summary: Satu insight
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      responses:
+        "200":
+          description: Insight
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insight"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -2532,7 +2687,7 @@ components:
           examples: [true]
     Export:
       type: object
-      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, conversations, messages, rag_chunks]
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, insights, conversations, messages, rag_chunks]
       properties:
         exported_at:
           type: string
@@ -2658,7 +2813,7 @@ components:
           description: Pemakaian AI per hari, tanpa isi pertanyaan.
           items:
             type: object
-            required: [day, requests, tokens_in, tokens_out, cost_usd]
+            required: [day, requests, insights, tokens_in, tokens_out, cost_usd]
             properties:
               day:
                 type: string
@@ -2666,7 +2821,12 @@ components:
                 examples: ["2026-12-24"]
               requests:
                 type: integer
+                description: Pertanyaan ke Tanya ARTA.
                 examples: [3]
+              insights:
+                type: integer
+                description: Insight yang diminta pengguna sendiri.
+                examples: [1]
               tokens_in:
                 type: integer
                 examples: [18000]
@@ -2757,6 +2917,46 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/Citation"
+        insights:
+          type: array
+          description: Insight per periode, dengan angka yang dikirim ke model (`data`) dan tulisannya (`content`).
+          items:
+            type: object
+            required: [id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd, created_at]
+            properties:
+              id:
+                $ref: "#/components/schemas/ClientId"
+              period_start:
+                type: string
+                format: date
+                examples: ["2026-11-25"]
+              period_end:
+                type: string
+                format: date
+                examples: ["2026-12-24"]
+              data:
+                type: object
+              content:
+                type: object
+              model:
+                type: string
+                examples: [deepseek/deepseek-v4.1-flash-1017]
+              provider:
+                type: string
+                examples: [Cohere]
+              tokens_in:
+                type: integer
+                examples: [1200]
+              tokens_out:
+                type: integer
+                examples: [300]
+              cost_usd:
+                type: number
+                examples: [0.0002]
+              created_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-26T03:00:00Z"]
         rag_chunks:
           type: array
           description: >-
@@ -4301,6 +4501,73 @@ components:
         text:
           type: string
           examples: ["Dana darurat adalah uang yang disimpan khusus untuk hal tidak terduga."]
+    ClosedPeriod:
+      type: object
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          format: date
+          examples: ["2026-11-25"]
+        end:
+          type: string
+          format: date
+          description: Hari terakhir yang masih termasuk.
+          examples: ["2026-12-24"]
+    Insight:
+      type: object
+      required: [id, period, outdated, created_at, findings, interpretation, suggestions, limits]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000051]
+        period:
+          $ref: "#/components/schemas/ClosedPeriod"
+        outdated:
+          type: boolean
+          description: >-
+            Angka periode ini, atau periode pembandingnya, sudah berubah sejak
+            insight dibuat.
+          examples: [false]
+        created_at:
+          type: string
+          format: date-time
+          examples: ["2026-12-26T03:00:00Z"]
+        findings:
+          type: array
+          items:
+            type: object
+            required: [text, name, figure]
+            properties:
+              text:
+                type: string
+                description: Ditulis AI. Angkanya hanya dari `figure`.
+                examples: ["Makan & Minum naik Rp500.000 menjadi Rp1.500.000."]
+              name:
+                type: string
+                description: Data yang dibahas, dengan nama saat insight dibuat.
+                examples: ["Makan & Minum"]
+              figure:
+                type: string
+                description: Angkanya, ditulis server.
+                examples: ["kebutuhan, Rp1.500.000, 30% dari pemasukan, naik Rp500.000 dari Rp1.000.000 di periode sebelumnya"]
+        interpretation:
+          type: string
+          description: Ditulis AI, tanpa angka.
+          examples: ["Makan naik selagi pemasukan tetap."]
+        suggestions:
+          type: array
+          description: Ditulis AI, tanpa angka.
+          items:
+            type: string
+            examples: ["Coba tetapkan anggaran makan."]
+        limits:
+          type: array
+          description: Ditulis server.
+          items:
+            type: string
+            examples: ["Hanya membaca yang tercatat di ARTA, tanpa tahu alasannya."]
     ClientId:
       type: string
       format: uuid

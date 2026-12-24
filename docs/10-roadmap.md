@@ -420,11 +420,11 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] `insights`, `/insights`, pembuatan saat periode tertutup, pencocokan angka, tanda usang.
+- [x] `insights`, `/insights`, pembuatan saat periode tertutup, pencocokan angka, tanda usang.
 
 **arta-app**
 
-- [ ] Daftar dan detail insight: temuan, penafsiran, saran, batasan.
+- [x] Daftar dan detail insight: temuan, penafsiran, saran, batasan.
 
 **Selesai bila:** periode yang tertutup punya insight yang angkanya cocok dengan data.
 

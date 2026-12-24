@@ -170,8 +170,8 @@ Contoh respons `/analysis/ladder` (dipotong):
 
 | Metode | Path | Keterangan |
 |---|---|---|
-| GET, POST | `/insights` | POST membuat insight untuk satu periode (dibatasi) |
-| GET | `/insights/{id}` | `outdated: true` bila transaksi periodenya berubah |
+| GET, POST | `/insights` | GET: periode yang sudah berakhir beserta insight-nya. POST `period_start` membuat satu (201); yang masih cocok dijawab apa adanya (200) tanpa memakai jatah |
+| GET | `/insights/{id}` | `outdated: true` bila angka periode itu atau pembandingnya berubah |
 | GET | `/conversations` | yang terakhir dipakai lebih dulu |
 | DELETE | `/conversations/{id}` | menghapus permanen beserta pesannya |
 | GET, POST | `/conversations/{id}/messages` | POST `{id, content}` menjawab secara streaming |

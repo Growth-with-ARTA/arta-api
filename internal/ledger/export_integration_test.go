@@ -76,6 +76,8 @@ func fill(e *env, name string) *books {
 			SELECT id, 'note', gen_random_uuid()::text, 'Catatan', 'kopi', '', 'test', array_fill(0, ARRAY[1024])::vector, ''
 			FROM users WHERE email = $1`,
 		`INSERT INTO embedding_jobs (user_id) SELECT id FROM users WHERE email = $1`,
+		`INSERT INTO insights (user_id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd)
+			SELECT id, '2026-11-01', '2026-11-30', '{}', '{}', 'test', 'test', 1, 1, 0 FROM users WHERE email = $1`,
 		`INSERT INTO conversations (user_id, id, title) SELECT id, gen_random_uuid(), 'Pengeluaran' FROM users WHERE email = $1`,
 		`INSERT INTO messages (user_id, id, conversation_id, role, content)
 			SELECT user_id, gen_random_uuid(), c.id, 'user', 'Berapa pengeluaran saya?'

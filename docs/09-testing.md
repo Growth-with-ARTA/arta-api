@@ -11,6 +11,7 @@
 | Urungkan | integrasi | hapus lalu pulihkan transaksi mengembalikan saldo dan progres tujuan |
 | Persetujuan AI | integrasi | tanpa persetujuan, kunci, kuota, atau anggaran, penyedia tiruan tidak menerima satu permintaan pun; dicabut di antara dua putaran; dua pertanyaan bersamaan tidak berebut jatah terakhir. Sejak F5.2: tidak ada pekerjaan embedding, dan pencabutan menghapus vektor |
 | Tanya ARTA | integrasi, penyedia tiruan | angka yang dikirim ke model sama dengan layar; `user_id` dari model diabaikan; percakapan A tidak terlihat B; kirim ulang tidak menggandakan; berhenti sampai ke penyedia; ringkasan menggantikan pesan lama |
+| Insight | unit, integrasi, penyedia tiruan | angka atau arah yang tidak ada di datanya ditolak; ditulis ulang sekali; usang saat angkanya berubah; insight A tidak terlihat B; tanpa persetujuan tidak ada yang terkirim; pembuatan otomatis berhenti setelah 3 kali gagal |
 | Constraint transaksi | integrasi | transfer ke dompet yang sama ditolak |
 | Idempotensi | integrasi | POST dengan UUID sama tidak menggandakan |
 | Otorisasi | integrasi | pengguna A tidak bisa mengakses data B, semua endpoint |

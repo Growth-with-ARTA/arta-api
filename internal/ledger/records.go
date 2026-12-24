@@ -147,6 +147,16 @@ func noteRecord(id string, t transaction, names map[string]string, zone string) 
 	return Record{"note", id, "Catatan " + dayName(day), text, meaning, day, day}, nil
 }
 
+func pieceName(piece analysis.Piece, names map[string]string) string {
+	switch {
+	case piece.CategoryID != nil:
+		return names[*piece.CategoryID]
+	case piece.Kind == "fee":
+		return "Biaya admin"
+	}
+	return "Cicilan utang"
+}
+
 func periodRecord(p period.Period, recorded, before []analysis.Transaction, names map[string]string) Record {
 	s, unrecorded := analysis.Summarize(recorded)
 	share := func(name string, part analysis.Part) string {
@@ -165,15 +175,7 @@ func periodRecord(p period.Period, recorded, before []analysis.Transaction, name
 	}
 
 	pieces := analysis.Breakdown(recorded, before)
-	name := func(piece analysis.Piece) string {
-		switch {
-		case piece.CategoryID != nil:
-			return names[*piece.CategoryID]
-		case piece.Kind == "fee":
-			return "Biaya admin"
-		}
-		return "Cicilan utang"
-	}
+	name := func(piece analysis.Piece) string { return pieceName(piece, names) }
 	var largest []string
 	for _, piece := range pieces {
 		if piece.Amount > 0 && len(largest) < maxPieces {

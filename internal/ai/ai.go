@@ -27,9 +27,13 @@ var (
 		Message: "Penyedia AI sedang tidak bisa menjawab. Coba lagi sebentar lagi."}
 )
 
-func errQuota(wait time.Duration) error {
+// dailyInsights is how many insights a user can ask for in a day. The ones
+// that ARTA makes by itself do not count.
+const dailyInsights = 3
+
+func errQuota(what string, wait time.Duration) error {
 	return &httpx.Error{Status: http.StatusTooManyRequests, Code: "quota_exceeded",
-		Message: "Jatah pertanyaan Anda hari ini sudah habis. Coba lagi besok.", RetryAfter: wait}
+		Message: "Jatah " + what + " Anda hari ini sudah habis. Coba lagi besok.", RetryAfter: wait}
 }
 
 // Service guards the language model.
@@ -46,7 +50,7 @@ func NewService(cfg config.AI, db *sql.DB, log *slog.Logger) *Service {
 	return &Service{db: db, log: log, cfg: cfg, client: newClient(cfg), now: time.Now}
 }
 
-// Question is one message of a user, which can take several calls to answer.
+// Question is one thing to write for a user, which can take several calls.
 type Question struct {
 	service *Service
 	userID  string
@@ -55,6 +59,29 @@ type Question struct {
 
 // Begin counts a message against the quota of today.
 func (s *Service) Begin(ctx context.Context, userID string) (*Question, error) {
+	return s.begin(ctx, userID, "requests", s.cfg.UserDailyMessages, "pertanyaan")
+}
+
+// BeginInsight counts an insight that the user asks for against its own quota.
+func (s *Service) BeginInsight(ctx context.Context, userID string) (*Question, error) {
+	return s.begin(ctx, userID, "insights", dailyInsights, "insight")
+}
+
+// BeginUnasked is for what ARTA writes by itself. It takes nothing from a
+// quota; consent and budget hold as always.
+func (s *Service) BeginUnasked(ctx context.Context, userID string) (*Question, error) {
+	zone, err := s.allow(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	today, err := period.DateIn(s.now(), zone)
+	if err != nil {
+		return nil, err
+	}
+	return &Question{service: s, userID: userID, day: today.Format(time.DateOnly)}, nil
+}
+
+func (s *Service) begin(ctx context.Context, userID, counter string, limit int, what string) (*Question, error) {
 	zone, err := s.allow(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -67,17 +94,17 @@ func (s *Service) Begin(ctx context.Context, userID string) (*Question, error) {
 	day := today.Format(time.DateOnly)
 	// One statement, so two questions at once cannot both take the last place.
 	err = s.db.QueryRowContext(ctx, `
-		INSERT INTO ai_usage (user_id, day, requests) VALUES ($1, $2, 1)
-		ON CONFLICT (user_id, day) DO UPDATE SET requests = ai_usage.requests + 1
-			WHERE ai_usage.requests < $3
-		RETURNING day::text`, userID, day, s.cfg.UserDailyMessages).Scan(&day)
+		INSERT INTO ai_usage (user_id, day, `+counter+`) VALUES ($1, $2, 1)
+		ON CONFLICT (user_id, day) DO UPDATE SET `+counter+` = ai_usage.`+counter+` + 1
+			WHERE ai_usage.`+counter+` < $3
+		RETURNING day::text`, userID, day, limit).Scan(&day)
 	if errors.Is(err, sql.ErrNoRows) {
 		loc, err := time.LoadLocation(zone)
 		if err != nil {
 			return nil, err
 		}
 		tomorrow := time.Date(today.Year(), today.Month(), today.Day()+1, 0, 0, 0, 0, loc)
-		return nil, errQuota(tomorrow.Sub(now))
+		return nil, errQuota(what, tomorrow.Sub(now))
 	}
 	if err != nil {
 		return nil, err
@@ -97,10 +124,12 @@ func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Repl
 	reply, failed := s.client.complete(ctx, p, onText)
 	s.log.Info("ai call", "provider", reply.Provider, "model", reply.Model, "ok", failed == nil,
 		"duration_ms", time.Since(start).Milliseconds())
-	// The call costs money even when the user has already left.
+	// The call costs money even when the user has already left. What nobody asked
+	// for may be the first of the day.
 	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), `
-		UPDATE ai_usage SET tokens_in = tokens_in + $3, tokens_out = tokens_out + $4, cost_usd = cost_usd + $5
-		WHERE user_id = $1 AND day = $2`,
+		INSERT INTO ai_usage (user_id, day, tokens_in, tokens_out, cost_usd) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (user_id, day) DO UPDATE SET tokens_in = ai_usage.tokens_in + excluded.tokens_in,
+			tokens_out = ai_usage.tokens_out + excluded.tokens_out, cost_usd = ai_usage.cost_usd + excluded.cost_usd`,
 		q.userID, q.day, reply.TokensIn, reply.TokensOut, reply.CostUSD); err != nil {
 		return Reply{}, err
 	}

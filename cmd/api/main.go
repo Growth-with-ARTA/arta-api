@@ -22,6 +22,7 @@ import (
 	"arta-api/internal/chat"
 	"arta-api/internal/config"
 	"arta-api/internal/httpx"
+	"arta-api/internal/insight"
 	"arta-api/internal/ledger"
 	"arta-api/internal/mail"
 	"arta-api/internal/market"
@@ -76,6 +77,8 @@ func run(log *slog.Logger) error {
 	model := ai.NewService(cfg.AI, db, log)
 	search := rag.NewService(db, log, model, books)
 	chat.NewService(db, log, model, books, search).Register(api, accounts.Authenticate)
+	insights := insight.NewService(db, log, model, books)
+	insights.Register(api, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -92,9 +95,10 @@ func run(log *slog.Logger) error {
 			log.Error("cleanup failed", "error", err)
 		}
 	})
-	// Without a key there is nothing to make vectors with.
+	// Without a key there is nothing to make vectors or insights with.
 	if cfg.AI.Key != "" {
 		go repeat(ctx, 5*time.Second, search.Work)
+		go repeat(ctx, time.Hour, insights.Work)
 	}
 	// They change once a day, at no fixed hour.
 	go repeat(ctx, time.Hour, func(ctx context.Context) {

@@ -31,7 +31,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 - **Koreksi:** semua data bisa diubah dari aplikasi.
 - **Data diri:** jenis kelamin, tempat lahir, dan tanggal lahir opsional dan bisa dikosongkan lagi. Dipakai hanya untuk sapaan dan umur di Akun; admin tidak melihatnya di aplikasi.
 - **Penghapusan:** `DELETE /me` menghapus permanen transaksi, percakapan, insight, dan vektor. Salinan di backup server hilang setelah masa simpannya (14 hari); salinan di luar VPS dihapus paling lama 30 hari, dan itulah angka di kebijakan privasi. Tes memeriksa setiap tabel ber-`user_id` kosong sesudahnya.
-- **Persetujuan AI:** tanpa persetujuan tidak ada data yang dikirim, termasuk untuk embedding. Bisa dicabut; antrean dibatalkan dan vektor pengguna dihapus.
+- **Persetujuan AI:** tanpa persetujuan tidak ada data yang dikirim, termasuk untuk embedding. Bisa dicabut; antrean dibatalkan dan vektor pengguna dihapus. Percakapan dan insight yang sudah ada tetap bisa dibaca.
 
 ## AI
 

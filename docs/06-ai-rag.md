@@ -115,11 +115,25 @@ Kodenya di `internal/rag/index.go`.
 - Gagal: dicoba lagi setelah 1, 2, 4, sampai 64 menit. Tanpa anggaran: ditunda satu jam tanpa dihitung gagal.
 - Saat persetujuan dicabut, indeks dan antrean pengguna dihapus dalam transaksi yang sama, dan pengindeksan yang sedang berjalan tidak bisa menulis sesudahnya.
 - Materi diindeks saat API mulai, bila `content_hash`-nya berubah. Hapus akun menghapus semua indeksnya.
-- Menandai insight periode yang berubah sebagai usang menyusul bersama insight (F5.3).
 
 ## Insight berkala
 
-Saat periode tertutup, atau saat pengguna memintanya: backend menghitung data, model menulis temuan, penafsiran, saran, dan batasan dalam format terstruktur. Angka di teks dicocokkan dengan data yang dikirim; yang tidak cocok ditolak.
+Kodenya di `internal/insight`, dan datanya dari `internal/ledger/facts.go`.
+
+- **Data:** angka 50/30/20 periode yang sudah berakhir dan perubahannya dari periode sebelumnya, masing-masing bernomor (`f1`, `f2`, ...). Saldo, anggaran, tujuan, dan indikator tidak ikut, karena server hanya tahu nilainya sekarang. Catatan transaksi dan nama merchant tidak dikirim; nama kategori dikirim.
+- **Tulisan:** model memanggil satu tool, `write_insight`, berisi temuan, penafsiran, dan saran. Batasan ditulis server.
+- **Pencocokan:** satu temuan membahas satu data. Setiap angka dan setiap "naik" atau "turun" di teksnya harus ada di data itu. Penafsiran dan saran tidak boleh memuat angka. Tulisan yang ditolak diulang sekali beserta alasannya. Bila masih salah, tidak ada yang disimpan dan pengguna mendapat `ai_failed`. Yang tidak bisa diperiksa: apakah penafsirannya masuk akal.
+- **Otomatis:** tiap jam, untuk periode terakhir saja, mulai hari kedua periode berikutnya, karena belanja malam terakhir sering baru dicatat besoknya. Paling banyak 3 kali gagal per periode sampai API dimulai ulang.
+- **Usang:** saat dibaca, data dihitung ulang dan dibandingkan dengan yang tersimpan. Mengganti nama kategori tidak membuatnya usang, dan mengurungkan perubahan menghapus tandanya. Insight usang tidak ditulis ulang sendiri; pengguna menekan "Buat ulang insight".
+- Mencabut persetujuan menghentikan pembuatan, tetapi insight lama tetap bisa dibaca. Insight hilang bersama akunnya.
+
+`TestRealModel` di `internal/insight` mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
+
+Menjalankannya lagi:
+
+```sh
+RAG_EVAL_API_KEY=... TEST_DATABASE_URL=... go test -tags=integration,rageval -count=1 -v -run TestRealModel ./internal/insight
+```
 
 ## Model dan penyedia
 
@@ -184,7 +198,7 @@ Perkiraan satu pertanyaan (2 panggilan, total 6.000 token masuk dan 700 keluar) 
 | Biaya global per bulan | USD 5 |
 | Token keluaran per jawaban | 900 |
 
-Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. `Begin` menghitung satu pesan pengguna, `Ask` memanggil model. Keduanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
+Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. `Begin` menghitung satu pesan pengguna, `BeginInsight` satu insight yang diminta, `BeginUnasked` tidak memakai jatah, dan `Ask` memanggil model. Semuanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
 
 Embedding (`/embeddings`, `zdr` dan `data_collection: deny`) lewat paket yang sama. Ia tidak memakai jatah pesan. Biaya indeks dan pertanyaan seorang pengguna masuk ke anggaran bulan ini; biaya indeks materi, yang tidak punya pengguna, hanya terlihat di OpenRouter.
 
@@ -197,7 +211,8 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 - AI mati sampai pengguna menyetujuinya di tab Tanya, atau di Akun, Privasi dan AI. Di tempat yang sama persetujuannya dicabut.
 - Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
-  - pertanyaan, angka hitungan, dan potongan catatan yang relevan, ke model bahasa.
+  - pertanyaan, angka hitungan, dan potongan catatan yang relevan, ke model bahasa;
+  - setelah satu periode berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
 - Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
 
 ## Evaluasi
