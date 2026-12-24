@@ -127,7 +127,7 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 		}
 	}
 	out.Net = out.TotalMoney - out.TotalDebt
-	out.Goals, out.Emergency, err = goalsAt(ctx, tx, userID, today, out.Period, zone, out.perRole["emergency"], out.perRole["buffer"])
+	out.Goals, out.Emergency, err = goalsAt(ctx, tx, userID, today, out.Period, zone, out.perRole[analysis.RoleEmergency], out.perRole[analysis.RoleBuffer])
 	return out, err
 }
 

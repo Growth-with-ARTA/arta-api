@@ -55,9 +55,9 @@ func standing(ctx context.Context, q querier, userID string, current period.Peri
 	for _, w := range wallets {
 		a := w.Fields
 		switch owed := a.owed(); {
-		case a.Role == "buffer":
+		case a.Role == analysis.RoleBuffer:
 			at.Buffer += a.balance()
-		case a.Role == emergency:
+		case a.Role == analysis.RoleEmergency:
 			at.Emergency += a.balance()
 		case a.DebtType == "mortgage":
 			if at.Mortgage != nil {

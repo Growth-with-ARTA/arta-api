@@ -48,7 +48,7 @@ func (s *Service) healthAt(ctx context.Context, userID string, now time.Time) (*
 				toReconcile++
 			}
 		}
-		saved := analysis.EmergencyFund(o.perRole["emergency"], o.perRole["buffer"])
+		saved := analysis.EmergencyFund(o.perRole[analysis.RoleEmergency], o.perRole[analysis.RoleBuffer])
 		out = &health{o.Period, analysis.NewHealth(o.Summary, o.Unrecorded, toReconcile, closed, saved, fixed)}
 		return nil
 	})

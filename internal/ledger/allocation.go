@@ -63,7 +63,7 @@ func (s *Service) allocationAt(ctx context.Context, userID string, now time.Time
 			return err
 		}
 		for _, g := range listed {
-			if g.fields.Status == "active" && g.fields.Kind != emergency {
+			if g.fields.Status == "active" && g.fields.Kind != goalEmergency {
 				means.Goals = append(means.Goals, analysis.Goal{ID: g.GoalID, Priority: g.fields.Priority,
 					Left: max(0, *g.Target-g.Saved), PerPeriod: g.PerPeriod})
 			}

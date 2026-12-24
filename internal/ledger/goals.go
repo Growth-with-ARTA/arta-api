@@ -16,7 +16,8 @@ import (
 	"arta-api/internal/period"
 )
 
-const emergency = "emergency"
+// The kind of the one goal whose target is worked out.
+const goalEmergency = "emergency"
 
 type goalInput struct {
 	Name         *string `json:"name"`
@@ -47,7 +48,7 @@ var goals = table[goalInput, goal]{
 	apply: func(in goalInput, g *goal, isNew bool) {
 		if isNew {
 			g.Kind, g.Priority, g.Status = "general", 2, "active"
-			if in.Kind != nil && *in.Kind == emergency {
+			if in.Kind != nil && *in.Kind == goalEmergency {
 				g.Priority = 1
 			}
 		}
@@ -92,7 +93,7 @@ func checkGoal(g goal, before *goal) map[string]string {
 	switch g.Kind {
 	case "general", "education":
 		checkAmount(fields, "target_amount", g.TargetAmount)
-	case emergency:
+	case goalEmergency:
 		if g.TargetAmount != 0 {
 			fields["target_amount"] = "Target dana darurat dihitung ARTA."
 		}
@@ -109,7 +110,7 @@ func checkGoal(g goal, before *goal) map[string]string {
 	}
 	if g.Priority < 1 || g.Priority > 3 {
 		fields["priority"] = "Pilih keamanan, penting, atau keinginan."
-	} else if g.Kind == emergency && g.Priority != 1 {
+	} else if g.Kind == goalEmergency && g.Priority != 1 {
 		fields["priority"] = "Dana darurat selalu di prioritas keamanan."
 	}
 	switch g.Status {
@@ -206,7 +207,7 @@ func linkGoalEntry(ctx context.Context, tx *sql.Tx, userID, _ string, e goalEntr
 		return httpx.Invalid(map[string]string{"goal_id": "Tujuan ini tidak ditemukan."})
 	case err != nil:
 		return err
-	case kind == emergency:
+	case kind == goalEmergency:
 		return httpx.Invalid(map[string]string{"goal_id": "Dana darurat dihitung dari saldo dompetnya."})
 	}
 	if e.TransactionID == "" {
@@ -289,7 +290,7 @@ func goalsAt(ctx context.Context, q querier, userID string, today time.Time, cur
 	for i, r := range rows {
 		g := r.Fields
 		have, target := saved[r.ID], &g.TargetAmount
-		if g.Kind == emergency {
+		if g.Kind == goalEmergency {
 			if fund, err = emergencyTarget(ctx, q, userID, current, zone); err != nil {
 				return nil, nil, err
 			}

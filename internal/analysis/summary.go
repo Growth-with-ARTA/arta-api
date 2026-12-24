@@ -2,6 +2,16 @@
 // functions; the rules are in docs/02-domain-rules.md.
 package analysis
 
+// The roles of a wallet: what its money is for.
+const (
+	RoleDaily      = "daily"
+	RoleBuffer     = "buffer"
+	RoleEmergency  = "emergency"
+	RoleGoal       = "goal"
+	RoleInvestment = "investment"
+	RoleDebt       = "debt"
+)
+
 // Wallet is what matters here about one end of a transaction.
 type Wallet struct {
 	Role         string
@@ -12,9 +22,9 @@ type Wallet struct {
 // money put aside, or a debt of which less is left.
 func (w Wallet) saves() bool {
 	switch w.Role {
-	case "buffer", "emergency", "goal", "investment":
+	case RoleBuffer, RoleEmergency, RoleGoal, RoleInvestment:
 		return true
-	case "debt":
+	case RoleDebt:
 		return !w.CountsAsNeed
 	}
 	return false
@@ -82,10 +92,10 @@ func Summarize(transactions []Transaction) (Summary, Unrecorded) {
 			}
 			save(t.From, -t.Amount-t.Fee)
 			save(t.To, t.Amount)
-			if t.To.Role == "investment" {
+			if t.To.Role == RoleInvestment {
 				s.Invested += t.Amount
 			}
-			if t.From.Role == "investment" {
+			if t.From.Role == RoleInvestment {
 				s.Invested -= t.Amount
 			}
 		case "adjustment":

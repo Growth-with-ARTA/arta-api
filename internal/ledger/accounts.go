@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"time"
 
+	"arta-api/internal/analysis"
 	"arta-api/internal/httpx"
 	"arta-api/internal/period"
 )
@@ -118,8 +119,8 @@ func checkAccount(a account, before *account) map[string]string {
 		set("kind", "Pilih jenis dompet.")
 	}
 	switch a.Role {
-	case "daily", "buffer", "emergency", "goal", "investment", "debt":
-		if (a.Role == "debt") != a.isDebt() {
+	case analysis.RoleDaily, analysis.RoleBuffer, analysis.RoleEmergency, analysis.RoleGoal, analysis.RoleInvestment, analysis.RoleDebt:
+		if (a.Role == analysis.RoleDebt) != a.isDebt() {
 			set("role", "Peran utang hanya untuk dompet utang.")
 		}
 	default:
