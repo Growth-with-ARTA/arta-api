@@ -22,7 +22,8 @@ import (
 )
 
 // Service implements /accounts, /categories, /transactions, /recurring,
-// /budgets, /goals, /goal-entries, /overview, /sync and /me/export.
+// /budgets, /goals, /goal-entries, /overview, /analysis, /sync and
+// /me/export.
 type Service struct {
 	db     *sql.DB
 	log    *slog.Logger
@@ -40,6 +41,7 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g.GET("/sync", s.sync)
 	g.GET("/overview", s.overview)
 	g.GET("/analysis/health", s.health)
+	g.GET("/analysis/benchmark", s.benchmark)
 	g.GET("/me/export", s.export)
 	g.GET("/accounts", listAll(s, accounts))
 	register(g, s, "/accounts", accounts)

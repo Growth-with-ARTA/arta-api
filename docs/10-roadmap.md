@@ -310,11 +310,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `GET /analysis/benchmark`: aktual, pembanding, rincian kategori, banding periode sebelumnya.
+- [x] `GET /analysis/benchmark`: aktual, pembanding, rincian kategori, banding periode sebelumnya.
 
 **arta-app**
 
-- [ ] Layar 50/30/20 dan rincian kategori, tanpa label gagal.
+- [x] Layar 50/30/20 dan rincian kategori, tanpa label gagal.
 
 **Selesai bila:** aktual tampil di samping pembanding.
 

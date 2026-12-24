@@ -124,6 +124,9 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
 - `belum_dialokasikan` sama dengan perubahan saldo dompet `daily` dalam periode (di luar saldo awal dan penyesuaian), selama dompet utang yang pilihannya menyala hanya menerima pembayaran. Nilainya boleh negatif.
 - **Belum tercatat** berdiri di luar perhitungan ini, dalam dua angka: uang keluar (jumlah penyesuaian negatif) dan uang masuk (jumlah penyesuaian positif) dalam periode. Keduanya tidak saling mengurangi, supaya kenaikan nilai investasi tidak menutupi pengeluaran yang terlupa.
 - 50/30/20 adalah pembanding, bukan aturan. Tampilkan aktual di samping benchmark, tanpa label gagal.
+- Nominal pembanding adalah 50%, 30%, dan 20% dari pendapatan periode itu, dibulatkan ke rupiah; tabungan mendapat sisa pembulatannya supaya ketiganya berjumlah sama dengan pendapatan.
+- Rincian memuat pengeluaran per kategori, semua biaya admin dan bunga sebagai satu baris kebutuhan, dan pembayaran utang yang dihitung sebagai kebutuhan. Jumlahnya selalu sama dengan kebutuhan dan keinginan di atas.
+- Periode sebelumnya ditampilkan sebagai banding bila ada catatan di sana. Yang hanya ada di periode sebelumnya ikut di rincian dengan nominal 0. Kelompok kategori yang dipakai adalah kelompoknya sekarang, juga untuk periode lalu.
 
 ## Indikator kesehatan
 

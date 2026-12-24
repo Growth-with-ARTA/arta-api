@@ -541,6 +541,29 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/analysis/benchmark:
+    get:
+      tags: [analysis]
+      operationId: getBenchmark
+      summary: Pembagian pemasukan di samping 50/30/20
+      description: >-
+        Periode berjalan, pembandingnya, rincian kebutuhan dan keinginan, serta
+        periode sebelumnya. 50/30/20 adalah pembanding, bukan aturan, jadi tidak
+        ada status lulus atau gagal. Periode berjalan belum penuh, sedangkan
+        periode sebelumnya sudah.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Pembagian saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Benchmark"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/accounts:
     get:
       tags: [accounts]
@@ -3019,24 +3042,7 @@ components:
           description: "`total_money` dikurangi `total_debt`."
           examples: [5438500]
         summary:
-          type: object
-          description: >-
-            Keempat bagian selalu berjumlah sama dengan `income`. `savings` dan
-            `unallocated` bisa negatif.
-          required: [income, needs, wants, savings, unallocated]
-          properties:
-            income:
-              type: integer
-              format: int64
-              examples: [5200000]
-            needs:
-              $ref: "#/components/schemas/SummaryPart"
-            wants:
-              $ref: "#/components/schemas/SummaryPart"
-            savings:
-              $ref: "#/components/schemas/SummaryPart"
-            unallocated:
-              $ref: "#/components/schemas/SummaryPart"
+          $ref: "#/components/schemas/Summary"
         unrecorded:
           type: object
           description: >-
@@ -3264,6 +3270,107 @@ components:
               type: [integer, "null"]
               description: Dibulatkan ke bawah. Null sampai semua dompet dicocokkan.
               examples: [98]
+    Summary:
+      type: object
+      description: >-
+        Keempat bagian selalu berjumlah sama dengan `income`. `savings` dan
+        `unallocated` bisa negatif.
+      required: [income, needs, wants, savings, unallocated]
+      properties:
+        income:
+          type: integer
+          format: int64
+          examples: [5200000]
+        needs:
+          $ref: "#/components/schemas/SummaryPart"
+        wants:
+          $ref: "#/components/schemas/SummaryPart"
+        savings:
+          $ref: "#/components/schemas/SummaryPart"
+        unallocated:
+          $ref: "#/components/schemas/SummaryPart"
+    Benchmark:
+      type: object
+      required: [period, summary, benchmark, breakdown, previous]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        summary:
+          $ref: "#/components/schemas/Summary"
+        benchmark:
+          type: object
+          description: >-
+            `income` dibagi 50/30/20. Ketiganya berjumlah sama dengan `income`;
+            persentasenya selalu ada, juga tanpa pemasukan.
+          required: [needs, wants, savings]
+          properties:
+            needs:
+              $ref: "#/components/schemas/BenchmarkPart"
+            wants:
+              $ref: "#/components/schemas/BenchmarkPart"
+            savings:
+              $ref: "#/components/schemas/BenchmarkPart"
+        breakdown:
+          type: array
+          description: >-
+            Isi kebutuhan dan keinginan, dari yang terbesar, lalu yang
+            terbesar di periode sebelumnya. Jumlah `amount` per
+            `bucket` sama dengan bagiannya di `summary`, dan jumlah `previous`
+            sama dengan bagiannya di periode sebelumnya. Yang hanya ada di
+            periode sebelumnya ikut dengan `amount` 0.
+          items:
+            type: object
+            required: [kind, category_id, bucket, amount, percent, previous]
+            properties:
+              kind:
+                type: string
+                enum: [category, fee, debt]
+                description: >-
+                  `fee`: semua biaya admin dan bunga. `debt`: pembayaran utang
+                  yang dihitung sebagai kebutuhan.
+              category_id:
+                type: [string, "null"]
+                format: uuid
+                description: Hanya untuk `category`.
+                examples: [7f1c2a9e-0000-4000-8000-000000000021]
+              bucket:
+                type: string
+                enum: [needs, wants]
+              amount:
+                type: integer
+                format: int64
+                minimum: 0
+                examples: [900000]
+              percent:
+                type: [integer, "null"]
+                description: Bagian dari `income`, dibulatkan. Null bila belum ada pemasukan.
+                examples: [17]
+              previous:
+                type: [integer, "null"]
+                format: int64
+                description: Nominal di periode sebelumnya. Null bila `previous` periodenya null.
+                examples: [1150000]
+        previous:
+          type: [object, "null"]
+          description: Periode sebelumnya. Null bila tidak ada catatan di sana.
+          required: [period, summary]
+          properties:
+            period:
+              $ref: "#/components/schemas/Period"
+            summary:
+              $ref: "#/components/schemas/Summary"
+    BenchmarkPart:
+      type: object
+      required: [amount, percent]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 0
+          examples: [2600000]
+        percent:
+          type: integer
+          examples: [50]
     SummaryPart:
       type: object
       required: [amount, percent]

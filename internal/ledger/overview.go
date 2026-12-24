@@ -65,18 +65,23 @@ func (s *Service) snapshot(ctx context.Context, read func(*sql.Tx) error) error 
 	return read(tx)
 }
 
-func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now time.Time) (*overview, error) {
+// periodAt returns the running period of the user, and today in their time zone.
+func periodAt(ctx context.Context, q querier, userID string, now time.Time) (p period.Period, today time.Time, zone string, err error) {
 	var startDay int
-	var zone string
-	err := tx.QueryRowContext(ctx, `SELECT period_start_day, timezone FROM users WHERE id = $1`, userID).Scan(&startDay, &zone)
+	err = q.QueryRowContext(ctx, `SELECT period_start_day, timezone FROM users WHERE id = $1`, userID).Scan(&startDay, &zone)
+	if err != nil {
+		return p, today, zone, err
+	}
+	today, err = period.DateIn(now, zone)
+	return period.Containing(today, startDay), today, zone, err
+}
+
+func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now time.Time) (*overview, error) {
+	current, today, zone, err := periodAt(ctx, tx, userID, now)
 	if err != nil {
 		return nil, err
 	}
-	today, err := period.DateIn(now, zone)
-	if err != nil {
-		return nil, err
-	}
-	out := &overview{Period: period.Containing(today, startDay), Attention: []attention{},
+	out := &overview{Period: current, Attention: []attention{},
 		Market: s.prices(), zone: zone, perRole: map[string]int64{}}
 
 	due, err := dueOn(ctx, tx, userID, today)

@@ -183,6 +183,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 		"GET /sync":                 {{status: 200}, {status: 200, path: "/sync?user_id=" + id}},
 		"GET /overview":             {{status: 200}},
 		"GET /analysis/health":      {{status: 200}},
+		"GET /analysis/benchmark":   {{status: 200}},
 		"GET /accounts":             {{status: 200}},
 		"GET /categories":           {{status: 200}},
 		"DELETE /auth/sessions/:id": {{status: 404, path: "/auth/sessions/" + session}},

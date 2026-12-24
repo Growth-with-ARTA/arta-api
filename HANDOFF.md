@@ -4,9 +4,9 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. Tidak ada kode yang belum di-commit atau belum dirilis.
-- Pekerjaan berikutnya: **F4.1 50/30/20**, dimulai dari `GET /analysis/benchmark` di arta-api. Rumusnya di [aturan domain](docs/02-domain-rules.md#503020), tugasnya di [roadmap](docs/10-roadmap.md#f41-503020).
-- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Tidak ada yang menahan F4.1.
+- Produksi menjalankan `v0.4.0` (F1.0 sampai F4.0): API, web, dan APK. F4.1 sudah jadi di kedua repo, tetapi belum dirilis.
+- Pekerjaan berikutnya: **F4.2 7 Tangga**, dimulai dari `GET /analysis/ladder` di arta-api. Kriterianya di [aturan domain](docs/02-domain-rules.md#7-tangga-ternak-uang), tugasnya di [roadmap](docs/10-roadmap.md#f42-7-tangga).
+- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Tidak ada yang menahan F4.2.
 
 ## Posisi sekarang
 
@@ -26,6 +26,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - F3.1 dan F3.2 **selesai**: `/budgets`, `/goals`, `/goals/order`, `/goal-entries`, status keluarga dan dana darurat di `PATCH /me`, serta hitungannya di `/overview` (migrasi 7 dan 8).
 - F4.0 **selesai**: `/analysis/health` dan tab Wawasan. Bersamanya, atas permintaan pengelola: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9), serta harga dolar, emas, dan bitcoin di `/overview`.
 - `v0.4.0` (F2.4 sampai F4.0) **terpasang 2026-12-24**: API dengan skema 9, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.4.0). Fase-fase itu diuji dengan tes otomatis dan di Chrome bersama API lokal. Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, CORS, layanan lain di VPS, sumber harga pasar dari VPS, serta web sampai layar masuk dan kebijakan privasi.
+- F4.1 **selesai** (2026-12-24), belum dirilis: `GET /analysis/benchmark` dan layar 50/30/20 di Wawasan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: rincian berjumlah sama dengan kebutuhan dan keinginan) dan di browser pada lebar HP dan desktop bersama API lokal. Belum dicoba di HP sungguhan.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -36,7 +37,7 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **F4.1**: 50/30/20.
+1. **F4.2**: 7 Tangga.
 2. **[P]** Masuk di web `v0.4.0` dan pastikan catatan tampil sama dengan di HP.
 3. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 4. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
@@ -60,7 +61,7 @@ Dipakai bila diminta "kerjakan fase berikutnya".
 
 ## Mencoba di laptop
 
-Dev server dimatikan di akhir sesi 2026-12-24, termasuk container Postgres dan Mailpit; datanya tetap ada. Nyalakan lagi sesuai [README](README.md#menjalankan-lokal), lalu `go run ./cmd/migrate up`.
+Cek dulu `http://127.0.0.1:8080/health/ready` dan `http://localhost:8081`. Kalau belum menjawab, nyalakan sesuai [README](README.md#menjalankan-lokal), lalu `go run ./cmd/migrate up`.
 
 Untuk akun uji: daftar di aplikasi dengan email `@example.com`, buka tautannya di Mailpit (`http://127.0.0.1:8025`), lalu setujui dari akun admin lokal atau ubah `users.status` menjadi `active` di database lokal. Hapus akunnya setelah selesai.
 
