@@ -543,3 +543,50 @@ func TestAnswerWithSources(t *testing.T) {
 		t.Fatalf("history = %s", last[len(last)-1])
 	}
 }
+
+// The tools of one round run side by side, in the order they were asked for,
+// and none holds a connection while it waits for another one.
+func TestToolsSideBySide(t *testing.T) {
+	e := setup(t, nil)
+	budi := e.user("budi")
+	e.search.Work(context.Background())
+	asked := [][2]string{{"get_overview", `{}`}, {"get_goals", `{}`}, {"get_health_indicators", `{}`}, {"get_ladder", `{}`},
+		{"get_allocation_plan", `{}`}, {"search_transactions", `{"text":"kopi"}`}, {"search_knowledge", `{"query":"dana darurat"}`},
+		{"search_my_notes", `{"query":"kopi"}`}, {"get_budget_status", `{}`}}
+	e.respond = func(n int, w http.ResponseWriter, _ *http.Request) {
+		if n > 1 {
+			write(w, text("Selesai [1]."), end)
+			return
+		}
+		calls := []object{}
+		for i, a := range asked {
+			calls = append(calls, object{"index": i, "id": fmt.Sprint("call_", i), "type": "function",
+				"function": object{"name": a[0], "arguments": a[1]}})
+		}
+		raw, _ := json.Marshal(calls)
+		write(w, `data: {"choices":[{"delta":{"tool_calls":`+string(raw)+`},"finish_reason":"tool_calls"}]}`+"\n\ndata: [DONE]\n\n")
+	}
+	e.db.SetMaxOpenConns(1)
+	events := e.ask(budi, uuid.NewString(), uuid.NewString(), "Semuanya?")
+	if names(events) != strings.Repeat("tool ", 8)+"token done" {
+		t.Fatalf("events = %v", events)
+	}
+	var request struct {
+		Messages []struct {
+			Role, Content string
+			ID            string `json:"tool_call_id"`
+		}
+	}
+	if err := json.Unmarshal([]byte(e.sent()[1]), &request); err != nil {
+		t.Fatal(err)
+	}
+	results := request.Messages[len(request.Messages)-len(asked):]
+	for i, r := range results {
+		if r.Role != "tool" || r.ID != fmt.Sprint("call_", i) || strings.Contains(r.Content, `"error"`) != (i == 8) {
+			t.Errorf("result %d = %+v", i, r)
+		}
+	}
+	if !strings.Contains(results[6].Content, "Dana darurat") {
+		t.Errorf("knowledge = %s", results[6].Content)
+	}
+}

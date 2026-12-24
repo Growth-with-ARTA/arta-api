@@ -214,6 +214,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 | MRR | 0,77 | 0,92 |
 | Mengindeks 611 potongan | 48 detik | 5 sampai 8 detik |
 
+- Kedua kolom tidak dihitung dengan cara yang persis sama: mesin pertama mengembalikan 5 hasil campuran, sekarang 5 catatan lalu paling banyak 2 ringkasan periode, dan tempat ringkasan dihitung sendiri.
 - Penguji dan pembuat mesinnya sama, dan catatannya fiktif, jadi angka 1,00 berarti "lolos ujian ini", bukan "selalu benar".
 - Waktu satu pencarian hampir seluruhnya menunggu embedding, 0,7 sampai 2,5 detik; SQL-nya sekitar 30 ms pada 611 potongan.
 - Tujuh pertanyaan juga dijawab model bahasa sungguhan atas akun fiktif di hari yang sama, dalam 1 sampai 5 detik. Tool dan sumbernya tepat, dan "Pernah beli kamera?" dijawab tidak ada. Satu kekurangan: angka dari tool hitungan sempat diberi nomor sumber materi. Angkanya sendiri benar.
