@@ -23,10 +23,20 @@ func hashToken(token string) []byte {
 	return sum[:]
 }
 
-func signAccessToken(secret []byte, userID string, now time.Time, ttl time.Duration) (string, error) {
-	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
-		Subject:   userID,
-		IssuedAt:  jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+type accessClaims struct {
+	jwt.RegisteredClaims
+	// SessionID is the token family, so the user can tell this device from the
+	// others. It proves nothing by itself.
+	SessionID string `json:"sid,omitempty"`
+}
+
+func signAccessToken(secret []byte, userID, sessionID string, now time.Time, ttl time.Duration) (string, error) {
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, accessClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   userID,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+		},
+		SessionID: sessionID,
 	}).SignedString(secret)
 }

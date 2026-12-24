@@ -81,7 +81,27 @@ func (s *Service) changes(ctx context.Context, userID string, cursor int64, limi
 		return nil, err
 	}
 	found = append(found, more...)
+	more, err = changed(ctx, tx, recurrings, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
 	more, err = changed(ctx, tx, transactions, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
+	more, err = changed(ctx, tx, budgets, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
+	more, err = changed(ctx, tx, goals, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
+	more, err = changed(ctx, tx, goalEntries, userID, cursor, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +111,8 @@ func (s *Service) changes(ctx context.Context, userID string, cursor int64, limi
 	if hasMore {
 		found = found[:limit]
 	}
-	out := gin.H{accounts.name: []any{}, categories.name: []any{}, transactions.name: []any{}}
+	out := gin.H{accounts.name: []any{}, categories.name: []any{}, recurrings.name: []any{}, transactions.name: []any{},
+		budgets.name: []any{}, goals.name: []any{}, goalEntries.name: []any{}}
 	for _, ch := range found {
 		out[ch.kind] = append(out[ch.kind].([]any), ch.data)
 		cursor = ch.seq
@@ -129,8 +150,17 @@ func (s *Service) write(ctx context.Context, userID string, work func(*sql.Tx) e
 	}
 	if err := work(tx); err != nil {
 		var pg *pgconn.PgError
-		if errors.As(err, &pg) && pg.ConstraintName == "categories_name_idx" {
-			return httpx.Invalid(map[string]string{"name": "Kategori dengan nama ini sudah ada."})
+		if errors.As(err, &pg) {
+			switch pg.ConstraintName {
+			case "categories_name_idx":
+				return httpx.Invalid(map[string]string{"name": "Kategori dengan nama ini sudah ada."})
+			case "budgets_category_idx":
+				return httpx.Invalid(map[string]string{"category_id": "Anggaran untuk ini sudah ada."})
+			case "goals_emergency_idx":
+				return httpx.Invalid(map[string]string{"kind": "Dana darurat sudah ada di daftar tujuan."})
+			case "goal_entries_transaction_idx":
+				return httpx.Invalid(map[string]string{"transaction_id": "Transaksi ini sudah dihitung untuk sebuah tujuan."})
+			}
 		}
 		return err
 	}

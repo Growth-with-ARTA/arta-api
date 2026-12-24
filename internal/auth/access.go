@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -15,7 +17,10 @@ import (
 	"arta-api/internal/period"
 )
 
-const accountKey = "auth.account"
+const (
+	accountKey = "auth.account"
+	sessionKey = "auth.session"
+)
 
 type account struct {
 	user
@@ -23,14 +28,31 @@ type account struct {
 	PeriodStartDay int  `json:"period_start_day"`
 	// Period is the one that today belongs to, where the user lives.
 	Period period.Period `json:"period"`
+
+	// Null until the user answered; the emergency fund depends on them.
+	MaritalStatus       *string `json:"marital_status"`
+	HasChildren         *bool   `json:"has_children"`
+	PlansChildren       *bool   `json:"plans_children"`
+	EmergencyBasis      string  `json:"emergency_basis"`
+	EmergencyMultiplier *int    `json:"emergency_multiplier"` // null: ARTA chooses
+
+	// Null until the user fills them in; none of them is required.
+	Gender     *string `json:"gender"`
+	BirthPlace *string `json:"birth_place"`
+	BirthDate  *string `json:"birth_date"`
+	Age        *int    `json:"age"` // in whole years today, where the user lives
 }
 
-const accountColumns = `id, email, display_name, period_start_day, timezone`
+const accountColumns = `id, email, display_name, period_start_day, timezone,
+	marital_status, has_children, plans_children, emergency_basis, emergency_multiplier,
+	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD')`
 
 func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	var acc account
 	var zone string
-	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone); err != nil {
+	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone,
+		&acc.MaritalStatus, &acc.HasChildren, &acc.PlansChildren, &acc.EmergencyBasis, &acc.EmergencyMultiplier,
+		&acc.Gender, &acc.BirthPlace, &acc.BirthDate); err != nil {
 		return account{}, err
 	}
 	today, err := period.DateIn(time.Now(), zone)
@@ -39,37 +61,56 @@ func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	}
 	acc.IsAdmin = s.cfg.AdminEmail != "" && acc.Email == s.cfg.AdminEmail
 	acc.Period = period.Containing(today, acc.PeriodStartDay)
+	if acc.BirthDate != nil {
+		born, err := time.Parse(time.DateOnly, *acc.BirthDate)
+		if err != nil {
+			return account{}, err
+		}
+		years := age(born, today)
+		acc.Age = &years
+	}
 	return acc, nil
+}
+
+// age counts the birthdays up to and including today. Someone born on
+// 29 February has theirs on 1 March in other years.
+func age(born, today time.Time) int {
+	years := today.Year() - born.Year()
+	if today.Before(born.AddDate(years, 0, 0)) {
+		years--
+	}
+	return years
 }
 
 // Authenticate lets a request pass only with a valid access token of an
 // account that is active right now, so revoked access ends immediately and not
 // when the token expires.
 func (s *Service) Authenticate(c *gin.Context) {
-	acc, err := s.authenticate(c.Request.Context(), c.GetHeader("Authorization"))
+	acc, sessionID, err := s.authenticate(c.Request.Context(), c.GetHeader("Authorization"))
 	if err != nil {
 		httpx.Answer(c, s.log, 0, nil, err)
 		return
 	}
 	c.Header("Cache-Control", "no-store")
 	c.Set(accountKey, acc)
+	c.Set(sessionKey, sessionID)
 }
 
-func (s *Service) authenticate(ctx context.Context, header string) (account, error) {
+func (s *Service) authenticate(ctx context.Context, header string) (acc account, sessionID string, err error) {
 	scheme, token, _ := strings.Cut(header, " ")
 	if !strings.EqualFold(scheme, "Bearer") {
-		return account{}, errSession
+		return account{}, "", errSession
 	}
-	userID, err := parseAccessToken(s.cfg.AccessSecret, token)
+	claims, err := parseAccessToken(s.cfg.AccessSecret, token)
 	if err != nil {
-		return account{}, errSession
+		return account{}, "", errSession
 	}
-	acc, err := s.scanAccount(s.db.QueryRowContext(ctx,
-		`SELECT `+accountColumns+` FROM users WHERE id = $1 AND status = 'active'`, userID))
+	acc, err = s.scanAccount(s.db.QueryRowContext(ctx,
+		`SELECT `+accountColumns+` FROM users WHERE id = $1 AND status = 'active'`, claims.Subject))
 	if errors.Is(err, sql.ErrNoRows) {
-		return account{}, errSession
+		return account{}, "", errSession
 	}
-	return acc, err
+	return acc, claims.SessionID, err
 }
 
 // requireAdmin answers everyone else as if the path did not exist.
@@ -93,8 +134,17 @@ func me(c *gin.Context) { c.JSON(http.StatusOK, current(c)) }
 
 // profile holds the fields to change; the others stay as they are.
 type profile struct {
-	DisplayName    *string `json:"display_name"`
-	PeriodStartDay *int    `json:"period_start_day"`
+	DisplayName         *string `json:"display_name"`
+	PeriodStartDay      *int    `json:"period_start_day"`
+	MaritalStatus       *string `json:"marital_status"`
+	HasChildren         *bool   `json:"has_children"`
+	PlansChildren       *bool   `json:"plans_children"`
+	EmergencyBasis      *string `json:"emergency_basis"`
+	EmergencyMultiplier *int    `json:"emergency_multiplier"` // 0: let ARTA choose
+	// An empty text clears these three.
+	Gender     *string `json:"gender"`
+	BirthPlace *string `json:"birth_place"`
+	BirthDate  *string `json:"birth_date"`
 }
 
 func (s *Service) updateProfile(ctx context.Context, userID string, in profile) (account, error) {
@@ -105,20 +155,49 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 	if day := in.PeriodStartDay; day != nil && (*day < 1 || *day > period.MaxStartDay) {
 		fields["period_start_day"] = "Pilih tanggal 1 sampai 28."
 	}
+	if m := in.MaritalStatus; m != nil && *m != "single" && *m != "married" {
+		fields["marital_status"] = "Pilih lajang atau menikah."
+	}
+	if b := in.EmergencyBasis; b != nil && *b != "expense" && *b != "income" {
+		fields["emergency_basis"] = "Pilih kebutuhan atau pendapatan."
+	}
+	if n := in.EmergencyMultiplier; n != nil && *n != 0 && (*n < 3 || *n > 6) {
+		fields["emergency_multiplier"] = "Pilih 3 sampai 6."
+	}
+	if g := in.Gender; g != nil && *g != "" && *g != "male" && *g != "female" {
+		fields["gender"] = "Pilih pria atau wanita."
+	}
+	if in.BirthPlace != nil {
+		*in.BirthPlace = strings.TrimSpace(*in.BirthPlace)
+		if utf8.RuneCountInString(*in.BirthPlace) > maxName || strings.ContainsFunc(*in.BirthPlace, unicode.IsControl) {
+			fields["birth_place"] = "Tulis nama kota atau kabupaten, maksimal 60 karakter."
+		}
+	}
+	if d := in.BirthDate; d != nil && *d != "" {
+		if born, err := time.Parse(time.DateOnly, *d); err != nil || born.Year() < 1900 || born.After(time.Now()) {
+			fields["birth_date"] = "Pilih tanggal lahir yang benar."
+		}
+	}
 	if len(fields) > 0 {
 		return account{}, httpx.Invalid(fields)
 	}
 	return s.scanAccount(s.db.QueryRowContext(ctx, `
 		UPDATE users SET display_name = coalesce($2, display_name),
-			period_start_day = coalesce($3, period_start_day), updated_at = now()
-		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay))
+			period_start_day = coalesce($3, period_start_day),
+			marital_status = coalesce($4, marital_status), has_children = coalesce($5, has_children),
+			plans_children = coalesce($6, plans_children), emergency_basis = coalesce($7, emergency_basis),
+			emergency_multiplier = nullif(coalesce($8, emergency_multiplier), 0),
+			gender = nullif(coalesce($9, gender), ''), birth_place = nullif(coalesce($10, birth_place), ''),
+			birth_date = nullif(coalesce($11, birth_date::text), '')::date, updated_at = now()
+		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay,
+		in.MaritalStatus, in.HasChildren, in.PlansChildren, in.EmergencyBasis, in.EmergencyMultiplier,
+		in.Gender, in.BirthPlace, in.BirthDate))
 }
 
-func parseAccessToken(secret []byte, token string) (userID string, err error) {
-	var claims jwt.RegisteredClaims
+func parseAccessToken(secret []byte, token string) (claims accessClaims, err error) {
 	_, err = jwt.ParseWithClaims(token, &claims,
 		func(*jwt.Token) (any, error) { return secret, nil },
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithExpirationRequired())
-	return claims.Subject, err
+	return claims, err
 }

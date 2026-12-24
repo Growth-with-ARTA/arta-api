@@ -41,6 +41,7 @@ type transaction struct {
 	OccurredAt      string // UTC in whole seconds, so that equal moments are equal
 	Merchant, Note  string
 	Deleted         bool
+	RecurringID     string // "" unless it confirms a rule; the client cannot set it
 }
 
 const adjustment = "adjustment"
@@ -49,10 +50,11 @@ var transactions = table[transactionInput, transaction]{
 	name:     "transactions",
 	unsorted: true,
 	columns: `type, account_id, coalesce(to_account_id::text, ''), amount, fee, coalesce(category_id::text, ''),
-		to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), merchant, note, deleted_at IS NOT NULL`,
+		to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), merchant, note, deleted_at IS NOT NULL,
+		coalesce(recurring_id::text, '')`,
 	scan: func(t *transaction) []any {
 		return []any{&t.Type, &t.AccountID, &t.ToAccountID, &t.Amount, &t.Fee, &t.CategoryID,
-			&t.OccurredAt, &t.Merchant, &t.Note, &t.Deleted}
+			&t.OccurredAt, &t.Merchant, &t.Note, &t.Deleted, &t.RecurringID}
 	},
 	apply: func(in transactionInput, t *transaction, _ bool) {
 		put(&t.Type, in.Type)
@@ -73,9 +75,9 @@ var transactions = table[transactionInput, transaction]{
 	link:  linkTransaction,
 	values: func(t transaction) ([]string, []any) {
 		return []string{"type", "account_id", "to_account_id", "amount", "fee", "category_id", "occurred_at",
-				"merchant", "note", "deleted_at"},
+				"merchant", "note", "deleted_at", "recurring_id"},
 			[]any{t.Type, t.AccountID, orNull(t.ToAccountID), t.Amount, t.Fee, orNull(t.CategoryID), t.OccurredAt,
-				t.Merchant, t.Note, nowIf(t.Deleted)}
+				t.Merchant, t.Note, nowIf(t.Deleted), orNull(t.RecurringID)}
 	},
 	render: func(r row[transaction]) any {
 		t := r.Fields
@@ -84,6 +86,7 @@ var transactions = table[transactionInput, transaction]{
 			"type": t.Type, "account_id": t.AccountID, "to_account_id": orNull(t.ToAccountID),
 			"amount": t.Amount, "fee": t.Fee, "category_id": orNull(t.CategoryID),
 			"occurred_at": t.OccurredAt, "merchant": t.Merchant, "note": t.Note, "deleted": t.Deleted,
+			"recurring_id": orNull(t.RecurringID),
 		}
 	},
 }
@@ -178,13 +181,17 @@ func checkTransaction(t transaction, before *transaction) map[string]string {
 
 // linkTransaction checks what the transaction points at, and renews the wallets
 // whose balance it changes.
-func linkTransaction(ctx context.Context, tx *sql.Tx, userID, _ string, t transaction, before *transaction) error {
+func linkTransaction(ctx context.Context, tx *sql.Tx, userID, id string, t transaction, before *transaction) error {
+	if before != nil && before.Amount != t.Amount {
+		if err := followTransaction(ctx, tx, userID, id, t.Amount); err != nil {
+			return err
+		}
+	}
 	touched := []string{t.AccountID, t.ToAccountID}
 	if before != nil {
 		touched = append(touched, before.AccountID, before.ToAccountID)
 	}
 	if !t.onlyDeletes(before) {
-		fields := map[string]string{}
 		var zone string
 		if err := tx.QueryRowContext(ctx, `SELECT timezone FROM users WHERE id = $1`, userID).Scan(&zone); err != nil {
 			return err
@@ -197,34 +204,9 @@ func linkTransaction(ctx context.Context, tx *sql.Tx, userID, _ string, t transa
 		if err != nil {
 			return err
 		}
-		for field, id := range map[string]string{"account_id": t.AccountID, "to_account_id": t.ToAccountID} {
-			if id == "" {
-				continue
-			}
-			var opened time.Time
-			err := tx.QueryRowContext(ctx,
-				`SELECT opening_date FROM accounts WHERE user_id = $1 AND id = $2`, userID, id).Scan(&opened)
-			switch {
-			case errors.Is(err, sql.ErrNoRows):
-				fields[field] = "Dompet ini tidak ditemukan."
-			case err != nil:
-				return err
-			case day.Before(opened):
-				fields["occurred_at"] = "Tanggalnya sebelum dompet ini mulai dicatat."
-			}
-		}
-		if t.CategoryID != "" {
-			var kind string
-			err := tx.QueryRowContext(ctx,
-				`SELECT type FROM categories WHERE user_id = $1 AND id = $2`, userID, t.CategoryID).Scan(&kind)
-			switch {
-			case errors.Is(err, sql.ErrNoRows):
-				fields["category_id"] = "Kategori ini tidak ditemukan."
-			case err != nil:
-				return err
-			case kind != t.Type:
-				fields["category_id"] = "Kategori ini untuk jenis transaksi yang lain."
-			}
+		fields, err := checkReferences(ctx, tx, userID, t, day)
+		if err != nil {
+			return err
 		}
 		if len(fields) > 0 {
 			return httpx.Invalid(fields)
@@ -240,6 +222,42 @@ func linkTransaction(ctx context.Context, tx *sql.Tx, userID, _ string, t transa
 		}
 	}
 	return nil
+}
+
+// checkReferences reports what is wrong with the wallets and the category that
+// the transaction points at on day.
+func checkReferences(ctx context.Context, tx *sql.Tx, userID string, t transaction, day time.Time) (map[string]string, error) {
+	fields := map[string]string{}
+	for field, id := range map[string]string{"account_id": t.AccountID, "to_account_id": t.ToAccountID} {
+		if id == "" {
+			continue
+		}
+		var opened time.Time
+		err := tx.QueryRowContext(ctx,
+			`SELECT opening_date FROM accounts WHERE user_id = $1 AND id = $2`, userID, id).Scan(&opened)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			fields[field] = "Dompet ini tidak ditemukan."
+		case err != nil:
+			return nil, err
+		case day.Before(opened):
+			fields["occurred_at"] = "Tanggalnya sebelum dompet ini mulai dicatat."
+		}
+	}
+	if t.CategoryID != "" {
+		var kind string
+		err := tx.QueryRowContext(ctx,
+			`SELECT type FROM categories WHERE user_id = $1 AND id = $2`, userID, t.CategoryID).Scan(&kind)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			fields["category_id"] = "Kategori ini tidak ditemukan."
+		case err != nil:
+			return nil, err
+		case kind != t.Type:
+			fields["category_id"] = "Kategori ini untuk jenis transaksi yang lain."
+		}
+	}
+	return fields, nil
 }
 
 // touchAccount lets /sync hand out a wallet again, with its new balance. That

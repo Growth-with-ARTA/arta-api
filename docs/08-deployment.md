@@ -184,6 +184,8 @@ Salin ke luar VPS secara berkala, misalnya ke laptop, di luar folder repo:
 scp "NAMA-HOST-VPS:/opt/arta/backups/daily-*.dump" "$HOME\arta-backup"
 ```
 
+Hapus salinan di luar VPS yang lebih tua dari 30 hari; kebijakan privasi menjanjikannya. Memulihkan backup juga mengembalikan akun yang dihapus sesudah backup itu dibuat, dan tidak ada catatan akun mana saja, jadi pakai backup terbaru dan beri tahu pengguna.
+
 Backup stack lain tidak mencakup database `arta`.
 
 ## Email

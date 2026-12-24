@@ -21,6 +21,7 @@ flowchart LR
   API --> DB
   API --> OR
   API --> BR
+  API --> HP["Harga harian USD, emas, bitcoin"]
 ```
 
 ## Komponen
@@ -33,10 +34,11 @@ flowchart LR
 | PostgreSQL | Sumber kebenaran, termasuk vektor |
 | OpenRouter | Model bahasa, embedding, rerank |
 | Brevo | Email verifikasi, reset password, dan persetujuan akun |
+| [exchange-api](https://github.com/fawazahmed0/exchange-api) | Harga harian dolar, emas, dan bitcoin (CC0, tanpa kunci). Hanya server yang bertanya, tanpa data pengguna; disimpan di memori. Bila tidak menjawab, harga lama tetap dipakai |
 
 ## Struktur kode
 
-Yang sudah ada sampai F2.3: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode), `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F4.0: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator), `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/
@@ -45,10 +47,10 @@ cmd/
   healthcheck/    dipakai Docker (image distroless tanpa shell)
 internal/
   auth/           akun, sesi, profil, persetujuan
-  ledger/         dompet, kategori, transaksi, ringkasan, GET /sync, versi, dan konflik
+  ledger/         dompet, kategori, transaksi, berulang, anggaran, tujuan, ringkasan, GET /sync, versi, dan konflik
   period/         fungsi periode
-  transaction/  recurring/
-  budget/  goal/  analysis/   (indikator, 50/30/20, alokasi, tangga, compounding)
+  market/         harga dolar, emas, dan bitcoin
+  analysis/       indikator, 50/30/20, alokasi, tangga, compounding
   insight/  chat/  ai/        (klien OpenRouter, definisi tool)
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
@@ -81,6 +83,7 @@ Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, pangg
 | Antrean embedding | tiap beberapa detik |
 | Tutup periode: ringkasan teks dan insight AI, hanya untuk akun `active` yang menyetujui AI | harian, dicek per pengguna |
 | Transaksi di periode tertutup berubah: buat ulang ringkasannya, tandai insight usang | lewat antrean |
+| Ambil harga pasar | saat mulai, lalu tiap jam |
 | Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | harian |
 
 Transaksi berulang tidak butuh pekerjaan latar: jatuh tempo dihitung saat dibaca.

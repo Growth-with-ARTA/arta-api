@@ -12,7 +12,8 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 | Pendaftaran | Terbuka; akun baru aktif setelah disetujui admin |
 | Status akun | Diperiksa di setiap request dan pekerjaan latar, sehingga pencabutan akses langsung berlaku |
 | Email | Wajib terverifikasi; halaman verifikasi meminta password |
-| Admin | Email sama dengan `ADMIN_EMAIL` di server; hanya melihat nama, email, tanggal, dan status akun |
+| Admin | Email sama dengan `ADMIN_EMAIL` di server; hanya melihat nama, email, tanggal, dan status akun; akunnya tidak bisa dihapus dari aplikasi |
+| Perangkat | Pengguna melihat dan mengeluarkan perangkatnya sendiri. Refresh token langsung mati; access token yang terlanjur dipegang berlaku sampai 15 menit |
 | Penyalahgunaan | Batas per IP, batas harian email pendaftaran, akun belum terverifikasi dihapus setelah 7 hari |
 | Otorisasi | Setiap query difilter `user_id` dari token; data orang lain dijawab 404 |
 | Tebak akun | Daftar, kirim ulang, dan lupa password menjawab sama untuk email yang ada atau tidak; email dikirim di latar belakang supaya waktu jawabnya tidak membocorkan |
@@ -26,9 +27,10 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 
 ## Hak pengguna
 
-- **Akses dan portabilitas:** `GET /me/export`.
+- **Akses dan portabilitas:** `GET /me/export`. Tes gagal bila ada tabel ber-`user_id` atau kolom `users` yang tidak ikut diekspor dan tidak disebut pengecualiannya.
 - **Koreksi:** semua data bisa diubah dari aplikasi.
-- **Penghapusan:** `DELETE /me` menghapus permanen transaksi, percakapan, insight, dan vektor. Salinan di backup hilang setelah masa retensi (14 hari).
+- **Data diri:** jenis kelamin, tempat lahir, dan tanggal lahir opsional dan bisa dikosongkan lagi. Dipakai hanya untuk sapaan dan umur di Akun; admin tidak melihatnya di aplikasi.
+- **Penghapusan:** `DELETE /me` menghapus permanen transaksi, percakapan, insight, dan vektor. Salinan di backup server hilang setelah masa simpannya (14 hari); salinan di luar VPS dihapus paling lama 30 hari, dan itulah angka di kebijakan privasi. Tes memeriksa setiap tabel ber-`user_id` kosong sesudahnya.
 - **Persetujuan AI:** tanpa persetujuan tidak ada data yang dikirim, termasuk untuk embedding. Bisa dicabut; antrean dibatalkan dan vektor pengguna dihapus.
 
 ## AI
@@ -41,17 +43,17 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 | Risiko | Catatan |
 |---|---|
 | Refresh token di web tersimpan di penyimpanan browser | Rentan bila ada XSS. Tidak memuat skrip pihak ketiga; CSP ditambahkan setelah diuji dengan Flutter web |
-| Salinan data di perangkat (SQLite, tanpa enkripsi tambahan) | Siapa pun yang menguasai perangkat atau profil browser bisa membacanya; dipisah per akun dan dihapus saat pengguna keluar sendiri; sesi yang berakhir sendiri tidak menghapus data lokal, supaya catatan yang belum terkirim tidak hilang |
+| Salinan data di perangkat (SQLite, tanpa enkripsi tambahan) | Siapa pun yang menguasai perangkat atau profil browser bisa membacanya; dipisah per akun dan dihapus saat pengguna keluar sendiri; sesi yang berakhir sendiri tidak menghapus data lokal, supaya catatan yang belum terkirim tidak hilang. Karena itu, mengeluarkan perangkat lain atau menghapus akun tidak menghapus salinan di perangkat lain; aplikasi menyebutkannya |
 | VPS tunggal | Gangguan VPS berarti ARTA mati; data dilindungi backup |
 | Postgres dipakai bersama stack lain | Database dan peran terpisah |
 
 ## Wajib sebelum membagikan alamat aplikasi
 
-- [ ] Akun admin sudah terdaftar.
+- [x] Akun admin sudah terdaftar.
 - [ ] Email uji sudah diperiksa: pengirim ARTA, footer tanpa data pribadi.
-- [ ] Halaman kebijakan privasi singkat di aplikasi, dengan kontak pengelola berupa alamat khusus ARTA (UU PDP memberi pengguna hak tahu siapa yang memegang datanya).
-- [ ] Uji otorisasi: pengguna A tidak bisa membaca atau mengubah data B di semua endpoint.
-- [ ] Hapus akun dan ekspor sudah dicoba.
-- [ ] Restore backup sudah dicoba sekali.
+- [ ] Halaman kebijakan privasi singkat di aplikasi (sudah dibuat, menunggu alamat kontak dan persetujuan pengelola), dengan kontak pengelola berupa alamat khusus ARTA (UU PDP memberi pengguna hak tahu siapa yang memegang datanya).
+- [x] Uji otorisasi: pengguna A tidak bisa membaca atau mengubah data B di semua endpoint. `TestEveryRouteKeepsUsersApart` membaca daftar alamat dari router, jadi endpoint baru tanpa kasus uji membuatnya gagal.
+- [x] Hapus akun dan ekspor sudah dicoba (lokal, lewat aplikasi, 2026-12-24).
+- [x] Restore backup sudah dicoba sekali.
 
 ARTA bukan nasihat keuangan atau investasi. Kalimat ini tampil di halaman Wawasan dan chat.

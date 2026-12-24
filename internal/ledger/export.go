@@ -1,0 +1,84 @@
+package ledger
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"arta-api/internal/auth"
+	"arta-api/internal/httpx"
+)
+
+func (s *Service) export(c *gin.Context) {
+	out, err := s.everything(c.Request.Context(), auth.UserID(c))
+	httpx.Answer(c, s.log, http.StatusOK, out, err)
+}
+
+// everything is all that ARTA keeps about a user, also what they archived or
+// deleted. Only the password, sessions and email links stay out: those are keys
+// to the account. A new table with user data belongs here too; a test checks.
+func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) {
+	// One snapshot, so the parts agree with each other.
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	out := gin.H{"exported_at": time.Now().UTC().Truncate(time.Second)}
+	for name, query := range map[string]string{
+		"profile": `SELECT json_build_object(
+				'email', email, 'display_name', display_name, 'registered_at', created_at,
+				'email_verified_at', email_verified_at, 'timezone', timezone, 'period_start_day', period_start_day,
+				'marital_status', marital_status, 'has_children', has_children, 'plans_children', plans_children,
+				'emergency_basis', emergency_basis, 'emergency_multiplier', emergency_multiplier,
+				'gender', gender, 'birth_place', birth_place, 'birth_date', birth_date,
+				'ai_enabled', ai_enabled, 'ai_consent_at', ai_consent_at)
+			FROM users WHERE id = $1`,
+		"reconciliations": `SELECT coalesce(json_agg(json_build_object(
+				'id', id, 'account_id', account_id, 'reconciled_at', reconciled_at,
+				'recorded_balance', recorded_balance, 'actual_balance', actual_balance,
+				'adjustment_id', adjustment_id) ORDER BY reconciled_at, id), '[]')
+			FROM reconciliations WHERE user_id = $1`,
+	} {
+		var data []byte
+		if err := tx.QueryRowContext(ctx, query, userID).Scan(&data); err != nil {
+			return nil, err
+		}
+		out[name] = json.RawMessage(data)
+	}
+	if out[accounts.name], err = all(ctx, tx, accounts, userID, "sort_order, id"); err != nil {
+		return nil, err
+	}
+	if out[categories.name], err = all(ctx, tx, categories, userID, "sort_order, id"); err != nil {
+		return nil, err
+	}
+	if out[recurrings.name], err = all(ctx, tx, recurrings, userID, "created_at, id"); err != nil {
+		return nil, err
+	}
+	if out[budgets.name], err = all(ctx, tx, budgets, userID, "created_at, id"); err != nil {
+		return nil, err
+	}
+	if out[goals.name], err = all(ctx, tx, goals, userID, "created_at, id"); err != nil {
+		return nil, err
+	}
+	if out[goalEntries.name], err = all(ctx, tx, goalEntries, userID, "occurred_on, created_at, id"); err != nil {
+		return nil, err
+	}
+	out[transactions.name], err = all(ctx, tx, transactions, userID, "occurred_at, id")
+	return out, err
+}
+
+// all returns every row of a user, archived and deleted ones included.
+func all[In any, F comparable](ctx context.Context, q querier, t table[In, F], userID, order string) ([]any, error) {
+	rows, err := t.query(ctx, q, "ORDER BY "+order, userID)
+	items := make([]any, len(rows))
+	for i, r := range rows {
+		items[i] = t.render(r)
+	}
+	return items, err
+}

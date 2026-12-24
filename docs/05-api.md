@@ -44,11 +44,11 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 | POST | `/auth/refresh` | refresh token dirotasi; `409 refresh_conflict` bila baru saja ditukar tab lain |
 | POST | `/auth/logout` | `refresh_token` |
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
-| GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | |
-| GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`. PATCH menerima `display_name` dan `period_start_day`, tanpa `version`, jadi hanya saat online. Status keluarga dan dana darurat menyusul di F3.2 |
+| GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | perangkat yang sedang masuk (`current` menandai pengirimnya), dan mengeluarkan salah satunya |
+| GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`, `marital_status`, `has_children`, `plans_children`, `emergency_basis`, `emergency_multiplier`, `gender`, `birth_place`, `birth_date`, `age`. PATCH menerima semuanya kecuali `id`, `email`, `is_admin`, `period`, dan `age`, tanpa `version`, jadi hanya saat online. `emergency_multiplier` 0 berarti mengikuti status keluarga; teks kosong menghapus `gender`, `birth_place`, atau `birth_date` |
 | PUT | `/me/ai-consent` | `{"enabled": true}`; `false` juga menghapus antrean dan vektor pengguna |
-| GET | `/me/export` | JSON seluruh data |
-| DELETE | `/me` | minta password lagi |
+| GET | `/me/export` | seluruh data dalam satu JSON, termasuk yang diarsipkan dan dihapus; tanpa password, sesi, dan tautan email |
+| DELETE | `/me` | `password`; salah dijawab `422`, bukan `401`, supaya aplikasi tidak memperbarui sesi lalu mengulang. Akun admin ditolak (`409 admin_account`) |
 
 ## Admin
 
@@ -119,22 +119,26 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | Metode | Path |
 |---|---|
 | GET, POST | `/recurring` |
-| PATCH, DELETE | `/recurring/{id}` |
+| GET, PATCH | `/recurring/{id}` (hapus lewat `deleted`) |
 | GET | `/recurring/due` |
-| POST | `/recurring/{id}/confirm` (boleh mengubah nominal), `/recurring/{id}/skip` |
-| GET, POST | `/budgets` (GET menyertakan realisasi dan status) |
-| PATCH, DELETE | `/budgets/{id}` |
-| GET, POST | `/goals` |
+| POST | `/recurring/{id}/confirm` dengan `id` transaksi baru, `due` yang dilihat pengguna, dan `amount` bila berbeda |
+| POST | `/recurring/{id}/skip` dengan `due` |
+| GET, POST | `/budgets` (GET menyertakan realisasi, sisa, dan status) |
+| GET, PATCH | `/budgets/{id}` |
+| GET, POST | `/goals` (GET menyertakan progres dan estimasi, tanpa yang diarsipkan) |
 | GET, PATCH | `/goals/{id}` |
-| POST | `/goals/{id}/entries` |
+| POST | `/goal-entries` |
+| GET, PATCH | `/goal-entries/{id}` |
 | PUT | `/goals/order` |
+
+`confirm` dan `skip` hanya menyelesaikan `due` yang masih menjadi `next_due`. Bila perangkat lain lebih dulu, `confirm` menjawab `409` dengan aturan terbaru di `current`, jadi satu jatuh tempo tidak tercatat dua kali. Kirim ulang dengan `id` yang sama menjawab `200` dengan transaksi yang sudah ada.
 
 ## Ringkasan dan analisis
 
 | Metode | Path | Isi |
 |---|---|---|
-| GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, perhatian. Saldo per dompet ada di `/accounts` dan `/sync` |
-| GET | `/analysis/health` | empat indikator |
+| GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, anggaran, tujuan dalam urutan tampil, asal target dana darurat, perhatian, dan `market` (harga pasar, null bila belum ada). Saldo per dompet ada di `/accounts` dan `/sync` |
+| GET | `/analysis/health` | [empat indikator](02-domain-rules.md#indikator-kesehatan); yang belum bisa dihitung bernilai null |
 | GET | `/analysis/benchmark` | 50/30/20 aktual dan rincian kategori |
 | GET | `/analysis/allocation` | rencana alokasi dengan alasan |
 | GET | `/analysis/ladder` | status 7 Tangga |
@@ -193,7 +197,7 @@ Tanpa awalan `/api/v1`: `GET /health/live`, `GET /health/ready` (cek database), 
 
 | Endpoint | Batas awal |
 |---|---|
-| login | 30 per 15 menit per IP, 10 per 15 menit per email |
+| login, hapus akun | bersama-sama 30 per 15 menit per IP dan 10 per 15 menit per email |
 | verify-email, reset-password | berbagi batas per IP dengan login; verify-email juga 10 per 15 menit per akun |
 | register, resend-verification, forgot-password | bersama-sama 20 per jam per IP dan 5 per jam per email |
 | email verifikasi | 30 per 24 jam untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |

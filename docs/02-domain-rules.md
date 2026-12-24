@@ -64,6 +64,16 @@ Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Tr
 
 **Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang. Dompet yang diarsipkan tidak ikut ketiganya, sama seperti di layar; transaksinya tetap dihitung di periode masing-masing.
 
+## Transaksi berulang
+
+Aturan berulang adalah rencana: jenis, dompet, nominal, dan jarak `every` × `unit` (hari, minggu, atau bulan). Tidak ada yang tercatat otomatis. Aturan yang `next_due`-nya hari ini atau sebelumnya, menurut zona waktu pengguna, menunggu jawaban pengguna.
+
+- **Konfirmasi** membuat satu transaksi, dengan nominal yang boleh diubah untuk kali itu saja. Waktunya saat ini bila jatuh tempo hari ini, atau pukul 12.00 pada tanggal jatuh temponya bila sudah lewat.
+- **Lewati** tidak mencatat apa pun.
+- Keduanya memajukan `next_due` satu langkah dari tanggal jatuh temponya, bukan dari hari pengguna menjawab. Beberapa tanggal yang terlewat dijawab satu per satu, dari yang terlama.
+- Bulanan mengikuti tanggal yang dipilih (`anchor_day`). Di bulan yang lebih pendek dipakai hari terakhir, lalu kembali lagi: 31 Januari, 28 Februari, 31 Maret.
+- Mengubah atau menghapus aturan tidak menyentuh transaksi yang sudah dicatat. Jenisnya tidak bisa diubah.
+
 ## Cocokkan saldo
 
 Pengguna memasukkan saldo asli sebuah dompet. Setiap pencocokan dicatat, termasuk yang selisihnya nol. Selisih `asli − tercatat` disimpan sebagai `adjustment`. Penyesuaian tidak dihitung sebagai pemasukan atau pengeluaran. Selisih negatif berarti ada pengeluaran yang belum tercatat.
@@ -124,9 +134,17 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
 | Porsi kewajiban tetap | pengeluaran berulang kelompok kebutuhan + pembayaran utang berulang (kecuali kartu atau paylater yang selalu lunas), dinormalkan per periode ÷ rata-rata pendapatan |
 | Kelengkapan pencatatan | `tercatat ÷ (tercatat + Σ\|penyesuaian\|)`, dengan `tercatat = kebutuhan + keinginan` |
 
+Surplus dan kelengkapan memakai periode berjalan. Dana darurat dan kewajiban tetap memakai rata-rata yang sama dengan [target dana darurat](#dana-darurat): paling banyak tiga periode terakhir yang sudah berakhir. Kurang dari tiga diberi keterangan "data belum lengkap"; tanpa rata-rata, indikatornya "belum bisa dihitung".
+
+Kewajiban tetap dinormalkan ke periode sepanjang seperdua belas tahun (365 ÷ 12 hari): nominal dan biaya admin dibagi jumlah bulannya, atau untuk aturan harian dan mingguan dikali 365 ÷ 12 ÷ jumlah harinya. Bulan dana darurat (satu desimal) dan persentase kelengkapan dibulatkan ke bawah.
+
 Kelengkapan hanya ditampilkan bila semua dompet aktif selain utang sudah dicocokkan dalam periode itu. Kalau belum, tampilkan "cocokkan saldo dulu". Tanpa syarat ini angkanya akan tampak sempurna padahal belum pernah dicek.
 
 Indikator tidak digabung menjadi satu skor.
+
+## Harga pasar
+
+Harga 1 dolar AS, 1 gram emas, dan 1 bitcoin dalam rupiah hanya informasi. Tidak ada saldo, target, atau indikator yang dihitung darinya. Emas adalah harga dunia per troy ounce dibagi 31,1034768 gram, jadi berbeda dari harga jual toko. Tanggal harganya selalu ikut ditampilkan.
 
 ## Anggaran
 
@@ -138,7 +156,11 @@ Anggaran berlaku per periode, bisa total atau per kategori pengeluaran.
 | Hampir | 80% sampai 100% |
 | Melebihi | di atas 100% |
 
-Status ditampilkan dengan teks dan ikon, bukan warna saja.
+Status ditampilkan dengan teks dan ikon, bukan warna saja. Persentasenya dibulatkan ke bawah, jadi 100% berarti tidak ada sisa.
+
+- Anggaran total menghitung semua kebutuhan dan keinginan, termasuk biaya admin.
+- Anggaran per kategori menghitung pengeluaran kategori itu tanpa biaya admin, yang dilaporkan terpisah.
+- Paling banyak satu anggaran total dan satu per kategori. Kategorinya tidak bisa diganti.
 
 ## Tujuan
 
@@ -159,8 +181,10 @@ Urutan dalam satu tingkat: urutan manual bila ada, lalu tenggat terdekat (tanpa 
 - Kontribusi dicatat sebagai entri tujuan, biasanya terhubung ke transfer. Menyisihkan tanpa memindahkan uang juga boleh.
 - Belanja memakai uang tujuan mengurangi progres.
 - Tujuan dana darurat tidak memakai entri: progresnya `darurat_dihitung`, targetnya dari rumus di bawah.
+- Entri yang terhubung ke transaksi selalu sebesar nominal transaksinya, juga setelah transaksi itu diubah. Satu transaksi hanya dihitung untuk satu tujuan.
+- Persentase progres dibulatkan ke bawah, jadi 100% berarti sudah terkumpul.
 - Entri milik transaksi yang dihapus diabaikan, dan dihitung lagi bila penghapusan diurungkan.
-- Estimasi per periode = `(target − terkumpul) ÷ sisa periode`, dibulatkan ke atas, diberi label estimasi.
+- Estimasi per periode = `(target − terkumpul) ÷ sisa periode`, dibulatkan ke atas, diberi label estimasi. Sisa periode menghitung periode ini dan periode tenggatnya. Tidak ada estimasi tanpa tenggat atau setelah tenggatnya lewat.
 
 ## Dana darurat
 
@@ -173,7 +197,8 @@ target           = pengali × basis
 
 - `pengali` 3 sampai 6, disimpan per pengguna. Default: lajang 3, menikah 4, punya anak 6.
 - `basis` default: rata-rata kebutuhan per periode. Pilihan lain: rata-rata pendapatan (lihat catatan di 7 Tangga).
-- Belum ada periode tertutup: tampilkan "belum bisa dihitung".
+- Rata-ratanya dari paling banyak tiga periode terakhir yang sudah berakhir, tidak lebih awal dari transaksi pertama. Kurang dari tiga: target tetap tampil dengan keterangan "data belum lengkap".
+- Belum ada periode tertutup, atau jumlahnya nol: tampilkan "belum bisa dihitung".
 
 ## 7 Tangga Ternak Uang
 

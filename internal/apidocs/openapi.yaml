@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.6.0
+  version: 0.10.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -16,7 +16,7 @@ tags:
     description: Pemeriksaan proses dan database
   - name: auth
     description: >-
-      Pendaftaran, masuk, dan sesi. Semua operasi di sini tanpa header
+      Pendaftaran, masuk, dan sesi. Hanya `/auth/sessions` yang memakai header
       Authorization. Access token dari `login` dan `refresh` dipakai sebagai
       `Authorization: Bearer <access_token>` di endpoint lain.
   - name: me
@@ -27,6 +27,8 @@ tags:
       mengirim ubahannya lewat `POST` dan `PATCH` di bawah.
   - name: overview
     description: Angka Beranda, dihitung server
+  - name: analysis
+    description: Yang terbaca dari catatan, dihitung server
   - name: accounts
     description: >-
       Dompet: tempat uang berada, termasuk utang. Klien membuat `id` (UUID).
@@ -39,6 +41,16 @@ tags:
     description: >-
       Pemasukan, pengeluaran, dan transfer. Klien membuat `id` (UUID). Hapus dan
       urungkan lewat `PATCH` dengan `deleted`.
+  - name: recurring
+    description: >-
+      Transaksi berulang seperti gaji dan tagihan. Tidak ada yang tercatat
+      otomatis: pengguna mengonfirmasi atau melewati setiap jatuh tempo.
+  - name: budgets
+    description: >-
+      Anggaran per periode, untuk semua pengeluaran atau satu kategori.
+  - name: goals
+    description: >-
+      Tujuan menabung dan dana darurat. Progresnya dihitung server.
   - name: admin
     description: >-
       Hanya untuk akun admin. Akun lain mendapat `404`, sama seperti alamat
@@ -274,6 +286,53 @@ paths:
           $ref: "#/components/responses/TooMany"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/auth/sessions:
+    get:
+      tags: [auth]
+      operationId: listSessions
+      summary: Perangkat yang sedang masuk
+      description: Sesi yang masih berlaku, perangkat ini lebih dulu, lalu yang terakhir aktif.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Sesi akun ini
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/sessions/{id}:
+    delete:
+      tags: [auth]
+      operationId: endSession
+      summary: Keluarkan satu perangkat
+      description: >-
+        Refresh token perangkat itu langsung mati. Access token yang terlanjur
+        dipegangnya masih berlaku sampai kedaluwarsa, paling lama 15 menit.
+        Data yang sudah tersimpan di perangkat itu tidak ikut terhapus.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      responses:
+        "204":
+          description: Sesi berakhir
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/me:
     get:
       tags: [me]
@@ -320,6 +379,82 @@ paths:
           $ref: "#/components/responses/SignedOut"
         "422":
           $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: Hapus akun beserta seluruh datanya
+      description: >-
+        Permanen, dan tidak bisa diurungkan. Meminta password lagi; percobaannya
+        dihitung bersama `login`. Akun admin tidak bisa dihapus dari sini.
+        Salinan di backup hilang setelah masa simpannya lewat.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+                  examples: [contoh-password]
+      responses:
+        "204":
+          description: Akun sudah dihapus
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          description: Ini akun admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: admin_account
+                  message: Akun admin tidak bisa dihapus dari aplikasi.
+        "422":
+          description: Password kosong atau salah
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: validation_failed
+                  message: Periksa lagi isian Anda.
+                  fields:
+                    password: Password salah.
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/me/export:
+    get:
+      tags: [me]
+      operationId: exportMe
+      summary: Unduh seluruh data saya
+      description: >-
+        Semua yang disimpan ARTA tentang akun ini, termasuk yang diarsipkan dan
+        dihapus. Password, sesi, dan tautan email tidak ikut.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Seluruh data akun
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "401":
+          $ref: "#/components/responses/SignedOut"
         "500":
           $ref: "#/components/responses/Error"
   /api/v1/sync:
@@ -380,6 +515,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Overview"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/analysis/health:
+    get:
+      tags: [analysis]
+      operationId: getHealth
+      summary: Empat indikator kesehatan keuangan
+      description: >-
+        Tidak digabung menjadi satu skor. Angka yang belum bisa dihitung bernilai
+        null, dan `periods` di bawah 3 berarti rata-ratanya dari data yang belum
+        lengkap. Bukan nasihat keuangan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Indikator saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
         "401":
           $ref: "#/components/responses/SignedOut"
         "500":
@@ -852,6 +1009,588 @@ paths:
           $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/recurring:
+    get:
+      tags: [recurring]
+      operationId: listRecurring
+      summary: Daftar transaksi berulang
+      description: >-
+        Yang paling dekat jatuh temponya dulu, tanpa yang dihapus.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua transaksi berulang
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringList"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [recurring]
+      operationId: createRecurring
+      summary: Buat transaksi berulang
+      description: >-
+        `next_due` adalah jatuh tempo pertama, dan tidak boleh sebelum
+        `opening_date` dompetnya. Pengulangan bulanan mengikuti tanggalnya; di
+        bulan yang lebih pendek dipakai hari terakhir. Permintaan yang sama
+        dengan `id` yang sama tidak menggandakan.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurring"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurring"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/RecurringConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/recurring/due:
+    get:
+      tags: [recurring]
+      operationId: listDueRecurring
+      summary: Yang sudah jatuh tempo
+      description: >-
+        Jatuh tempo hari ini atau sebelumnya menurut zona waktu pengguna, yang
+        terlama dulu. Bila beberapa tanggal terlewat, tiap tanggal diselesaikan
+        satu per satu.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Yang menunggu konfirmasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringList"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/recurring/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [recurring]
+      operationId: getRecurring
+      summary: Satu transaksi berulang
+      description: >-
+        Juga yang sudah dihapus, dengan `deleted` bernilai true.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data transaksi berulang
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurring"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [recurring]
+      operationId: updateRecurring
+      summary: Ubah, hapus, atau kembalikan
+      description: >-
+        Hanya isian yang dikirim yang berubah; `type` tidak bisa diubah.
+        Transaksi yang sudah dicatat tidak ikut berubah. Aturan `version` sama
+        dengan dompet.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurring"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/RecurringConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/recurring/{id}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    post:
+      tags: [recurring]
+      operationId: confirmRecurring
+      summary: Konfirmasi satu jatuh tempo
+      description: >-
+        Mencatat transaksinya, lalu maju ke jatuh tempo berikutnya. Jatuh tempo
+        hari ini dicatat pada saat ini, yang lebih lama pada pukul 12.00
+        tanggalnya. Kirim ulang dengan `id` yang sama aman. Bila `due` sudah
+        diselesaikan di perangkat lain, jawabannya `409`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmRequest"
+      responses:
+        "200":
+          description: Sudah dicatat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "201":
+          description: Dicatat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/OccurrenceConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/recurring/{id}/skip:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    post:
+      tags: [recurring]
+      operationId: skipRecurring
+      summary: Lewati satu jatuh tempo
+      description: >-
+        Maju ke jatuh tempo berikutnya tanpa mencatat apa pun. Bila `due` sudah
+        lewat, tidak ada yang berubah dan jawabannya tetap `200`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkipRequest"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recurring"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/RecurringConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/budgets:
+    get:
+      tags: [budgets]
+      operationId: listBudgets
+      summary: Daftar anggaran
+      description: >-
+        Anggaran total dulu, tanpa yang dihapus, dengan realisasi periode ini.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua anggaran
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetList"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [budgets]
+      operationId: createBudget
+      summary: Buat anggaran
+      description: >-
+        Satu untuk semua pengeluaran (`category_id` null), dan satu untuk tiap
+        kategori pengeluaran.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/BudgetConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/budgets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [budgets]
+      operationId: getBudget
+      summary: Satu anggaran
+      description: >-
+        Isinya saja, tanpa hitungan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data anggaran
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [budgets]
+      operationId: updateBudget
+      summary: Ubah anggaran
+      description: >-
+        `category_id` tidak bisa diubah. Hapus dan kembalikan lewat `deleted`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/BudgetConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/goals:
+    get:
+      tags: [goals]
+      operationId: listGoals
+      summary: Daftar tujuan
+      description: >-
+        Menurut prioritas, urutan pengguna, lalu tenggat; tanpa yang diarsipkan.
+        Disertai progres dan estimasi.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua tujuan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalList"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [goals]
+      operationId: createGoal
+      summary: Buat tujuan
+      description: >-
+        Bawaannya `general`, prioritas 2, dan `active`. Dana darurat
+        (`emergency`) hanya boleh satu, tanpa `target_amount`, dan selalu
+        prioritas 1.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/GoalConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/goals/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [goals]
+      operationId: getGoal
+      summary: Satu tujuan
+      description: >-
+        Isinya saja, tanpa hitungan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data tujuan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [goals]
+      operationId: updateGoal
+      summary: Ubah tujuan
+      description: >-
+        `kind` tidak bisa diubah. Kirim `deadline` kosong untuk menghapus tenggat.
+        Tujuan tidak dihapus, tetapi diarsipkan lewat `status`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/GoalConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/goals/order:
+    put:
+      tags: [goals]
+      operationId: orderGoals
+      summary: Atur urutan tujuan
+      description: >-
+        Urutan dalam satu prioritas. Tujuan yang tidak disebut ada di belakangnya.
+        `version` tidak berubah.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalOrder"
+      responses:
+        "204":
+          description: Tersimpan
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/goal-entries:
+    post:
+      tags: [goals]
+      operationId: createGoalEntry
+      summary: Buat entri tujuan
+      description: >-
+        Uang yang disisihkan untuk sebuah tujuan, atau diambil lagi bila
+        negatif. Dengan `transaction_id`, nominalnya sama dengan transaksi itu
+        dan ikut berubah bersamanya; satu transaksi hanya untuk satu entri.
+        Daftarnya dibaca lewat `/sync`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalEntryCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalEntry"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/GoalEntryConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/goal-entries/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [goals]
+      operationId: getGoalEntry
+      summary: Satu entri tujuan
+      description: >-
+        Isinya saja, tanpa hitungan.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data entri tujuan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalEntry"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [goals]
+      operationId: updateGoalEntry
+      summary: Ubah entri tujuan
+      description: >-
+        `goal_id` dan `transaction_id` tidak bisa diubah. Hapus dan kembalikan
+        lewat `deleted`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalEntryUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/GoalEntryConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/admin/registrations:
     get:
       tags: [admin]
@@ -1023,6 +1762,63 @@ components:
                 properties:
                   current:
                     $ref: "#/components/schemas/Transaction"
+    RecurringConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Recurring"
+    BudgetConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Budget"
+    GoalConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Goal"
+    GoalEntryConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/GoalEntry"
+    OccurrenceConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    oneOf:
+                      - $ref: "#/components/schemas/Recurring"
+                      - $ref: "#/components/schemas/Transaction"
     SignedOut:
       description: Access token tidak ada, kedaluwarsa, atau aksesnya sudah dicabut
       content:
@@ -1251,7 +2047,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin, period_start_day, period]
+      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age]
       properties:
         id:
           type: string
@@ -1266,6 +2062,41 @@ components:
           type: boolean
           description: Boleh memakai `/admin`.
           examples: [false]
+        marital_status:
+          type: [string, "null"]
+          enum: [single, married, null]
+          examples: [married]
+        has_children:
+          type: [boolean, "null"]
+          examples: [false]
+        plans_children:
+          type: [boolean, "null"]
+          examples: [true]
+        emergency_basis:
+          type: string
+          enum: [expense, income]
+          description: Dana darurat dihitung dari rata-rata kebutuhan atau pendapatan.
+          examples: [expense]
+        emergency_multiplier:
+          type: [integer, "null"]
+          description: Null berarti mengikuti status keluarga.
+          examples: [null]
+        gender:
+          type: [string, "null"]
+          enum: [male, female, null]
+          description: Untuk sapaan Mas atau Mba.
+          examples: [female]
+        birth_place:
+          type: [string, "null"]
+          examples: [Bandung]
+        birth_date:
+          type: [string, "null"]
+          format: date
+          examples: ["1998-02-28"]
+        age:
+          type: [integer, "null"]
+          description: Umur hari ini dalam tahun penuh, dihitung dari `birth_date`.
+          examples: [28]
         period_start_day:
           $ref: "#/components/schemas/PeriodStartDay"
         period:
@@ -1284,6 +2115,150 @@ components:
           format: date
           description: Hari terakhir yang masih termasuk.
           examples: ["2027-01-24"]
+    Device:
+      type: object
+      required: [id, user_agent, last_active_at, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000031]
+        user_agent:
+          type: string
+          description: Yang dikirim perangkat saat sesinya terakhir diperbarui.
+          examples: ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0"]
+        last_active_at:
+          type: string
+          format: date-time
+          description: Kapan sesinya terakhir diperbarui.
+          examples: ["2026-12-24T03:00:00Z"]
+        current:
+          type: boolean
+          description: Sesi yang mengirim permintaan ini.
+          examples: [true]
+    Export:
+      type: object
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations]
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+          examples: ["2026-12-24T03:00:00Z"]
+        profile:
+          type: object
+          description: Kolom yang belum diisi bernilai null.
+          properties:
+            email:
+              $ref: "#/components/schemas/Email"
+            display_name:
+              type: string
+              examples: [Budi]
+            registered_at:
+              type: string
+              format: date-time
+              examples: ["2026-12-01T03:00:00Z"]
+            email_verified_at:
+              type: [string, "null"]
+              format: date-time
+              examples: ["2026-12-01T03:05:00Z"]
+            timezone:
+              type: string
+              examples: [Asia/Jakarta]
+            period_start_day:
+              $ref: "#/components/schemas/PeriodStartDay"
+            marital_status:
+              type: [string, "null"]
+              enum: [single, married, null]
+              examples: [null]
+            has_children:
+              type: [boolean, "null"]
+              examples: [null]
+            plans_children:
+              type: [boolean, "null"]
+              examples: [null]
+            emergency_basis:
+              type: string
+              enum: [expense, income]
+              examples: [expense]
+            emergency_multiplier:
+              type: [integer, "null"]
+              examples: [null]
+            gender:
+              type: [string, "null"]
+              enum: [male, female, null]
+              examples: [female]
+            birth_place:
+              type: [string, "null"]
+              examples: [Bandung]
+            birth_date:
+              type: [string, "null"]
+              format: date
+              examples: ["1998-02-28"]
+            ai_enabled:
+              type: boolean
+              examples: [false]
+            ai_consent_at:
+              type: [string, "null"]
+              format: date-time
+              examples: [null]
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        recurring:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recurring"
+        transactions:
+          type: array
+          description: Termasuk yang dihapus (`deleted`).
+          items:
+            $ref: "#/components/schemas/Transaction"
+        budgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Budget"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Goal"
+        goal_entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalEntry"
+        reconciliations:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+                examples: [7f1c2a9e-0000-4000-8000-000000000041]
+              account_id:
+                type: string
+                format: uuid
+                examples: [7f1c2a9e-0000-4000-8000-000000000011]
+              reconciled_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-23T12:00:00Z"]
+              recorded_balance:
+                type: integer
+                format: int64
+                examples: [260000]
+              actual_balance:
+                type: integer
+                format: int64
+                examples: [245000]
+              adjustment_id:
+                type: [string, "null"]
+                format: uuid
+                examples: [7f1c2a9e-0000-4000-8000-000000000021]
     MeUpdate:
       type: object
       properties:
@@ -1294,6 +2269,41 @@ components:
           examples: [Budi]
         period_start_day:
           $ref: "#/components/schemas/PeriodStartDay"
+        marital_status:
+          type: string
+          enum: [single, married]
+          examples: [married]
+        has_children:
+          type: boolean
+          examples: [false]
+        plans_children:
+          type: boolean
+          examples: [true]
+        emergency_basis:
+          type: string
+          enum: [expense, income]
+          description: Dana darurat dihitung dari rata-rata kebutuhan atau pendapatan.
+          examples: [expense]
+        emergency_multiplier:
+          type: integer
+          description: 3 sampai 6, atau 0 untuk mengikuti status keluarga.
+          examples: [4]
+        gender:
+          type: string
+          enum: [male, female, ""]
+          description: Teks kosong menghapus isinya.
+          examples: [female]
+        birth_place:
+          type: string
+          maxLength: 60
+          description: Kota atau kabupaten. Teks kosong menghapus isinya.
+          examples: [Bandung]
+        birth_date:
+          type: string
+          description: >-
+            `YYYY-MM-DD`, dari tahun 1900 sampai hari ini. Teks kosong menghapus
+            isinya.
+          examples: ["1998-02-28"]
     PeriodStartDay:
       type: integer
       minimum: 1
@@ -1302,7 +2312,7 @@ components:
       examples: [25]
     SyncPage:
       type: object
-      required: [me, accounts, categories, transactions, cursor, has_more, reset]
+      required: [me, accounts, categories, recurring, transactions, budgets, goals, goal_entries, cursor, has_more, reset]
       properties:
         me:
           $ref: "#/components/schemas/Me"
@@ -1314,10 +2324,26 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Category"
+        recurring:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recurring"
         transactions:
           type: array
           items:
             $ref: "#/components/schemas/Transaction"
+        budgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Budget"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Goal"
+        goal_entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalEntry"
         cursor:
           type: string
           examples: ["42"]
@@ -1551,12 +2577,381 @@ components:
             - merchant
             - note
             - deleted
+            - recurring_id
           properties:
             id:
               $ref: "#/components/schemas/ClientId"
             version:
               $ref: "#/components/schemas/Version"
+            recurring_id:
+              type: [string, "null"]
+              format: uuid
+              description: Transaksi berulang yang dikonfirmasi; diisi server.
+              examples: [null]
         - $ref: "#/components/schemas/TransactionFields"
+    RecurringFields:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [income, expense, transfer]
+          examples: [expense]
+        account_id:
+          type: string
+          format: uuid
+          description: Dompet asal, atau satu-satunya.
+          examples: [7f1c2a9e-0000-4000-8000-000000000001]
+        to_account_id:
+          type: [string, "null"]
+          format: uuid
+          description: Wajib untuk transfer, selain itu null.
+          examples: [null]
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Nominal biasanya; bisa diubah saat konfirmasi.
+          examples: [350000]
+        fee:
+          type: integer
+          format: int64
+          minimum: 0
+          examples: [0]
+        category_id:
+          type: [string, "null"]
+          format: uuid
+          description: Wajib untuk pemasukan dan pengeluaran.
+          examples: [7f1c2a9e-0000-4000-8000-000000000011]
+        merchant:
+          type: string
+          maxLength: 80
+          examples: [Internet rumah]
+        note:
+          type: string
+          maxLength: 500
+          examples: [""]
+        unit:
+          type: string
+          enum: [day, week, month]
+          examples: [month]
+        every:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Setiap berapa `unit`.
+          examples: [1]
+        next_due:
+          type: string
+          format: date
+          description: Jatuh tempo yang belum diselesaikan.
+          examples: ["2026-12-25"]
+        deleted:
+          type: boolean
+          examples: [false]
+    RecurringCreate:
+      allOf:
+        - type: object
+          required: [id, type, account_id, amount, unit, every, next_due]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/RecurringFields"
+    RecurringUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/RecurringFields"
+    Recurring:
+      allOf:
+        - type: object
+          required:
+            - id
+            - version
+            - type
+            - account_id
+            - to_account_id
+            - amount
+            - fee
+            - category_id
+            - merchant
+            - note
+            - unit
+            - every
+            - next_due
+            - deleted
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/RecurringFields"
+    RecurringList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recurring"
+    BudgetFields:
+      type: object
+      properties:
+        category_id:
+          type: [string, "null"]
+          format: uuid
+          description: Null untuk semua pengeluaran.
+          examples: [7f1c2a9e-0000-4000-8000-000000000011]
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          examples: [1500000]
+        deleted:
+          type: boolean
+          examples: [false]
+    BudgetCreate:
+      allOf:
+        - type: object
+          required: [id, amount]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/BudgetFields"
+    BudgetUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/BudgetFields"
+    Budget:
+      allOf:
+        - type: object
+          required: [id, version, category_id, amount, deleted]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/BudgetFields"
+    GoalFields:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          examples: [Laptop kerja]
+        kind:
+          type: string
+          enum: [general, education, emergency]
+          examples: [general]
+        target_amount:
+          type: [integer, "null"]
+          format: int64
+          minimum: 1
+          description: Wajib, kecuali untuk dana darurat yang targetnya dihitung.
+          examples: [12000000]
+        deadline:
+          type: [string, "null"]
+          format: date
+          examples: ["2027-06-30"]
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: 1 keamanan, 2 penting, 3 keinginan.
+          examples: [2]
+        status:
+          type: string
+          enum: [active, achieved, paused, archived]
+          examples: [active]
+        sort_order:
+          type: [integer, "null"]
+          description: Diatur lewat `/goals/order`; diabaikan di sini.
+          examples: [null]
+    GoalCreate:
+      allOf:
+        - type: object
+          required: [id, name]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/GoalFields"
+    GoalUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/GoalFields"
+    Goal:
+      allOf:
+        - type: object
+          required: [id, version, name, kind, target_amount, deadline, priority, status, sort_order]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/GoalFields"
+    GoalEntryFields:
+      type: object
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000061]
+        amount:
+          type: integer
+          format: int64
+          description: Negatif bila diambil lagi; tidak boleh 0.
+          examples: [500000]
+        transaction_id:
+          type: [string, "null"]
+          format: uuid
+          description: Null bila uangnya tidak dipindahkan.
+          examples: [null]
+        occurred_on:
+          type: string
+          format: date
+          examples: ["2026-12-24"]
+        note:
+          type: string
+          maxLength: 500
+          examples: [""]
+        deleted:
+          type: boolean
+          examples: [false]
+    GoalEntryCreate:
+      allOf:
+        - type: object
+          required: [id, goal_id, amount, occurred_on]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/GoalEntryFields"
+    GoalEntryUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/GoalEntryFields"
+    GoalEntry:
+      allOf:
+        - type: object
+          required: [id, version, goal_id, amount, transaction_id, occurred_on, note, deleted]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/GoalEntryFields"
+    BudgetFigures:
+      type: object
+      required: [spent, left, percent, status]
+      properties:
+        spent:
+          type: integer
+          format: int64
+          description: Realisasi periode ini. Yang total termasuk biaya admin; yang per kategori tidak.
+          examples: [1240000]
+        left:
+          type: integer
+          format: int64
+          description: Sisa anggaran, negatif bila sudah melebihi.
+          examples: [260000]
+        percent:
+          type: integer
+          description: Bagian dari `amount`, dibulatkan ke bawah.
+          examples: [82]
+        status:
+          type: string
+          enum: [safe, near, over]
+          description: Di bawah 80%, 80 sampai 100%, dan di atas 100%.
+          examples: [near]
+    BudgetList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Budget"
+              - $ref: "#/components/schemas/BudgetFigures"
+    GoalFigures:
+      type: object
+      required: [saved, target, percent, periods_left, per_period]
+      properties:
+        saved:
+          type: integer
+          format: int64
+          description: Yang terkumpul. Untuk dana darurat, saldo dompetnya setelah Rp10 juta pertama.
+          examples: [3000000]
+        target:
+          type: [integer, "null"]
+          format: int64
+          description: Null bila dana darurat belum bisa dihitung.
+          examples: [12000000]
+        percent:
+          type: [integer, "null"]
+          description: Dibulatkan ke bawah.
+          examples: [25]
+        periods_left:
+          type: [integer, "null"]
+          description: Termasuk periode ini. Null tanpa tenggat, 0 bila sudah lewat.
+          examples: [7]
+        per_period:
+          type: [integer, "null"]
+          format: int64
+          description: Estimasi yang disisihkan tiap periode, dibulatkan ke atas.
+          examples: [1285715]
+    GoalList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Goal"
+              - $ref: "#/components/schemas/GoalFigures"
+    GoalOrder:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          examples: [[7f1c2a9e-0000-4000-8000-000000000061]]
+    ConfirmRequest:
+      type: object
+      required: [id, due]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        due:
+          type: string
+          format: date
+          description: Isi `next_due` yang dilihat pengguna.
+          examples: ["2026-12-25"]
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Nominal sebenarnya, bila berbeda dari biasanya.
+          examples: [365000]
+    SkipRequest:
+      type: object
+      required: [due]
+      properties:
+        due:
+          type: string
+          format: date
+          description: Isi `next_due` yang dilihat pengguna.
+          examples: ["2026-12-25"]
+    Confirmation:
+      type: object
+      required: [transaction, recurring]
+      properties:
+        transaction:
+          $ref: "#/components/schemas/Transaction"
+        recurring:
+          $ref: "#/components/schemas/Recurring"
     ReconcileRequest:
       type: object
       required: [actual_balance]
@@ -1603,7 +2998,7 @@ components:
           examples: [7f1c2a9e-0000-4000-8000-000000000021]
     Overview:
       type: object
-      required: [period, total_money, total_debt, net, summary, unrecorded, attention]
+      required: [period, total_money, total_debt, net, summary, unrecorded, budgets, goals, emergency, attention, market]
       properties:
         period:
           $ref: "#/components/schemas/Period"
@@ -1661,6 +3056,57 @@ components:
               minimum: 0
               description: Uang masuk yang belum tercatat.
               examples: [0]
+        budgets:
+          type: array
+          description: Yang total dulu.
+          items:
+            allOf:
+              - type: object
+                required: [budget_id]
+                properties:
+                  budget_id:
+                    type: string
+                    format: uuid
+                    examples: [7f1c2a9e-0000-4000-8000-000000000071]
+              - $ref: "#/components/schemas/BudgetFigures"
+        goals:
+          type: array
+          description: Dalam urutan yang ditampilkan, tanpa yang diarsipkan.
+          items:
+            allOf:
+              - type: object
+                required: [goal_id]
+                properties:
+                  goal_id:
+                    type: string
+                    format: uuid
+                    examples: [7f1c2a9e-0000-4000-8000-000000000071]
+              - $ref: "#/components/schemas/GoalFigures"
+        emergency:
+          type: [object, "null"]
+          description: Asal target dana darurat. Null bila tujuannya belum dibuat.
+          required: [multiplier, basis, average, periods]
+          properties:
+            multiplier:
+              type: integer
+              minimum: 3
+              maximum: 6
+              examples: [4]
+            basis:
+              type: string
+              enum: [expense, income]
+              examples: [expense]
+            average:
+              type: [integer, "null"]
+              format: int64
+              description: Rata-rata kebutuhan atau pendapatan per periode yang sudah berakhir.
+              examples: [2500000]
+            periods:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Dari berapa periode rata-ratanya. Di bawah 3 berarti data belum lengkap.
+              examples: [2]
         attention:
           type: array
           description: >-
@@ -1668,16 +3114,156 @@ components:
             yang tidak dikenal.
           items:
             type: object
-            required: [type, account_id]
+            required: [type]
             properties:
               type:
                 type: string
-                enum: [reconcile]
-                description: "`reconcile`: dompet belum dicocokkan pada periode ini."
+                enum: [recurring, budget, reconcile]
+                description: >-
+                  `recurring`: transaksi berulang sudah jatuh tempo.
+                  `budget`: pengeluaran melebihi anggaran.
+                  `reconcile`: dompet belum dicocokkan pada periode ini.
+              recurring_id:
+                type: string
+                format: uuid
+                description: Hanya untuk `recurring`.
+                examples: [7f1c2a9e-0000-4000-8000-000000000051]
+              budget_id:
+                type: string
+                format: uuid
+                description: Hanya untuk `budget`.
+                examples: [7f1c2a9e-0000-4000-8000-000000000071]
               account_id:
                 type: string
                 format: uuid
                 examples: [7f1c2a9e-0000-4000-8000-000000000001]
+        market:
+          type: [object, "null"]
+          description: >-
+            Harga pasar dalam rupiah, diperbarui harian dari data publik. Hanya
+            informasi: tidak dipakai di hitungan mana pun. Null selama sumbernya
+            belum menjawab.
+          required: [date, usd, gold_gram, btc]
+          properties:
+            date:
+              type: string
+              format: date
+              description: Tanggal harganya.
+              examples: ["2026-12-24"]
+            usd:
+              type: integer
+              format: int64
+              description: Satu dolar AS.
+              examples: [18433]
+            gold_gram:
+              type: integer
+              format: int64
+              description: Satu gram emas di pasar dunia, bukan harga jual toko.
+              examples: [2161856]
+            btc:
+              type: integer
+              format: int64
+              description: Satu bitcoin.
+              examples: [873595869]
+    Health:
+      type: object
+      required: [period, surplus, emergency, obligations, completeness]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        surplus:
+          type: object
+          description: Pemasukan dikurangi kebutuhan dan keinginan, periode ini.
+          required: [income, spent, amount, percent]
+          properties:
+            income:
+              type: integer
+              format: int64
+              examples: [5200000]
+            spent:
+              type: integer
+              format: int64
+              examples: [1496500]
+            amount:
+              type: integer
+              format: int64
+              description: Negatif bila pengeluaran lebih besar.
+              examples: [3703500]
+            percent:
+              type: [integer, "null"]
+              description: Terhadap pemasukan. Null tanpa pemasukan.
+              examples: [71]
+        emergency:
+          type: object
+          description: Berapa lama dana darurat cukup untuk kebutuhan.
+          required: [saved, average, months, periods]
+          properties:
+            saved:
+              type: integer
+              format: int64
+              description: Dana darurat yang dihitung, setelah tangga 1.
+              examples: [1500000]
+            average:
+              type: [integer, "null"]
+              format: int64
+              description: Rata-rata kebutuhan per periode yang sudah berakhir.
+              examples: [2100000]
+            months:
+              type: [number, "null"]
+              description: Satu desimal, dibulatkan ke bawah.
+              examples: [0.7]
+            periods:
+              type: integer
+              minimum: 0
+              maximum: 3
+              examples: [2]
+        obligations:
+          type: object
+          description: Kebutuhan dan pembayaran utang yang berulang, per periode.
+          required: [per_period, average, percent, periods]
+          properties:
+            per_period:
+              type: integer
+              format: int64
+              examples: [850000]
+            average:
+              type: [integer, "null"]
+              format: int64
+              description: Rata-rata pemasukan per periode yang sudah berakhir.
+              examples: [5200000]
+            percent:
+              type: [integer, "null"]
+              examples: [16]
+            periods:
+              type: integer
+              minimum: 0
+              maximum: 3
+              examples: [2]
+        completeness:
+          type: object
+          description: >-
+            Seberapa banyak pengeluaran periode ini yang tercatat, dibandingkan
+            dengan selisih saat saldo dicocokkan.
+          required: [recorded, adjusted, to_reconcile, percent]
+          properties:
+            recorded:
+              type: integer
+              format: int64
+              examples: [1496500]
+            adjusted:
+              type: integer
+              format: int64
+              description: Jumlah selisih, masuk dan keluar.
+              examples: [20000]
+            to_reconcile:
+              type: integer
+              minimum: 0
+              description: Dompet yang belum dicocokkan pada periode ini.
+              examples: [0]
+            percent:
+              type: [integer, "null"]
+              description: Dibulatkan ke bawah. Null sampai semua dompet dicocokkan.
+              examples: [98]
     SummaryPart:
       type: object
       required: [amount, percent]

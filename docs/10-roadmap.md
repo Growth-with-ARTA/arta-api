@@ -230,18 +230,18 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `/auth/sessions`, `GET /me/export`, `DELETE /me` (meminta password).
-- [ ] Uji otorisasi pengguna A terhadap B di semua endpoint.
+- [x] `/auth/sessions`, `GET /me/export`, `DELETE /me` (meminta password).
+- [x] Uji otorisasi pengguna A terhadap B di semua endpoint.
 
 **arta-app**
 
-- [ ] Akun: sesi, ekspor data, hapus akun.
-- [ ] Halaman kebijakan privasi dengan kontak alamat ARTA.
+- [x] Akun: perangkat (sesi), ekspor data, hapus akun.
+- [ ] Halaman kebijakan privasi dengan kontak alamat ARTA. Halamannya sudah ada; alamatnya diisi di `AppConfig.contactEmail`.
 
 **Dari pengelola**
 
-- [ ] Sisa F1.4: daftar dengan email kedua lalu disetujui, masuk di HP, dan pengirim serta footer email tidak memuat data pribadi.
-- [ ] Setujui isi kebijakan privasi.
+- [ ] Sisa F1.4: daftar dengan email kedua lalu disetujui, dan pengirim serta footer email tidak memuat data pribadi. Periksa juga apakah Brevo melacak buka dan klik; bila ya, matikan atau sebutkan di kebijakan privasi.
+- [ ] Tentukan alamat kontak ARTA yang boleh tampil untuk umum, dan setujui isi kebijakan privasi.
 - [ ] Coba di iPhone sungguhan, dari Safari dan dari layar utama.
 
 **Selesai bila:** semua butir [wajib sebelum membagikan](07-security-privacy.md#wajib-sebelum-membagikan-alamat-aplikasi) tercentang. **Akun orang lain baru disetujui setelah fase ini.**
@@ -252,13 +252,13 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `recurring_rules` dan kolom `recurring_id`.
-- [ ] `/recurring`, `/recurring/due`, `confirm`, `skip`; jatuh tempo masuk ke "perhatian".
+- [x] Migrasi `recurring` dan kolom `recurring_id`.
+- [x] `/recurring`, `/recurring/due`, `confirm`, `skip`; jatuh tempo masuk ke "perhatian".
 
 **arta-app**
 
-- [ ] Tab Rencana; daftar, form, dan jatuh tempo; konfirmasi dari Beranda.
-- [ ] Notifikasi pengingat di Android.
+- [x] Tab Rencana; daftar, form, dan jatuh tempo; konfirmasi dari Beranda.
+- [ ] Notifikasi pengingat di Android. Kodenya sudah ada; dicentang setelah notifikasinya muncul di HP sungguhan.
 
 **Selesai bila:** gaji dan tagihan rutin cukup dikonfirmasi, tidak tercatat otomatis.
 
@@ -266,11 +266,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `budgets`; `/budgets` dengan realisasi dan status; yang melebihi masuk ke "perhatian".
+- [x] Migrasi `budgets`; `/budgets` dengan realisasi dan status; yang melebihi masuk ke "perhatian".
 
 **arta-app**
 
-- [ ] Daftar, form, detail; status dengan teks dan ikon.
+- [x] Daftar, form, detail; status dengan teks dan ikon.
 
 **Selesai bila:** anggaran total dan per kategori menunjukkan status yang benar.
 
@@ -278,14 +278,14 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] Migrasi `goals`, `goal_entries`; `/goals`, `entries`, `order`.
-- [ ] Prioritas, progres, estimasi per periode; rata-rata tiga periode tertutup.
-- [ ] `darurat_dihitung` dan target; `PATCH /me` untuk status keluarga, anak, pengali, dan basis.
+- [x] Migrasi `goals`, `goal_entries`; `/goals`, `/goal-entries`, `/goals/order`.
+- [x] Prioritas, progres, estimasi per periode; rata-rata tiga periode tertutup.
+- [x] `darurat_dihitung` dan target; `PATCH /me` untuk status keluarga, anak, pengali, dan basis.
 
 **arta-app**
 
-- [ ] Daftar berurut prioritas, form, detail, kontribusi (pindahkan uang atau sisihkan).
-- [ ] Pertanyaan status keluarga dan dana darurat saat fiturnya pertama dibuka.
+- [x] Daftar berurut prioritas, form, detail, kontribusi (pindahkan uang atau sisihkan).
+- [x] Pertanyaan status keluarga dan dana darurat saat fiturnya pertama dibuka.
 
 **Selesai bila:** dana darurat dan tujuan lain punya progres dan estimasi.
 
@@ -295,11 +295,13 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 **arta-api**
 
-- [ ] `GET /analysis/health`: empat indikator, dengan syarat tampil dan label "data belum lengkap".
+- [x] `GET /analysis/health`: empat indikator, dengan syarat tampil dan label "data belum lengkap".
+- [x] Diminta pengelola 2026-12-24: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9), serta harga dolar, emas, dan bitcoin di `/overview`.
 
 **arta-app**
 
-- [ ] Tab Wawasan dan layar Kesehatan; pilih paket grafik yang mendukung animasi tumbuh dan tergambar; kalimat "bukan nasihat keuangan".
+- [x] Tab Wawasan dengan empat indikator; paket grafik dipilih (`fl_chart`, dipasang di fase yang pertama membutuhkannya); kalimat "bukan nasihat keuangan".
+- [x] Diminta pengelola 2026-12-24: sapaan "Mas" atau "Mba" dengan nama depan, umur dan tempat lahir di Akun, harga pasar di Beranda, dan navigasi HP tanpa tombol Catat di tengah.
 
 **Selesai bila:** empat indikator tampil dengan alasan, atau penjelasan data apa yang kurang.
 

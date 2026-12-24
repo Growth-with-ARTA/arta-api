@@ -11,6 +11,7 @@ import (
 	"arta-api/internal/analysis"
 	"arta-api/internal/auth"
 	"arta-api/internal/httpx"
+	"arta-api/internal/market"
 	"arta-api/internal/period"
 )
 
@@ -22,13 +23,22 @@ type overview struct {
 	Net        int64               `json:"net"`
 	Summary    analysis.Summary    `json:"summary"`
 	Unrecorded analysis.Unrecorded `json:"unrecorded"`
+	Budgets    []budgetFigures     `json:"budgets"`
+	Goals      []goalFigures       `json:"goals"`     // in the order to show
+	Emergency  *emergencyFigures   `json:"emergency"` // null without that goal
 	Attention  []attention         `json:"attention"`
+	Market     *market.Prices      `json:"market"` // null until the source answered
+
+	zone    string
+	perRole map[string]int64 // the money in the active wallets
 }
 
 // attention is something the user may want to do.
 type attention struct {
-	Type      string `json:"type"` // "reconcile"
-	AccountID string `json:"account_id"`
+	Type        string `json:"type"` // "recurring", "budget" or "reconcile"
+	RecurringID string `json:"recurring_id,omitempty"`
+	BudgetID    string `json:"budget_id,omitempty"`
+	AccountID   string `json:"account_id,omitempty"`
 }
 
 func (s *Service) overview(c *gin.Context) {
@@ -37,16 +47,28 @@ func (s *Service) overview(c *gin.Context) {
 }
 
 func (s *Service) overviewAt(ctx context.Context, userID string, now time.Time) (*overview, error) {
-	// One snapshot, so the totals and the summary speak of the same moment.
+	var out *overview
+	err := s.snapshot(ctx, func(tx *sql.Tx) (err error) {
+		out, err = s.overviewIn(ctx, tx, userID, now)
+		return err
+	})
+	return out, err
+}
+
+// snapshot lets everything that read asks for speak of the same moment.
+func (s *Service) snapshot(ctx context.Context, read func(*sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	return read(tx)
+}
 
+func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now time.Time) (*overview, error) {
 	var startDay int
 	var zone string
-	err = tx.QueryRowContext(ctx, `SELECT period_start_day, timezone FROM users WHERE id = $1`, userID).Scan(&startDay, &zone)
+	err := tx.QueryRowContext(ctx, `SELECT period_start_day, timezone FROM users WHERE id = $1`, userID).Scan(&startDay, &zone)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +76,30 @@ func (s *Service) overviewAt(ctx context.Context, userID string, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
-	out := &overview{Period: period.Containing(today, startDay), Attention: []attention{}}
+	out := &overview{Period: period.Containing(today, startDay), Attention: []attention{},
+		Market: s.prices(), zone: zone, perRole: map[string]int64{}}
+
+	due, err := dueOn(ctx, tx, userID, today)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range due {
+		out.Attention = append(out.Attention, attention{Type: "recurring", RecurringID: r.ID})
+	}
+
+	recorded, err := within(ctx, tx, userID, out.Period, zone)
+	if err != nil {
+		return nil, err
+	}
+	out.Summary, out.Unrecorded = analysis.Summarize(recorded)
+	if out.Budgets, err = budgetsIn(ctx, tx, userID, recorded, out.Summary); err != nil {
+		return nil, err
+	}
+	for _, b := range out.Budgets {
+		if b.Status == "over" {
+			out.Attention = append(out.Attention, attention{Type: "budget", BudgetID: b.BudgetID})
+		}
+	}
 
 	// What the user put away in the archive is not on the screen either.
 	wallets, err := accounts.query(ctx, tx, "AND archived_at IS NULL ORDER BY sort_order, created_at, id", userID)
@@ -67,6 +112,7 @@ func (s *Service) overviewAt(ctx context.Context, userID string, now time.Time) 
 			continue
 		}
 		out.TotalMoney += w.Fields.balance()
+		out.perRole[w.Fields.Role] += w.Fields.balance()
 		known, err := w.Fields.lastKnown(zone)
 		if err != nil {
 			return nil, err
@@ -76,13 +122,8 @@ func (s *Service) overviewAt(ctx context.Context, userID string, now time.Time) 
 		}
 	}
 	out.Net = out.TotalMoney - out.TotalDebt
-
-	recorded, err := within(ctx, tx, userID, out.Period, zone)
-	if err != nil {
-		return nil, err
-	}
-	out.Summary, out.Unrecorded = analysis.Summarize(recorded)
-	return out, nil
+	out.Goals, out.Emergency, err = goalsAt(ctx, tx, userID, today, out.Period, zone, out.perRole["emergency"], out.perRole["buffer"])
+	return out, err
 }
 
 // lastKnown is the last day on which the user filled in the real balance.
@@ -104,7 +145,7 @@ func (a account) lastKnown(zone string) (time.Time, error) {
 
 func within(ctx context.Context, q querier, userID string, p period.Period, zone string) ([]analysis.Transaction, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), a.role, a.counts_as_need,
+		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), coalesce(t.category_id::text, ''), a.role, a.counts_as_need,
 			coalesce(b.role, ''), coalesce(b.counts_as_need, false)
 		FROM transactions t
 		JOIN accounts a ON a.user_id = t.user_id AND a.id = t.account_id
@@ -121,7 +162,7 @@ func within(ctx context.Context, q querier, userID string, p period.Period, zone
 	var out []analysis.Transaction
 	for rows.Next() {
 		var t analysis.Transaction
-		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.From.Role, &t.From.CountsAsNeed,
+		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.CategoryID, &t.From.Role, &t.From.CountsAsNeed,
 			&t.To.Role, &t.To.CountsAsNeed); err != nil {
 			return nil, err
 		}

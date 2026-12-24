@@ -25,7 +25,7 @@ func (b *books) at(name, moment string) *overview {
 	if err := b.db.QueryRow(`SELECT id FROM users WHERE email = $1`, name+"@example.com").Scan(&id); err != nil {
 		b.Fatal(err)
 	}
-	out, err := NewService(b.db, slog.New(slog.NewTextHandler(io.Discard, nil))).overviewAt(context.Background(), id, now)
+	out, err := NewService(b.db, slog.New(slog.NewTextHandler(io.Discard, nil)), prices).overviewAt(context.Background(), id, now)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -110,4 +110,11 @@ func TestOverview(t *testing.T) {
 		t.Fatalf("answer = %v", answer)
 	}
 	b.do(401, "GET", "/overview", "", nil)
+	// Lists, never null: the app reads them.
+	if answer["market"].(object)["usd"] != 18433.0 {
+		t.Fatalf("market = %v", answer["market"])
+	}
+	if len(rows(answer, "budgets")) != 0 || len(rows(answer, "goals")) != 0 || answer["emergency"] != nil {
+		t.Fatalf("plan = %v", answer)
+	}
 }

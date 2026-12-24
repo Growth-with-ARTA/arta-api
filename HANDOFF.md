@@ -15,6 +15,10 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 - `v0.2.0` (F2.0 sampai F2.2) **terpasang 2026-12-24**: API dengan skema 5, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.2.0). Backup dan pemulihannya diperiksa sebelum migrasi. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk; build web yang sama, diarahkan ke API lokal, diuji di Chrome dengan header produksi.
 - F2.3 **selesai** (2026-12-24): hitungan periode di `internal/analysis`, `GET /overview`, dan Beranda dengan total uang, ke mana uang pergi, serta dompet yang belum dicocokkan. Tidak ada migrasi baru. Diuji dengan tes otomatis (termasuk 500 periode acak: yang belum dialokasikan sama dengan perubahan uang harian) dan di browser pada lebar HP dan desktop.
 - `v0.3.0` (F2.3) **terpasang 2026-12-24**: API, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.3.0). Backup dan pemulihannya diperiksa lebih dulu. Diperiksa: `/health/ready`, `/docs`, penolakan tanpa token, layanan lain di VPS, dan web sampai layar masuk. Di Samsung A35 aplikasi diperbarui langsung dari `v0.1.0`: sesi lama tetap masuk dan tersinkron.
+- F2.4 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/auth/sessions`, `GET /me/export`, `DELETE /me`, uji pengguna A terhadap B di semua alamat API, dan di aplikasi Perangkat, Unduh data, Hapus akun, serta Kebijakan privasi. Tidak ada migrasi baru. Dicoba di Chrome: perangkat lain dikeluarkan, file terunduh, password salah ditolak, lalu akun fiktif dihapus dan barisnya habis dari database. Rilis menunggu alamat kontak ARTA dan persetujuan isi kebijakan privasi.
+- F3.0 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/recurring` dengan `due`, `confirm`, dan `skip` (migrasi 6, hanya menambah tabel dan satu kolom), jatuh tempo di "perhatian", serta tab Rencana di aplikasi. Diuji dengan tes otomatis, termasuk akhir bulan dan delapan konfirmasi serentak, lalu di Chrome pada build rilis. Notifikasi Android belum dicoba di HP.
+- F3.1 dan F3.2 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/budgets`, `/goals`, `/goals/order`, `/goal-entries`, status keluarga dan dana darurat di `PATCH /me`, serta hitungannya di `/overview` (migrasi 7 dan 8, hanya menambah tabel). Diuji dengan tes otomatis dan di Chrome pada lebar HP dan desktop dengan dev server.
+- F4.0 **selesai di kode dan diuji lokal** (2026-12-24), belum dirilis: `/analysis/health` dan tab Wawasan. Bersamanya, atas permintaan pengelola: jenis kelamin, tempat dan tanggal lahir di `/me` (migrasi 9, hanya menambah kolom), serta harga dolar, emas, dan bitcoin dari sumber publik di `/overview`. Server sekarang bertanya ke internet tiap jam untuk harga itu; belum dicoba dari VPS. Diuji dengan tes otomatis, migrasi naik-turun-naik, dan di Chrome pada lebar HP dan desktop dengan dev server.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 22 MB dari batas 256 MB.
@@ -25,12 +29,14 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **F2.4**: sesi, ekspor, hapus akun, dan kebijakan privasi.
+1. **[P]** Alamat kontak ARTA dan persetujuan isi kebijakan privasi. Isi alamatnya di `lib/core/config.dart` (arta-app), lalu rilis F2.4 sampai F4.0 dengan API lebih dulu (migrasi 6 sampai 9). Kebijakan privasinya sekarang juga menyebut data diri. Samsung A35 sudah memakai aplikasi yang lebih baru daripada API `v0.3.0`: anggaran, tujuan, dan transaksi berulang yang dicatat di sana ditolak sampai API dirilis.
 2. **[P]** Masuk di web `v0.3.0`.
+3. Coba pengingat jatuh tempo di HP Android setelah APK baru dipasang, lalu centang di roadmap.
+4. **F4.1**: 50/30/20.
 
 ### Sisa dari F1.4
 
-- **[P]** Setujui akun email kedua di Akun, dan periksa pengirim serta footer emailnya. Paling lambat sebelum F2.4.
+- **[P]** Setujui akun email kedua di Akun, dan periksa pengirim serta footer emailnya. Paling lambat sebelum alamat aplikasi dibagikan.
 - Restart VPS dijadwalkan 2026-12-25 01:30 WIB (timer sekali jalan `arta-restart-once`, backup dulu). Periksa hasilnya: semua container kembali hidup dan `/health/ready` menjawab. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
 - Salinan backup ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.

@@ -28,6 +28,18 @@ func Containing(day time.Time, startDay int) Period {
 	}
 }
 
+// Previous returns the period that ended just before p.
+func (p Period) Previous() Period {
+	return Period{Start: p.Start.AddDate(0, -1, 0), End: p.Start.AddDate(0, 0, -1)}
+}
+
+// Until counts the periods from p up to the one that day belongs to, both
+// included. day is not before p.
+func (p Period) Until(day time.Time) int {
+	last := Containing(day, p.Start.Day()).Start
+	return 12*(last.Year()-p.Start.Year()) + int(last.Month()-p.Start.Month()) + 1
+}
+
 // DateIn returns the date that the moment now has in the time zone.
 func DateIn(now time.Time, zone string) (time.Time, error) {
 	loc, err := time.LoadLocation(zone)
@@ -43,4 +55,18 @@ func (p Period) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{
 		"start": p.Start.Format(time.DateOnly), "end": p.End.Format(time.DateOnly),
 	})
+}
+
+// Next returns the date that comes every so many units after due. Months keep
+// to anchorDay, or to their last day when they are shorter.
+func Next(due time.Time, unit string, every, anchorDay int) time.Time {
+	switch unit {
+	case "day":
+		return due.AddDate(0, 0, every)
+	case "week":
+		return due.AddDate(0, 0, 7*every)
+	}
+	month := due.Month() + time.Month(every)
+	last := time.Date(due.Year(), month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	return time.Date(due.Year(), month, min(anchorDay, last), 0, 0, 0, 0, time.UTC)
 }

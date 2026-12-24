@@ -26,6 +26,8 @@ var (
 		Message: "Akun ini tidak memiliki akses ke ARTA."}
 	errAdminAccount = &httpx.Error{Status: http.StatusConflict, Code: "admin_account",
 		Message: "Akun admin tidak bisa diubah di sini."}
+	errAdminDelete = &httpx.Error{Status: http.StatusConflict, Code: "admin_account",
+		Message: "Akun admin tidak bisa dihapus dari aplikasi."}
 	errDailyCap = &httpx.Error{Status: http.StatusTooManyRequests, Code: "registration_quota",
 		Message: "Kuota pendaftaran hari ini sudah habis. Coba lagi besok.", RetryAfter: time.Hour}
 )

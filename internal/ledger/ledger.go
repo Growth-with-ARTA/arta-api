@@ -18,22 +18,29 @@ import (
 
 	"arta-api/internal/auth"
 	"arta-api/internal/httpx"
+	"arta-api/internal/market"
 )
 
-// Service implements /accounts, /categories, /transactions, /overview and /sync.
+// Service implements /accounts, /categories, /transactions, /recurring,
+// /budgets, /goals, /goal-entries, /overview, /sync and /me/export.
 type Service struct {
-	db  *sql.DB
-	log *slog.Logger
+	db     *sql.DB
+	log    *slog.Logger
+	prices func() *market.Prices
 }
 
-// NewService builds a Service on db.
-func NewService(db *sql.DB, log *slog.Logger) *Service { return &Service{db: db, log: log} }
+// NewService builds a Service on db. prices gives the latest ones, or null.
+func NewService(db *sql.DB, log *slog.Logger, prices func() *market.Prices) *Service {
+	return &Service{db: db, log: log, prices: prices}
+}
 
 // Register adds the endpoints; authenticate runs before each of them.
 func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g := api.Group("", authenticate)
 	g.GET("/sync", s.sync)
 	g.GET("/overview", s.overview)
+	g.GET("/analysis/health", s.health)
+	g.GET("/me/export", s.export)
 	g.GET("/accounts", listAll(s, accounts))
 	register(g, s, "/accounts", accounts)
 	g.POST("/accounts/:id/reconcile", httpx.Handle(s.log, s.reconcile))
@@ -41,6 +48,17 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	register(g, s, "/categories", categories)
 	g.GET("/transactions", s.listTransactions)
 	register(g, s, "/transactions", transactions)
+	g.GET("/recurring", s.listRecurring)
+	g.GET("/recurring/due", s.listDue)
+	register(g, s, "/recurring", recurrings)
+	g.POST("/recurring/:id/confirm", httpx.Handle(s.log, s.confirm))
+	g.POST("/recurring/:id/skip", httpx.Handle(s.log, s.skip))
+	g.GET("/budgets", s.listBudgets)
+	register(g, s, "/budgets", budgets)
+	g.GET("/goals", s.listGoals)
+	register(g, s, "/goals", goals)
+	g.PUT("/goals/order", httpx.Handle(s.log, s.orderGoals))
+	register(g, s, "/goal-entries", goalEntries)
 }
 
 // row is one record of a user. F holds the fields that the user can change; it
@@ -163,12 +181,7 @@ func list[In any, F comparable](ctx context.Context, s *Service, t table[In, F],
 	if err := s.seed(ctx, userID); err != nil {
 		return nil, err
 	}
-	rows, err := t.query(ctx, s.db, "ORDER BY sort_order, created_at, id", userID)
-	items := make([]any, len(rows))
-	for i, r := range rows {
-		items[i] = t.render(r)
-	}
-	return items, err
+	return all(ctx, s.db, t, userID, "sort_order, created_at, id")
 }
 
 func get[In any, F comparable](ctx context.Context, s *Service, t table[In, F], userID, id string) (any, error) {

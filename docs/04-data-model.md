@@ -13,7 +13,7 @@ erDiagram
   accounts |o--o{ transactions : tujuan_transfer
   accounts ||--o{ reconciliations : dicocokkan
   categories |o--o{ transactions : mengelompokkan
-  users ||--o{ recurring_rules : memiliki
+  users ||--o{ recurring : memiliki
   users ||--o{ budgets : memiliki
   categories |o--o{ budgets : dibatasi
   users ||--o{ goals : memiliki
@@ -37,11 +37,11 @@ Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transacti
 
 | Tabel | Kolom penting |
 |---|---|
-| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `change_seq`, `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `ai_enabled`, `ai_consent_at` |
+| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `change_seq`, `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `gender` (`male`, `female`, null), `birth_place`, `birth_date` (ketiganya opsional, migrasi 9), `ai_enabled`, `ai_consent_at` |
 | `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `created_at`, `expires_at`, `revoked_at` |
 | `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `created_at`, `expires_at`, `used_at` |
 
-`emergency_multiplier` kosong berarti memakai default menurut status keluarga ([aturan domain](02-domain-rules.md)). Token yang sudah dicabut tetap disimpan sampai kedaluwarsa, karena dari situ pemakaian ulang ketahuan. Jumlah baris `verify` dalam 24 jam terakhir menjadi hitungan batas email pendaftaran.
+Umur tidak disimpan; server menghitungnya dari `birth_date`. `emergency_multiplier` kosong berarti memakai default menurut status keluarga ([aturan domain](02-domain-rules.md)). Token yang sudah dicabut tetap disimpan sampai kedaluwarsa, karena dari situ pemakaian ulang ketahuan. Jumlah baris `verify` dalam 24 jam terakhir menjadi hitungan batas email pendaftaran.
 
 Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = pending`. Admin ditentukan dari `ADMIN_EMAIL`, bukan dari kolom.
 
@@ -84,7 +84,7 @@ Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = 
 | `merchant`, `note` | text | |
 | `created_at`, `updated_at`, `deleted_at` | timestamptz | hapus lunak untuk urungkan |
 
-`recurring_id` ditambahkan bersama transaksi berulang (F3.0). `original_currency` dan `original_amount` menunggu ada layar yang memakainya.
+`recurring_id` (null, migrasi 6) menunjuk aturan berulang yang dikonfirmasi; hanya server yang mengisinya. `original_currency` dan `original_amount` menunggu ada layar yang memakainya.
 
 Constraint (ditegakkan di database, bukan hanya di kode):
 
@@ -99,10 +99,10 @@ Indeks: `(user_id, occurred_at desc, id desc)`, `(user_id, account_id, occurred_
 
 | Tabel | Kolom penting |
 |---|---|
-| `recurring_rules` | `type`, `account_id`, `to_account_id`, `amount`, `fee`, `category_id`, `merchant`, `note`, `unit` (`day`, `week`, `month`), `every`, `anchor_day`, `next_due`, `active` |
-| `budgets` | `category_id` (null = total), `amount`, `active` |
-| `goals` | `name`, `kind` (`general`, `emergency`, `education`), `target_amount` (null untuk darurat), `deadline`, `priority` (1 sampai 3), `sort_order`, `status` |
-| `goal_entries` | `goal_id`, `amount` (bertanda), `transaction_id`, `occurred_on`, `note` |
+| `recurring` (migrasi 6) | `type`, `account_id`, `to_account_id`, `amount`, `fee`, `category_id`, `merchant`, `note`, `unit` (`day`, `week`, `month`), `every`, `anchor_day` (diisi server dari `next_due`), `next_due`, `deleted_at` |
+| `budgets` (migrasi 7) | `category_id` (null = total), `amount`, `deleted_at`; unik per kategori selama belum dihapus |
+| `goals` (migrasi 8) | `name`, `kind` (`general`, `emergency`, `education`), `target_amount` (null untuk darurat), `deadline`, `priority` (1 sampai 3), `sort_order` (null sampai pengguna mengatur urutan), `status`; hanya satu dana darurat di luar arsip |
+| `goal_entries` (migrasi 8) | `goal_id`, `amount` (bertanda, mengikuti transaksinya), `transaction_id`, `occurred_on`, `note`, `deleted_at`; unik per transaksi selama belum dihapus |
 | `reconciliations` | `account_id`, `reconciled_at`, `recorded_balance`, `actual_balance`, `adjustment_id` (null bila selisih nol) |
 
 Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, sehingga "urungkan" mengembalikan progresnya.

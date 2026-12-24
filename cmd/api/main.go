@@ -22,6 +22,7 @@ import (
 	"arta-api/internal/httpx"
 	"arta-api/internal/ledger"
 	"arta-api/internal/mail"
+	"arta-api/internal/market"
 )
 
 func main() {
@@ -62,7 +63,8 @@ func run(log *slog.Logger) error {
 	}
 	api := router.Group("/api/v1")
 	accounts.Register(api)
-	ledger.NewService(db, log).Register(api, accounts.Authenticate)
+	prices := market.NewSource()
+	ledger.NewService(db, log, prices.Latest).Register(api, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -74,9 +76,15 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	go daily(ctx, func(ctx context.Context) {
+	go repeat(ctx, 24*time.Hour, func(ctx context.Context) {
 		if err := accounts.Cleanup(ctx); err != nil && ctx.Err() == nil {
 			log.Error("cleanup failed", "error", err)
+		}
+	})
+	// They change once a day, at no fixed hour.
+	go repeat(ctx, time.Hour, func(ctx context.Context) {
+		if err := prices.Refresh(ctx); err != nil && ctx.Err() == nil {
+			log.Warn("no new prices", "error", err)
 		}
 	})
 
@@ -134,9 +142,9 @@ func newAuth(cfg config.Config, db *sql.DB, log *slog.Logger) (*auth.Service, er
 	}, log), nil
 }
 
-// daily runs work now and then once a day until ctx ends.
-func daily(ctx context.Context, work func(context.Context)) {
-	ticker := time.NewTicker(24 * time.Hour)
+// repeat runs work now and then after every interval until ctx ends.
+func repeat(ctx context.Context, interval time.Duration, work func(context.Context)) {
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		work(ctx)

@@ -422,18 +422,20 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 	token, tokenHash := newToken()
 	// The conditions hold off a login that raced with a password reset or a
 	// revoked approval.
-	result, err := s.db.ExecContext(ctx, `
+	var family string
+	err = s.db.QueryRowContext(ctx, `
 		INSERT INTO refresh_tokens (user_id, family_id, token_hash, user_agent, expires_at)
 		SELECT id, gen_random_uuid(), $3, $4, $5 FROM users
-		WHERE id = $1 AND password_hash = $2 AND status = 'active' FOR SHARE`,
-		u.ID, hash, tokenHash, trimUserAgent(userAgent), time.Now().Add(s.cfg.RefreshTTL))
+		WHERE id = $1 AND password_hash = $2 AND status = 'active' FOR SHARE
+		RETURNING family_id`,
+		u.ID, hash, tokenHash, trimUserAgent(userAgent), time.Now().Add(s.cfg.RefreshTTL)).Scan(&family)
+	if errors.Is(err, sql.ErrNoRows) {
+		return session{}, errCredentials
+	}
 	if err != nil {
 		return session{}, err
 	}
-	if n, err := result.RowsAffected(); err != nil || n == 0 {
-		return session{}, errors.Join(err, errCredentials)
-	}
-	return s.newSession(u, token)
+	return s.newSession(u, family, token)
 }
 
 // refresh exchanges a refresh token for a new pair. Using a token twice means
@@ -441,6 +443,7 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 func (s *Service) refresh(ctx context.Context, userAgent, token string) (session, error) {
 	var (
 		u        user
+		family   string
 		newRaw   string
 		rejected error
 	)
@@ -458,7 +461,6 @@ func (s *Service) refresh(ctx context.Context, userAgent, token string) (session
 		if err != nil {
 			return err
 		}
-		var family string
 		var revoked, expired, justRotated bool
 		if err := tx.QueryRowContext(ctx, `
 			SELECT t.family_id, t.revoked_at IS NOT NULL, t.expires_at <= now(),
@@ -495,7 +497,7 @@ func (s *Service) refresh(ctx context.Context, userAgent, token string) (session
 	if err != nil {
 		return session{}, err
 	}
-	return s.newSession(u, newRaw)
+	return s.newSession(u, family, newRaw)
 }
 
 // logout ends the session of the token. An unknown token is already logged out.
@@ -522,8 +524,8 @@ func revokeFamily(ctx context.Context, tx *sql.Tx, family string) error {
 	return err
 }
 
-func (s *Service) newSession(u user, refreshToken string) (session, error) {
-	access, err := signAccessToken(s.cfg.AccessSecret, u.ID, time.Now(), s.cfg.AccessTTL)
+func (s *Service) newSession(u user, sessionID, refreshToken string) (session, error) {
+	access, err := signAccessToken(s.cfg.AccessSecret, u.ID, sessionID, time.Now(), s.cfg.AccessTTL)
 	if err != nil {
 		return session{}, err
 	}

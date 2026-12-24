@@ -73,3 +73,52 @@ func TestDateInJakartaMidnight(t *testing.T) {
 		}
 	}
 }
+
+func TestNext(t *testing.T) {
+	for _, tt := range []struct {
+		due    string
+		unit   string
+		every  int
+		anchor int
+		want   string
+	}{
+		{"2026-12-31", "day", 1, 31, "2027-01-01"},
+		{"2026-12-25", "week", 2, 25, "2027-01-08"},
+		{"2026-12-25", "month", 1, 25, "2027-01-25"},
+		// The 31st stays the 31st, also after a shorter month.
+		{"2027-01-31", "month", 1, 31, "2027-02-28"},
+		{"2027-02-28", "month", 1, 31, "2027-03-31"},
+		{"2028-01-31", "month", 1, 31, "2028-02-29"},
+		{"2027-03-31", "month", 1, 31, "2027-04-30"},
+		{"2026-11-30", "month", 3, 30, "2027-02-28"},
+		{"2028-02-29", "month", 12, 29, "2029-02-28"},
+		{"2026-12-31", "month", 365, 31, "2057-05-31"},
+	} {
+		due, err := time.Parse(time.DateOnly, tt.due)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := Next(due, tt.unit, tt.every, tt.anchor).Format(time.DateOnly); got != tt.want {
+			t.Errorf("%s + %d %s = %s, want %s", tt.due, tt.every, tt.unit, got, tt.want)
+		}
+	}
+}
+
+func TestPreviousAndUntil(t *testing.T) {
+	date := func(text string) time.Time {
+		day, err := time.Parse(time.DateOnly, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return day
+	}
+	p := Containing(date("2027-01-10"), 25) // 25 December to 24 January
+	if before := p.Previous(); !before.Start.Equal(date("2026-11-25")) || !before.End.Equal(date("2026-12-24")) {
+		t.Errorf("previous = %+v", before)
+	}
+	for day, want := range map[string]int{"2027-01-10": 1, "2027-01-24": 1, "2027-01-25": 2, "2027-12-25": 13} {
+		if got := p.Until(date(day)); got != want {
+			t.Errorf("until %s = %d, want %d", day, got, want)
+		}
+	}
+}

@@ -92,7 +92,7 @@ func TestLimiter(t *testing.T) {
 
 func TestAccessToken(t *testing.T) {
 	secret, now := []byte("0123456789abcdef0123456789abcdef"), time.Now()
-	signed, err := signAccessToken(secret, "user-1", now, 15*time.Minute)
+	signed, err := signAccessToken(secret, "user-1", "session-1", now, 15*time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -150,6 +150,17 @@ func TestProfile(t *testing.T) {
 		patch(`{"period_start_day": `+day+`}`, 422, "validation_failed")
 	}
 	patch(`{"display_name": " "}`, 422, "validation_failed")
+	acc = patch(`{"gender": "male", "birth_place": " Bandung ", "birth_date": "1998-02-28"}`, 200, "")
+	if acc["gender"] != "male" || acc["birth_place"] != "Bandung" || acc["birth_date"] != "1998-02-28" || acc["age"].(float64) < 28 {
+		t.Fatalf("after the person = %v", acc)
+	}
+	for _, bad := range []string{`"gender": "x"`, `"birth_date": "3000-01-01"`, `"birth_date": "1998-02-30"`, `"birth_place": "a\nb"`} {
+		patch(`{`+bad+`}`, 422, "validation_failed")
+	}
+	acc = patch(`{"gender": "", "birth_place": "", "birth_date": ""}`, 200, "")
+	if acc["gender"] != nil || acc["birth_place"] != nil || acc["birth_date"] != nil || acc["age"] != nil {
+		t.Fatalf("after clearing = %v", acc)
+	}
 	patch(`{"period_start_day": "25"}`, 400, "invalid_json")
 	e.send("PATCH", "/me", "", `{}`, 401, "invalid_session", nil)
 	// Neither the email nor the rights can be changed this way.
@@ -179,8 +190,8 @@ func TestAccessTokenChecks(t *testing.T) {
 		return token
 	}
 	later := jwt.NewNumericDate(now.Add(time.Hour))
-	expired, _ := signAccessToken(secret, id, now.Add(-time.Hour), time.Minute)
-	unknown, _ := signAccessToken(secret, "00000000-0000-4000-8000-000000000000", now, time.Hour)
+	expired, _ := signAccessToken(secret, id, "", now.Add(-time.Hour), time.Minute)
+	unknown, _ := signAccessToken(secret, "00000000-0000-4000-8000-000000000000", "", now, time.Hour)
 	for name, token := range map[string]string{
 		"none":          "",
 		"garbage":       "abc",

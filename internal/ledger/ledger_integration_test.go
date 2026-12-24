@@ -20,6 +20,7 @@ import (
 
 	"arta-api/internal/auth"
 	"arta-api/internal/httpx"
+	"arta-api/internal/market"
 	"arta-api/internal/testdb"
 )
 
@@ -33,6 +34,8 @@ type env struct {
 
 type object = map[string]any
 
+func prices() *market.Prices { return &market.Prices{Date: "2026-12-24", USD: 18433} }
+
 func setup(t *testing.T) *env {
 	t.Helper()
 	db := testdb.New(t)
@@ -43,7 +46,9 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	accounts := auth.NewService(auth.Config{AccessSecret: secret}, db, nil, log)
-	NewService(db, log).Register(router.Group("/api/v1"), accounts.Authenticate)
+	api := router.Group("/api/v1")
+	accounts.Register(api)
+	NewService(db, log, prices).Register(api, accounts.Authenticate)
 	return &env{T: t, db: db, router: router}
 }
 

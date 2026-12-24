@@ -57,6 +57,13 @@ func (s *Service) Register(api *gin.RouterGroup) {
 		out, err := s.updateProfile(c.Request.Context(), UserID(c), in)
 		return http.StatusOK, out, err
 	}))
+	signedIn.DELETE("/me", httpx.Handle(s.log, func(c *gin.Context, in struct {
+		Password string `json:"password"`
+	}) (int, any, error) {
+		return http.StatusNoContent, nil, s.deleteAccount(c.Request.Context(), c.ClientIP(), current(c), in.Password)
+	}))
+	signedIn.GET("/auth/sessions", s.listSessions)
+	signedIn.DELETE("/auth/sessions/:id", s.endSession)
 	admin := signedIn.Group("/admin", s.requireAdmin)
 	admin.GET("/registrations", s.listRegistrations)
 	admin.POST("/registrations/:id/approve", s.decide("active"))
