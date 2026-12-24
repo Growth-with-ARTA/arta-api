@@ -5,17 +5,17 @@ Terakhir diperbarui: 2026-12-24. Perbarui file ini setiap kali sebuah fase seles
 ## Posisi sekarang
 
 - Dokumen produk dan teknis ada di `docs/`.
-- F1.0: repo publik [arta-api](https://github.com/Growth-with-ARTA/arta-api) dan [arta-app](https://github.com/Growth-with-ARTA/arta-app) sudah dibuat dan berisi dokumen. Sisa dari pengelola: angka `available` dari preflight VPS.
+- F1.0: repo publik [arta-api](https://github.com/Growth-with-ARTA/arta-api) dan [arta-app](https://github.com/Growth-with-ARTA/arta-app) sudah dibuat dan berisi dokumen.
 - F1.1 **selesai**: kerangka API (config, router, health, `/docs`, migrasi ekstensi, Dockerfile, CI) dan kerangka aplikasi (tema gelap kaca, Figtree, MVVM, router, tata letak adaptif, klien API, ikon) sudah diuji lokal (API, web, build APK; belum di HP sungguhan). Di-push ke `main` dan CI hijau di kedua repo pada 2026-12-24.
 - F1.2 **selesai**: `/auth/*` di API dan layar masuk, daftar, verifikasi, menunggu persetujuan, lupa password, dan atur ulang password di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser bersama Mailpit: daftar, verifikasi, "menunggu persetujuan", akun admin langsung masuk, atur ulang password, muat ulang halaman, dan dua tab sekaligus. APK rilis berhasil dibangun, belum dijalankan di HP. CI hijau.
 - F1.3 **selesai**: `GET /me`, `/admin/registrations`, email antrean dan persetujuan, serta Beranda, Akun, dan Setujui pengguna baru di aplikasi. Diuji 2026-12-24 dengan tes otomatis dan di browser: akun disetujui dari aplikasi lalu bisa masuk, dan akun yang dicabut ditolak pada permintaan berikutnya; aplikasi kembali ke layar masuk saat dibuka lagi atau saat memanggil API.
 - F1.4 **disiapkan, menunggu pengelola**: workflow rilis kedua repo, berkas [`deploy/`](deploy/), dan header web. Diuji lokal: image berjalan dalam mode produksi dengan batas 256 MB, blok Caddy valid, backup dan pemulihan berhasil, APK bertanda tangan dengan kunci percobaan, web produksi jalan dengan CSP. Belum ada tag, rilis, atau perubahan di VPS.
-- Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; pembukaannya dibuat lebih dramatis dan menunggu penilaiannya.
+- Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md), belum dibangun), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Belum ada deployment.
 - Tempat produksi yang direncanakan: VPS 2 vCPU / 4 GB / 20 GB yang juga menjalankan layanan lain.
 - Panel VPS pada 2026-12-23: CPU 19%, RAM 86%, uptime 15 hari.
-- Preflight 2026-12-23: ruang disk kosong 7,2 GB (lolos, minimal 3 GB). Kolom `available` dari `free -h` belum tercatat.
+- Preflight 2026-12-24: `available` 2,0 GB (minimal 500 MB), disk kosong 7,3 GB (minimal 3 GB). Lolos.
 
 ## Langkah berikutnya
 
@@ -23,7 +23,6 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 1. F1.4 menunggu pengelola, urutannya di bawah.
 2. F2.0 (dompet, utang, kategori, SQLite) tidak bergantung pada rilis dan bisa dikerjakan lebih dulu bila pengelola memintanya.
-3. Penilaian pengelola atas animasi pembuka ([panduan desain](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/03-design-guidelines.md)).
 
 ### Rilis pertama
 
@@ -55,7 +54,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 | Fase | Dari pengelola | Bisa dibuat agen |
 |---|---|---|
 | F1.2 (lokal) | `ADMIN_EMAIL` | |
-| F1.4 (VPS) | `ADMIN_EMAIL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, angka `free -h` | password di `DATABASE_URL`, `JWT_ACCESS_SECRET`, `TRUSTED_PROXIES`; `WEB_BASE_URL` dan `WEB_ORIGINS` setelah alamat Pages ada |
+| F1.4 (VPS) | `ADMIN_EMAIL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | password di `DATABASE_URL`, `JWT_ACCESS_SECRET`, `TRUSTED_PROXIES`; `WEB_BASE_URL` dan `WEB_ORIGINS` setelah alamat Pages ada |
 | F5.0 (AI) | `AI_API_KEY` | |
 
 ## Belum diverifikasi
@@ -63,7 +62,6 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 - Tema baru di HP sungguhan.
 - `drift` di web: penyimpanan dan header yang dibutuhkan (diuji di F2.0).
 
-- Memori VPS yang benar-benar tersisa (`free -h`, kolom `available`).
 - Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Tool calling pada tiap penyedia di `AI_PROVIDER_ORDER` (diuji di F5.0).
 - Kualitas pencarian `bge-m3` untuk catatan transaksi bahasa Indonesia (diuji dengan set evaluasi di F5.2).
@@ -99,7 +97,6 @@ Usulan agen yang sudah ditulis di dokumen tetapi **belum dikonfirmasi** pengelol
 
 - Saat offline, saldo menampilkan angka server terakhir; transaksi tertunda tidak mengubahnya ([ADR 0005 aplikasi](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/adr/0005-offline-first-sqlite.md)).
 - Konflik data ditanyakan ke pengguna, bukan "tulisan terakhir menang" ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)).
-- Animasi pembuka.
 
 Lainnya:
 

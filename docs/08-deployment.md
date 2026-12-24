@@ -129,7 +129,7 @@ Periksa juga bahwa layanan lain di VPS masih menjawab.
 
 ## Akun admin
 
-Tautan verifikasi membuka aplikasi web, jadi akun admin baru bisa dibuat setelah API **dan** web sama-sama hidup, serta `WEB_BASE_URL` sudah diisi. Lakukan segera, sebelum alamat aplikasi dibagikan: daftar dengan alamat `ADMIN_EMAIL`, buka email verifikasi, isi password, lalu masuk. Menu **Persetujuan pendaftaran** muncul di Pengaturan.
+Tautan verifikasi membuka aplikasi web, jadi akun admin baru bisa dibuat setelah API **dan** web sama-sama hidup, serta `WEB_BASE_URL` sudah diisi. Lakukan segera, sebelum alamat aplikasi dibagikan: daftar dengan alamat `ADMIN_EMAIL`, buka email verifikasi, isi password, lalu masuk. **Setujui pengguna baru** muncul di Akun.
 
 ## Backup
 
