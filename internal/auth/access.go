@@ -41,18 +41,21 @@ type account struct {
 	BirthPlace *string `json:"birth_place"`
 	BirthDate  *string `json:"birth_date"`
 	Age        *int    `json:"age"` // in whole years today, where the user lives
+
+	// AIEnabled is false until the user agreed; then nothing goes to a model.
+	AIEnabled bool `json:"ai_enabled"`
 }
 
 const accountColumns = `id, email, display_name, period_start_day, timezone,
 	marital_status, has_children, plans_children, emergency_basis, emergency_multiplier,
-	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD')`
+	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled`
 
 func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	var acc account
 	var zone string
 	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone,
 		&acc.MaritalStatus, &acc.HasChildren, &acc.PlansChildren, &acc.EmergencyBasis, &acc.EmergencyMultiplier,
-		&acc.Gender, &acc.BirthPlace, &acc.BirthDate); err != nil {
+		&acc.Gender, &acc.BirthPlace, &acc.BirthDate, &acc.AIEnabled); err != nil {
 		return account{}, err
 	}
 	today, err := period.DateIn(time.Now(), zone)
@@ -192,6 +195,19 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay,
 		in.MaritalStatus, in.HasChildren, in.PlansChildren, in.EmergencyBasis, in.EmergencyMultiplier,
 		in.Gender, in.BirthPlace, in.BirthDate))
+}
+
+// setAIConsent keeps the moment of the last agreement, also after it is
+// withdrawn. Package ai reads ai_enabled again before everything it sends.
+func (s *Service) setAIConsent(ctx context.Context, userID string, enabled *bool) (account, error) {
+	if enabled == nil {
+		return account{}, httpx.Invalid(map[string]string{"enabled": "Pilih setuju atau tidak."})
+	}
+	return s.scanAccount(s.db.QueryRowContext(ctx, `
+		UPDATE users SET ai_enabled = $2,
+			ai_consent_at = CASE WHEN $2 AND NOT ai_enabled THEN now() ELSE ai_consent_at END,
+			updated_at = now()
+		WHERE id = $1 RETURNING `+accountColumns, userID, *enabled))
 }
 
 func parseAccessToken(secret []byte, token string) (claims accessClaims, err error) {

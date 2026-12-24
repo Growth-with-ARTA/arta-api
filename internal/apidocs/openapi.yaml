@@ -436,6 +436,42 @@ paths:
           $ref: "#/components/responses/TooMany"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/me/ai-consent:
+    put:
+      tags: [me]
+      operationId: setAiConsent
+      summary: Setujui atau cabut AI
+      description: >-
+        AI mati sampai pengguna menyetujuinya. Tanpa persetujuan, tidak ada data
+        yang dikirim ke penyedia model bahasa. Butuh koneksi.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+                  examples: [true]
+      responses:
+        "200":
+          description: Akun sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/me/export:
     get:
       tags: [me]
@@ -2150,7 +2186,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age]
+      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
       properties:
         id:
           type: string
@@ -2200,6 +2236,10 @@ components:
           type: [integer, "null"]
           description: Umur hari ini dalam tahun penuh, dihitung dari `birth_date`.
           examples: [28]
+        ai_enabled:
+          type: boolean
+          description: Pengguna sudah menyetujui AI, lewat `PUT /me/ai-consent`.
+          examples: [false]
         period_start_day:
           $ref: "#/components/schemas/PeriodStartDay"
         period:
@@ -2241,7 +2281,7 @@ components:
           examples: [true]
     Export:
       type: object
-      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations]
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage]
       properties:
         exported_at:
           type: string
@@ -2362,6 +2402,29 @@ components:
                 type: [string, "null"]
                 format: uuid
                 examples: [7f1c2a9e-0000-4000-8000-000000000021]
+        ai_usage:
+          type: array
+          description: Pemakaian AI per hari, tanpa isi pertanyaan.
+          items:
+            type: object
+            required: [day, requests, tokens_in, tokens_out, cost_usd]
+            properties:
+              day:
+                type: string
+                format: date
+                examples: ["2026-12-24"]
+              requests:
+                type: integer
+                examples: [3]
+              tokens_in:
+                type: integer
+                examples: [18000]
+              tokens_out:
+                type: integer
+                examples: [2100]
+              cost_usd:
+                type: number
+                examples: [0.0015]
     MeUpdate:
       type: object
       properties:

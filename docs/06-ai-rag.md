@@ -143,6 +143,9 @@ Model default `deepseek/deepseek-v4.1-flash-1017`.
 ```json
 {
   "model": "deepseek/deepseek-v4.1-flash-1017",
+  "stream": true,
+  "max_tokens": 900,
+  "reasoning": {"effort": "none"},
   "provider": {
     "order": ["cohere/fp8", "cloudflare", "inference-net/fp8"],
     "allow_fallbacks": true,
@@ -165,7 +168,11 @@ Potret 2026-12-23 (USD per 1 juta token; uptime 1 hari):
 - Tidak ada penyedia yang dijamin selalu hidup. Perlindungannya adalah urutan cadangan.
 - `max_price` mencegah cadangan jatuh ke jalur mahal.
 - Jangan memakai filter `quantizations: ["fp8"]`: Cloudflare melapor `unknown` dan akan tersaring.
-- Di F5.0, uji tool calling pada tiap penyedia di `order`, lalu catat penyedia yang melayani tiap respons.
+- `reasoning` dimatikan. Bawaan model ini `high`, dan token penalaran ikut memakan `max_tokens`, sehingga jawabannya bisa kosong.
+- `zdr: true` saja belum cukup. Bila akun OpenRouter belum disetel ke **ZDR only**, penyedia "Safety Retention", yang boleh menyimpan permintaan untuk mencegah penyalahgunaan, tetap ikut dipilih ([aturannya](https://openrouter.ai/docs/guides/features/zdr)). Setelan itu ada di akun, bukan di permintaan.
+- OpenRouter memeriksa semua permintaan untuk konten pelecehan anak dan bisa menyimpan yang dicurigai, juga pada jalur ZDR. Kebijakan privasi di aplikasi menyebutnya.
+- Sebelum memakai kunci, model, atau penyedia baru, jalankan `go run ./cmd/aicheck`. Perintah ini mengajukan pertanyaan fiktif ke tiap penyedia di `order`, tanpa cadangan: tool harus dipanggil dengan argumen yang benar, dan angka dari tool harus muncul di jawaban.
+- Diperiksa lagi 2026-12-24 di daftar endpoint OpenRouter: ketiganya masuk daftar ZDR, di bawah `max_price`, dan mendukung `tools`. Pemanggilannya sendiri belum diuji.
 - Ada snapshot lebih baru, `-1214` (14 Desember 2026). Pindah hanya setelah lolos set evaluasi.
 
 Sumber harga: [endpoint model di OpenRouter](https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints), [aturan routing](https://openrouter.ai/docs/guides/routing/provider-selection).
@@ -181,15 +188,19 @@ Perkiraan satu pertanyaan (2 panggilan, total 6.000 token masuk dan 700 keluar) 
 | Biaya global per bulan | USD 5 |
 | Token keluaran per jawaban | 900 |
 
+Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. `Begin` menghitung satu pesan pengguna, `Ask` memanggil model. Keduanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
+
+Biaya dicatat dari `usage.cost` milik OpenRouter. Bila jawaban terputus sebelum biayanya tiba, dicatat perkiraan tertinggi menurut `max_price`. Menghapus akun ikut menghapus catatan biayanya dari jumlah bulan ini.
+
 Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengaman kedua.
 
 ## Persetujuan dan privasi
 
-- AI mati sampai pengguna menyetujuinya di onboarding atau pengaturan.
-- Layar persetujuan menyebut apa yang dikirim, lewat penyedia tanpa retensi data (ZDR):
+- AI mati sampai pengguna menyetujuinya di tab Tanya, atau di Akun, Privasi dan AI. Di tempat yang sama persetujuannya dicabut.
+- Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
   - pertanyaan, angka hitungan, dan potongan catatan yang relevan, ke model bahasa.
-- Email, password, dan token tidak pernah dikirim ke model.
+- Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
 
 ## Evaluasi
 

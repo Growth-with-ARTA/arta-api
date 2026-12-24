@@ -38,20 +38,22 @@ flowchart LR
 
 ## Struktur kode
 
-Yang sudah ada sampai F4.4: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator, 50/30/20, tangga, alokasi, compounding), `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
+Yang sudah ada sampai F5.0: `cmd/`, `auth`, `ledger`, `analysis` (ringkasan periode, anggaran, tujuan, indikator, 50/30/20, tangga, alokasi, compounding), `ai`, `market`, `period`, `apidocs`, `mail`, `config`, `httpx`, `db`, `testdb`. Sisanya rencana.
 
 ```text
 cmd/
   api/            server HTTP + worker dalam satu proses
   migrate/        migrasi (dijalankan sebelum api)
   healthcheck/    dipakai Docker (image distroless tanpa shell)
+  aicheck/        menguji tool calling pada tiap penyedia
 internal/
   auth/           akun, sesi, profil, persetujuan
   ledger/         dompet, kategori, transaksi, berulang, anggaran, tujuan, ringkasan, GET /sync, versi, dan konflik
   period/         fungsi periode
   market/         harga dolar, emas, dan bitcoin
   analysis/       indikator, 50/30/20, alokasi, tangga, compounding
-  insight/  chat/  ai/        (klien OpenRouter, definisi tool)
+  ai/             satu-satunya jalan ke model: klien OpenRouter, persetujuan, kuota, anggaran
+  insight/  chat/
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/

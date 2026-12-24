@@ -44,6 +44,10 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'recorded_balance', recorded_balance, 'actual_balance', actual_balance,
 				'adjustment_id', adjustment_id) ORDER BY reconciled_at, id), '[]')
 			FROM reconciliations WHERE user_id = $1`,
+		"ai_usage": `SELECT coalesce(json_agg(json_build_object(
+				'day', day, 'requests', requests, 'tokens_in', tokens_in,
+				'tokens_out', tokens_out, 'cost_usd', cost_usd) ORDER BY day), '[]')
+			FROM ai_usage WHERE user_id = $1`,
 	} {
 		var data []byte
 		if err := tx.QueryRowContext(ctx, query, userID).Scan(&data); err != nil {

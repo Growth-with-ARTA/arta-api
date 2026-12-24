@@ -49,6 +49,8 @@ func TestLoad(t *testing.T) {
 	for key, bad := range map[string]string{
 		"TRUSTED_PROXIES": "0.0.0.0/0", "JWT_ACCESS_SECRET": "short", "JWT_ACCESS_TTL": "0s", "JWT_REFRESH_TTL": "30",
 		"WEB_BASE_URL": "a.example", "REGISTRATION_EMAILS_PER_DAY": "-1", "SMTP_PORT": "x", "SMTP_FROM": "ARTA",
+		"AI_BASE_URL": "http://ai.example", "AI_MAX_PRICE_PROMPT": "NaN", "AI_MAX_PRICE_COMPLETION": "0",
+		"AI_GLOBAL_MONTHLY_BUDGET_USD": "-5", "AI_USER_DAILY_MESSAGES": "0",
 	} {
 		tests = append(tests, test{name: "bad " + key, env: production(map[string]string{key: bad}), wantErr: true})
 	}

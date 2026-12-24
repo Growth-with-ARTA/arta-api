@@ -65,6 +65,11 @@ func fill(e *env, name string) *books {
 	e.do(201, "POST", "/accounts/"+b.bri+"/reconcile", b.token,
 		object{"id": uuid.NewString(), "actual_balance": 890000, "recorded_balance": 899000})
 
+	if _, err := e.db.Exec(`INSERT INTO ai_usage (user_id, day, requests)
+		SELECT id, '2026-12-24', 2 FROM users WHERE email = $1`, name+"@example.com"); err != nil {
+		e.Fatal(err)
+	}
+
 	salt := make([]byte, 16)
 	b64 := base64.RawStdEncoding.EncodeToString
 	hash := fmt.Sprintf("$argon2id$v=19$m=64,t=1,p=1$%s$%s", b64(salt), b64(argon2.IDKey([]byte("rahasia sekali"), salt, 1, 64, 1, 32)))
@@ -178,6 +183,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 		"GET /me":                    {{status: 200}},
 		"PATCH /me":                  {{status: 200, body: object{"id": id, "user_id": id, "display_name": "Ada"}}},
 		"DELETE /me":                 {{status: 422, body: object{"id": id, "user_id": id, "password": "bukan yang ini"}}},
+		"PUT /me/ai-consent":         {{status: 200, body: object{"id": id, "user_id": id, "enabled": true}}},
 		"GET /me/export":             {{status: 200}, {status: 200, path: "/me/export?user_id=" + id}},
 		"GET /auth/sessions":         {{status: 200}},
 		"GET /sync":                  {{status: 200}, {status: 200, path: "/sync?user_id=" + id}},

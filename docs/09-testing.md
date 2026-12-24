@@ -9,7 +9,7 @@
 | 50/30/20 | properti | `belum_dialokasikan` = perubahan dompet `daily` tanpa saldo awal dan penyesuaian (utang berpenanda kebutuhan hanya menerima pembayaran); rincian berjumlah sama dengan kebutuhan dan keinginan |
 | Rencana alokasi | properti | kebutuhan + keinginan + tabungan = pendapatan + kekurangan; baris berjumlah sama dengan bagiannya; tidak melebihi sisa utang |
 | Urungkan | integrasi | hapus lalu pulihkan transaksi mengembalikan saldo dan progres tujuan |
-| Persetujuan AI | integrasi | tanpa persetujuan tidak ada pekerjaan embedding; pencabutan menghapus vektor |
+| Persetujuan AI | integrasi | tanpa persetujuan, kunci, kuota, atau anggaran, penyedia tiruan tidak menerima satu permintaan pun; dicabut di antara dua putaran; dua pertanyaan bersamaan tidak berebut jatah terakhir. Sejak F5.2: tidak ada pekerjaan embedding, dan pencabutan menghapus vektor |
 | Constraint transaksi | integrasi | transfer ke dompet yang sama ditolak |
 | Idempotensi | integrasi | POST dengan UUID sama tidak menggandakan |
 | Otorisasi | integrasi | pengguna A tidak bisa mengakses data B, semua endpoint |

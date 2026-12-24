@@ -38,6 +38,25 @@ type Config struct {
 	SMTPUsername string
 	SMTPPassword string
 	SMTPFrom     mail.Address
+
+	AI AI
+}
+
+// AI is the language model behind Tanya ARTA. Without a Key it is off, and the
+// API runs as usual.
+type AI struct {
+	BaseURL string
+	Key     string
+	Model   string
+	// Providers in the order to try them, as OpenRouter names them.
+	Providers []string
+	// In US dollars per million tokens. A dearer provider is never used.
+	MaxPricePrompt     float64
+	MaxPriceCompletion float64
+
+	UserDailyMessages int
+	// MonthlyBudget is in US dollars, for all users together.
+	MonthlyBudget float64
 }
 
 // Production reports whether APP_ENV is "production".
@@ -90,7 +109,48 @@ func Load(getenv func(string) string) (Config, error) {
 	if err := cfg.loadAuth(get); err != nil {
 		return Config{}, err
 	}
+	if err := cfg.loadAI(get); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+func (c *Config) loadAI(get func(key, fallback string) string) error {
+	c.AI = AI{
+		BaseURL: strings.TrimRight(get("AI_BASE_URL", "https://openrouter.ai/api/v1"), "/"),
+		Key:     get("AI_API_KEY", ""),
+		Model:   get("AI_MODEL", "deepseek/deepseek-v4.1-flash-1017"),
+	}
+	u, err := url.Parse(c.AI.BaseURL)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || c.Production())) {
+		return errors.New("AI_BASE_URL must look like https://openrouter.ai/api/v1")
+	}
+	for _, provider := range strings.Split(get("AI_PROVIDER_ORDER", "cohere/fp8,cloudflare,inference-net/fp8"), ",") {
+		if provider = strings.TrimSpace(provider); provider != "" {
+			c.AI.Providers = append(c.AI.Providers, provider)
+		}
+	}
+	if len(c.AI.Providers) == 0 {
+		return errors.New("AI_PROVIDER_ORDER must name a provider")
+	}
+	for _, number := range []struct {
+		key, fallback string
+		into          *float64
+	}{
+		{"AI_MAX_PRICE_PROMPT", "0.30", &c.AI.MaxPricePrompt},
+		{"AI_MAX_PRICE_COMPLETION", "1.20", &c.AI.MaxPriceCompletion},
+		{"AI_GLOBAL_MONTHLY_BUDGET_USD", "5", &c.AI.MonthlyBudget},
+	} {
+		// Written this way round, NaN fails too.
+		if *number.into, err = strconv.ParseFloat(get(number.key, number.fallback), 64); err != nil ||
+			!(*number.into > 0 && *number.into <= 1000) {
+			return fmt.Errorf("%s must be an amount in US dollars like %s", number.key, number.fallback)
+		}
+	}
+	if c.AI.UserDailyMessages, err = strconv.Atoi(get("AI_USER_DAILY_MESSAGES", "30")); err != nil || c.AI.UserDailyMessages < 1 {
+		return errors.New("AI_USER_DAILY_MESSAGES must be a positive integer")
+	}
+	return nil
 }
 
 // loadAuth reads what registration, sessions and mail need. Development falls

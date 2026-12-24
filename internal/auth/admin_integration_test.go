@@ -317,3 +317,43 @@ func TestAdminAccountCannotBeRejected(t *testing.T) {
 		t.Fatalf("active = %+v", got)
 	}
 }
+
+func TestAIConsent(t *testing.T) {
+	e := setup(t)
+	budi := e.activeUser("budi@example.com").body.AccessToken
+	ada := e.activeUser("ada@example.com").body.AccessToken
+	at := func() (at *time.Time) {
+		t.Helper()
+		if err := e.db.QueryRow(`SELECT ai_consent_at FROM users WHERE email = 'budi@example.com'`).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return at
+	}
+	put := func(body string, status int, code string) map[string]any {
+		t.Helper()
+		out := map[string]any{}
+		e.send("PUT", "/me/ai-consent", budi, body, status, code, &out)
+		return out
+	}
+	var acc map[string]any
+	e.call("GET", "/me", budi, 200, "", &acc)
+	if acc["ai_enabled"] != false || at() != nil {
+		t.Fatalf("before anyone agreed = %v", acc)
+	}
+	put(`{}`, 422, "validation_failed")
+	put(`{"enabled": null}`, 422, "validation_failed")
+
+	if acc = put(`{"enabled": true}`, 200, ""); acc["ai_enabled"] != true || at() == nil {
+		t.Fatalf("after agreeing = %v", acc)
+	}
+	agreed := *at()
+	put(`{"enabled": true}`, 200, "")
+	if acc = put(`{"enabled": false}`, 200, ""); acc["ai_enabled"] != false || !at().Equal(agreed) {
+		t.Fatalf("after withdrawing = %v, agreed at %v, was %v", acc, at(), agreed)
+	}
+	e.call("GET", "/me", ada, 200, "", &acc)
+	if acc["ai_enabled"] != false {
+		t.Fatalf("someone else = %v", acc)
+	}
+	e.send("PUT", "/me/ai-consent", "", `{"enabled": true}`, 401, "invalid_session", nil)
+}

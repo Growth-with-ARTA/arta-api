@@ -69,7 +69,7 @@ Berkasnya [`deploy/compose.yml`](../deploy/compose.yml), sudah terunduh di langk
 
 ## Variabel lingkungan (`/opt/arta/.env`, `chmod 600`)
 
-Ditulis oleh `setup.sh`, kecuali bagian `AI_*` dan `EMBEDDING_*` yang baru dibutuhkan di F5.0.
+Ditulis oleh `setup.sh`, kecuali bagian `AI_*` (sejak F5.0) serta `EMBEDDING_*` dan `RERANK_ENABLED` (F5.2). Tanpa `AI_API_KEY`, AI mati dan bagian lain tetap berjalan; variabel `AI_*` lainnya punya nilai bawaan seperti di bawah.
 
 ```env
 ARTA_IMAGE=ghcr.io/growth-with-arta/arta-api
@@ -94,7 +94,7 @@ SMTP_USERNAME=GANTI
 SMTP_PASSWORD=GANTI
 SMTP_FROM=ARTA <GANTI>
 AI_BASE_URL=https://openrouter.ai/api/v1
-AI_API_KEY=GANTI
+AI_API_KEY=
 AI_MODEL=deepseek/deepseek-v4.1-flash-1017
 AI_PROVIDER_ORDER=cohere/fp8,cloudflare,inference-net/fp8
 AI_MAX_PRICE_PROMPT=0.30

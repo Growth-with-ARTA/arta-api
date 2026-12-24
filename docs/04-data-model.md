@@ -114,7 +114,7 @@ Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, se
 | `conversations` | `user_id`, `title`, `summary`, `updated_at` |
 | `messages` | `conversation_id`, `user_id`, `role` (`user`, `assistant`, `tool`), `content`, `tool_calls jsonb`, `citations jsonb`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd` |
 | `insights` | `user_id`, `period_start`, `period_end`, `data jsonb` (angka hitungan), `content jsonb` (temuan, saran, batasan), `model`, `provider`, `cost_usd`, `outdated_at` |
-| `ai_usage` | `(user_id, day)`, `requests`, `tokens_in`, `tokens_out`, `cost_usd` |
+| `ai_usage` (migrasi 10) | `(user_id, day)`, `requests`, `tokens_in`, `tokens_out`, `cost_usd`; `day` menurut zona waktu pengguna |
 | `rag_chunks` | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id`, `chunk_index`, `content`, `content_hash`, `embedding_model`, `embedding vector(1024)`, `tsv` |
 | `embedding_jobs` | `source_type`, `source_id`, `user_id`, `action` (`upsert`, `delete`), `attempts`, `run_after`, `last_error` |
 

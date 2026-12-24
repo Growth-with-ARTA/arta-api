@@ -364,18 +364,19 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **arta-api**
 
-- [ ] Uji tool calling pada tiap penyedia di `AI_PROVIDER_ORDER`.
-- [ ] Klien OpenRouter (urutan penyedia, ZDR, batas harga).
-- [ ] `PUT /me/ai-consent`, `ai_usage`, kuota harian, batas biaya bulanan.
+- [ ] Uji tool calling pada tiap penyedia di `AI_PROVIDER_ORDER`. Alat ujinya siap (`go run ./cmd/aicheck`); menunggu API key.
+- [x] Klien OpenRouter (urutan penyedia, ZDR, batas harga).
+- [x] `PUT /me/ai-consent`, `ai_usage`, kuota harian, batas biaya bulanan.
 
 **arta-app**
 
-- [ ] Uji streaming di Flutter web.
-- [ ] Persetujuan AI, dan halaman Privasi dan AI di Akun.
+- [x] Uji streaming di Flutter web.
+- [x] Persetujuan AI, dan halaman Privasi dan AI di Akun.
 
 **Dari pengelola**
 
 - [ ] API key OpenRouter khusus ARTA dengan batas kredit.
+- [ ] Pengaturan privasi akun OpenRouter disetel ke **ZDR only**, sebelum kuncinya dipakai dengan data pengguna ([alasannya](06-ai-rag.md#model-dan-penyedia)).
 
 **Selesai bila:** tool calling lolos pada penyedia yang dipakai, cara streaming di web sudah diputuskan, dan tanpa persetujuan tidak ada data terkirim.
 

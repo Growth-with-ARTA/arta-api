@@ -57,6 +57,12 @@ func (s *Service) Register(api *gin.RouterGroup) {
 		out, err := s.updateProfile(c.Request.Context(), UserID(c), in)
 		return http.StatusOK, out, err
 	}))
+	signedIn.PUT("/me/ai-consent", httpx.Handle(s.log, func(c *gin.Context, in struct {
+		Enabled *bool `json:"enabled"`
+	}) (int, any, error) {
+		out, err := s.setAIConsent(c.Request.Context(), UserID(c), in.Enabled)
+		return http.StatusOK, out, err
+	}))
 	signedIn.DELETE("/me", httpx.Handle(s.log, func(c *gin.Context, in struct {
 		Password string `json:"password"`
 	}) (int, any, error) {

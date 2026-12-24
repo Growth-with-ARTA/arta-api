@@ -45,8 +45,8 @@ Untuk aplikasi offline-first ([ADR 0009](adr/0009-offline-first-sinkronisasi.md)
 | POST | `/auth/logout` | `refresh_token` |
 | POST | `/auth/forgot-password`, `/auth/reset-password` | jawaban sama, email ada atau tidak |
 | GET, DELETE | `/auth/sessions`, `/auth/sessions/{id}` | perangkat yang sedang masuk (`current` menandai pengirimnya), dan mengeluarkan salah satunya |
-| GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`, `marital_status`, `has_children`, `plans_children`, `emergency_basis`, `emergency_multiplier`, `gender`, `birth_place`, `birth_date`, `age`. PATCH menerima semuanya kecuali `id`, `email`, `is_admin`, `period`, dan `age`, tanpa `version`, jadi hanya saat online. `emergency_multiplier` 0 berarti mengikuti status keluarga; teks kosong menghapus `gender`, `birth_place`, atau `birth_date` |
-| PUT | `/me/ai-consent` | `{"enabled": true}`; `false` juga menghapus antrean dan vektor pengguna |
+| GET, PATCH | `/me` | `id`, `email`, `display_name`, `is_admin`, `period_start_day`, `period`, `marital_status`, `has_children`, `plans_children`, `emergency_basis`, `emergency_multiplier`, `gender`, `birth_place`, `birth_date`, `age`, `ai_enabled`. PATCH menerima semuanya kecuali `id`, `email`, `is_admin`, `period`, `age`, dan `ai_enabled`, tanpa `version`, jadi hanya saat online. `emergency_multiplier` 0 berarti mengikuti status keluarga; teks kosong menghapus `gender`, `birth_place`, atau `birth_date` |
+| PUT | `/me/ai-consent` | `{"enabled": true}`; jawabannya sama dengan `GET /me`. Sejak F5.2, `false` juga menghapus antrean dan vektor pengguna |
 | GET | `/me/export` | seluruh data dalam satu JSON, termasuk yang diarsipkan dan dihapus; tanpa password, sesi, dan tautan email |
 | DELETE | `/me` | `password`; salah dijawab `422`, bukan `401`, supaya aplikasi tidak memperbarui sesi lalu mengulang. Akun admin ditolak (`409 admin_account`) |
 
@@ -193,6 +193,16 @@ data: {"message_id": "..."}
 event: error
 data: {"code": "quota_exceeded", "message": "..."}
 ```
+
+Kode galat AI, sama untuk semua fitur yang memakai model:
+
+| Kode | Status | Artinya |
+|---|---|---|
+| `ai_unavailable` | 503 | `AI_API_KEY` belum diisi |
+| `ai_consent_required` | 403 | pengguna belum menyetujui AI, atau sudah mencabutnya |
+| `quota_exceeded` | 429 | jatah pengguna hari ini habis; `Retry-After` sampai tengah malam di zona waktunya |
+| `ai_budget_spent` | 503 | anggaran bulan ini habis untuk semua pengguna |
+| `ai_failed` | 502 | penyedia gagal menjawab |
 
 ## Lainnya
 
