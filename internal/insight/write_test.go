@@ -73,8 +73,20 @@ func TestDue(t *testing.T) {
 	for today, want := range map[string]bool{
 		"2026-12-25": false, "2026-12-26": true, "2027-01-24": true, "2027-01-25": false,
 	} {
-		if due(p, day(today)) != want {
+		if due(period.Month, p, day(today)) != want {
 			t.Errorf("due on %s = %v", today, !want)
+		}
+	}
+	week := period.Week.Around(day("2026-12-20"), 25) // 14 to 20 December
+	for today, want := range map[string]bool{"2026-12-21": false, "2026-12-22": true, "2026-12-27": true, "2026-12-28": false} {
+		if due(period.Week, week, day(today)) != want {
+			t.Errorf("a week due on %s = %v", today, !want)
+		}
+	}
+	year := period.Year.Around(day("2026-12-20"), 25)
+	for today, want := range map[string]bool{"2026-12-31": false, "2027-01-01": false, "2027-01-02": true, "2027-12-31": true, "2028-01-02": false} {
+		if due(period.Year, year, day(today)) != want {
+			t.Errorf("a year due on %s = %v", today, !want)
 		}
 	}
 }

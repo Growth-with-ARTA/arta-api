@@ -776,6 +776,47 @@ paths:
         "500":
           $ref: "#/components/responses/Error"
   /api/v1/conversations/{id}:
+    patch:
+      tags: [conversations]
+      operationId: renameConversation
+      summary: Ganti nama percakapan
+      description: >-
+        Spasi berlebih dirapikan. `updated_at` tidak berubah, jadi urutan daftar
+        tetap.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  examples: [Belanja Desember]
+      responses:
+        "200":
+          description: Nama barunya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
     delete:
       tags: [conversations]
       operationId: deleteConversation
@@ -941,12 +982,19 @@ paths:
     get:
       tags: [insights]
       operationId: listInsights
-      summary: Periode yang berakhir dan insight-nya
+      summary: Insight satu jenis, terbaru dulu
       description: >-
-        Terbaru dulu: semua insight yang ada, dan paling banyak 24 periode
-        terakhir yang ada catatannya.
+        Semua insight yang ada dari jenis itu. Untuk minggu, bulan, dan tahun
+        juga paling banyak 24 rentang terakhir yang sudah berakhir dan ada
+        catatannya, supaya bisa dibuatkan insight.
       security:
         - accessToken: []
+      parameters:
+        - name: kind
+          in: query
+          description: Tanpa ini sama dengan `month`.
+          schema:
+            $ref: "#/components/schemas/InsightKind"
       responses:
         "200":
           description: Semua periode
@@ -960,8 +1008,10 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [period, insight]
+                      required: [kind, period, insight]
                       properties:
+                        kind:
+                          $ref: "#/components/schemas/InsightKind"
                         period:
                           $ref: "#/components/schemas/ClosedPeriod"
                         insight:
@@ -971,14 +1021,18 @@ paths:
                             - type: "null"
         "401":
           $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
     post:
       tags: [insights]
       operationId: createInsight
-      summary: Buat insight satu periode
+      summary: Buat insight satu rentang
       description: >-
-        Paling banyak 3 per hari, dan bisa berjalan sampai 90 detik. Insight yang
+        Insight mingguan, bulanan, dan tahunan juga dibuat sendiri mulai hari
+        kedua setelah rentangnya berakhir. Yang diminta di sini paling banyak 3
+        per hari, dan bisa berjalan sampai 90 detik. Insight yang
         sudah ada dan masih cocok dijawab apa adanya tanpa memakai jatah; yang
         `outdated` diganti. Bila koneksi terputus, hasilnya tetap tersimpan dan
         muncul di daftar.
@@ -992,11 +1046,20 @@ paths:
               type: object
               required: [period_start]
               properties:
+                kind:
+                  $ref: "#/components/schemas/InsightKind"
                 period_start:
                   type: string
                   format: date
-                  description: Hari pertama periode dari daftar.
+                  description: Hari pertama rentang dari daftar, atau hari pertama pilihan pengguna untuk `custom`.
                   examples: ["2026-11-25"]
+                period_end:
+                  type: string
+                  format: date
+                  description: >-
+                    Hanya untuk `custom`, dan wajib di sana. Paling lambat hari
+                    ini, dan paling lama 366 hari.
+                  examples: ["2026-12-05"]
       responses:
         "200":
           description: Sudah ada dan masih cocok
@@ -1634,6 +1697,59 @@ paths:
                 $ref: "#/components/schemas/RecurringList"
         "401":
           $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/recurring/calendar:
+    get:
+      tags: [recurring]
+      operationId: listRecurringCalendar
+      summary: Tanggal jatuh tempo dalam satu rentang
+      description: >-
+        Dihitung dari aturan yang berlaku sekarang, mulai dari tanggal berikutnya
+        yang belum diselesaikan. Paling lama 62 hari.
+      security:
+        - accessToken: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            examples: ["2026-12-01"]
+        - name: to
+          in: query
+          required: true
+          description: Hari terakhir yang masih termasuk.
+          schema:
+            type: string
+            format: date
+            examples: ["2026-12-31"]
+      responses:
+        "200":
+          description: Terawal dulu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [recurring_id, date]
+                      properties:
+                        recurring_id:
+                          $ref: "#/components/schemas/ClientId"
+                        date:
+                          type: string
+                          format: date
+                          examples: ["2026-12-20"]
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "422":
+          $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
   /api/v1/recurring/{id}:
@@ -2922,10 +3038,12 @@ components:
           description: Insight per periode, dengan angka yang dikirim ke model (`data`) dan tulisannya (`content`).
           items:
             type: object
-            required: [id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd, created_at]
+            required: [id, kind, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd, created_at]
             properties:
               id:
                 $ref: "#/components/schemas/ClientId"
+              kind:
+                $ref: "#/components/schemas/InsightKind"
               period_start:
                 type: string
                 format: date
@@ -4433,7 +4551,7 @@ components:
           $ref: "#/components/schemas/ClientId"
         title:
           type: string
-          description: Awal pertanyaan pertama.
+          description: Awal pertanyaan pertama, atau nama dari pengguna.
           examples: ["Berapa pengeluaran makan bulan ini?"]
         updated_at:
           type: string
@@ -4514,14 +4632,24 @@ components:
           format: date
           description: Hari terakhir yang masih termasuk.
           examples: ["2026-12-24"]
+    InsightKind:
+      type: string
+      enum: [week, month, year, custom]
+      default: month
+      description: >-
+        `week` dari Senin sampai Minggu, `month` periode keuangan pengguna,
+        `year` dari Januari sampai Desember, `custom` tanggal pilihan pengguna.
+      examples: [month]
     Insight:
       type: object
-      required: [id, period, outdated, created_at, findings, interpretation, suggestions, limits]
+      required: [id, kind, period, outdated, created_at, findings, interpretation, suggestions, limits]
       properties:
         id:
           type: string
           format: uuid
           examples: [7f1c2a9e-0000-4000-8000-000000000051]
+        kind:
+          $ref: "#/components/schemas/InsightKind"
         period:
           $ref: "#/components/schemas/ClosedPeriod"
         outdated:

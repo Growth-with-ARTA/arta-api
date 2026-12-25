@@ -1,4 +1,5 @@
-// Package insight has the language model explain a period that ended. The
+// Package insight has the language model explain a week, a month, a year, or days
+// that the user chose. The
 // figures come from package ledger, and what the model writes about them is
 // checked before anybody sees it (docs/06-ai-rag.md).
 package insight
@@ -28,10 +29,15 @@ const (
 	writeTimeout = 90 * time.Second
 	// How often ARTA tries by itself for one period, an hour apart.
 	maxAttempts = 3
+	// The longest range a user can choose.
+	maxDays = 366
 )
 
 var (
 	errPeriod = httpx.Invalid(map[string]string{"period_start": "Pilih periode yang sudah berakhir dan ada catatannya."})
+	errKind   = httpx.Invalid(map[string]string{"kind": "Pilih week, month, year, atau custom."})
+	errRange  = httpx.Invalid(map[string]string{"period_end": "Pilih paling lama 366 hari, sampai hari ini."})
+	errEmpty  = httpx.Invalid(map[string]string{"period_start": "Belum ada catatan di rentang ini."})
 	errFailed = &httpx.Error{Status: http.StatusBadGateway, Code: "ai_failed",
 		Message: "ARTA belum berhasil menulis insight yang cocok dengan data Anda. Coba lagi."}
 )
@@ -44,7 +50,7 @@ type Service struct {
 	books *ledger.Service
 	// shortcut: forgotten at a restart, which costs a few calls more; store it
 	// when there are many users.
-	attempts map[string]int // by user and period, only used by Work
+	attempts map[string]int // by user, kind and period, only used by Work
 }
 
 // NewService builds a Service on db.
@@ -64,6 +70,7 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 // stored is a row of the table.
 type stored struct {
 	id        string
+	kind      period.Kind
 	period    period.Period
 	facts     ledger.Facts
 	content   content
@@ -79,6 +86,7 @@ type finding struct {
 
 type insight struct {
 	ID             string        `json:"id"`
+	Kind           period.Kind   `json:"kind"`
 	Period         period.Period `json:"period"`
 	Outdated       bool          `json:"outdated"` // the records say something else now
 	CreatedAt      time.Time     `json:"created_at"`
@@ -90,23 +98,42 @@ type insight struct {
 
 // entry is a period that has an insight, or can get one.
 type entry struct {
+	Kind    period.Kind   `json:"kind"`
 	Period  period.Period `json:"period"`
 	Insight *insight      `json:"insight"`
 }
 
 func (s *Service) list(c *gin.Context) {
-	items, err := s.entries(c.Request.Context(), auth.UserID(c))
+	var items []entry
+	kind, err := kindOf(c.Query("kind"))
+	if err == nil {
+		items, err = s.entries(c.Request.Context(), auth.UserID(c), kind)
+	}
 	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
-func (s *Service) entries(ctx context.Context, userID string) ([]entry, error) {
-	closed, _, err := s.books.ClosedPeriods(ctx, userID)
-	if err != nil {
-		return nil, err
+// kindOf reads a kind. Apps up to v0.7.0 name none and mean months.
+func kindOf(text string) (period.Kind, error) {
+	switch kind := period.Kind(text); kind {
+	case "":
+		return period.Month, nil
+	case period.Week, period.Month, period.Year, period.Custom:
+		return kind, nil
+	}
+	return "", errKind
+}
+
+func (s *Service) entries(ctx context.Context, userID string, kind period.Kind) ([]entry, error) {
+	var closed []period.Period
+	if kind != period.Custom {
+		var err error
+		if closed, _, err = s.books.ClosedPeriods(ctx, userID, kind); err != nil {
+			return nil, err
+		}
 	}
 	// shortcut: all at once, with the figures of each worked out again; add a
 	// cursor when someone has years of them.
-	have, err := s.find(ctx, userID, "ORDER BY period_start DESC")
+	have, err := s.find(ctx, userID, "AND kind = $2 ORDER BY period_start DESC, period_end DESC", kind)
 	if err != nil {
 		return nil, err
 	}
@@ -116,11 +143,11 @@ func (s *Service) entries(ctx context.Context, userID string) ([]entry, error) {
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, entry{v.period, out})
+		items = append(items, entry{kind, v.period, out})
 	}
 	for _, p := range closed {
 		if !slices.ContainsFunc(have, func(v stored) bool { return v.period == p }) {
-			items = append(items, entry{p, nil})
+			items = append(items, entry{kind, p, nil})
 		}
 	}
 	slices.SortStableFunc(items, func(a, b entry) int { return b.Period.Start.Compare(a.Period.Start) })
@@ -146,7 +173,7 @@ func (s *Service) read(c *gin.Context) {
 }
 
 func (s *Service) find(ctx context.Context, userID, where string, args ...any) ([]stored, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, period_start, period_end, data, content, created_at
+	rows, err := s.db.QueryContext(ctx, `SELECT id, kind, period_start, period_end, data, content, created_at
 		FROM insights WHERE user_id = $1 `+where, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
@@ -156,7 +183,7 @@ func (s *Service) find(ctx context.Context, userID, where string, args ...any) (
 	for rows.Next() {
 		var v stored
 		var data, text []byte
-		if err := rows.Scan(&v.id, &v.period.Start, &v.period.End, &data, &text, &v.createdAt); err != nil {
+		if err := rows.Scan(&v.id, &v.kind, &v.period.Start, &v.period.End, &data, &text, &v.createdAt); err != nil {
 			return nil, err
 		}
 		if err := errors.Join(json.Unmarshal(data, &v.facts), json.Unmarshal(text, &v.content)); err != nil {
@@ -168,11 +195,11 @@ func (s *Service) find(ctx context.Context, userID, where string, args ...any) (
 }
 
 func (s *Service) render(ctx context.Context, userID string, v stored) (*insight, error) {
-	now, err := s.books.FactsOf(ctx, userID, v.period)
+	now, err := s.books.FactsOf(ctx, userID, v.kind, v.period)
 	if err != nil {
 		return nil, err
 	}
-	out := &insight{ID: v.id, Period: v.period, Outdated: !same(v.facts, now), CreatedAt: v.createdAt,
+	out := &insight{ID: v.id, Kind: v.kind, Period: v.period, Outdated: !same(v.facts, now), CreatedAt: v.createdAt,
 		Findings: []finding{}, Interpretation: v.content.Interpretation, Suggestions: v.content.Suggestions, Limits: v.facts.Limits}
 	for _, f := range v.content.Findings {
 		i := slices.IndexFunc(v.facts.Items, func(fact ledger.Fact) bool { return fact.Key == f.Fact })
@@ -193,32 +220,29 @@ func same(a, b ledger.Facts) bool {
 // create writes the insight of a period. One that is there and still right is
 // the answer too, and costs nothing.
 func (s *Service) create(c *gin.Context, in struct {
+	Kind        string `json:"kind"`
 	PeriodStart string `json:"period_start"`
+	PeriodEnd   string `json:"period_end"` // only of chosen days
 }) (int, any, error) {
 	ctx, userID := c.Request.Context(), auth.UserID(c)
-	start, err := time.Parse(time.DateOnly, in.PeriodStart)
-	if err != nil {
-		return 0, nil, errPeriod
-	}
-	// Also a period from before the user chose another day to start on.
-	items, err := s.entries(ctx, userID)
+	kind, err := kindOf(in.Kind)
 	if err != nil {
 		return 0, nil, err
 	}
-	i := slices.IndexFunc(items, func(e entry) bool { return e.Period.Start.Equal(start) })
-	if i < 0 {
-		return 0, nil, errPeriod
+	wanted, err := s.wanted(ctx, userID, kind, in.PeriodStart, in.PeriodEnd)
+	if err != nil {
+		return 0, nil, err
 	}
-	p := items[i].Period
-	if have := items[i].Insight; have != nil && !have.Outdated {
+	p := wanted.Period
+	if have := wanted.Insight; have != nil && !have.Outdated {
 		return http.StatusOK, have, nil
 	}
-	facts, err := s.books.FactsOf(ctx, userID, p)
+	facts, err := s.books.FactsOf(ctx, userID, kind, p)
 	if err != nil {
 		return 0, nil, err
 	}
 	if len(facts.Items) == 0 {
-		return 0, nil, errPeriod
+		return 0, nil, errEmpty
 	}
 	allowed, err := s.ai.BeginInsight(ctx, userID)
 	if err != nil {
@@ -226,7 +250,7 @@ func (s *Service) create(c *gin.Context, in struct {
 	}
 	// It is paid for, so whoever loses the connection finds it in the list.
 	ctx = context.WithoutCancel(ctx)
-	id, err := s.make(ctx, allowed, userID, p, facts)
+	id, err := s.make(ctx, allowed, userID, kind, p, facts)
 	if errors.Is(err, errRejected) || errors.Is(err, context.DeadlineExceeded) {
 		s.log.Warn("no insight", "reason", err)
 		err = errFailed
@@ -245,11 +269,54 @@ func (s *Service) create(c *gin.Context, in struct {
 	return http.StatusCreated, out, err
 }
 
+// wanted finds the period a user asks about, with the insight it may have.
+func (s *Service) wanted(ctx context.Context, userID string, kind period.Kind, from, to string) (entry, error) {
+	start, err := time.Parse(time.DateOnly, from)
+	if err != nil {
+		return entry{}, errPeriod
+	}
+	if kind != period.Custom {
+		// Also a period from before the user chose another day to start on.
+		items, err := s.entries(ctx, userID, kind)
+		if err != nil {
+			return entry{}, err
+		}
+		i := slices.IndexFunc(items, func(e entry) bool { return e.Period.Start.Equal(start) })
+		if i < 0 {
+			return entry{}, errPeriod
+		}
+		return items[i], nil
+	}
+	end, err := time.Parse(time.DateOnly, to)
+	if err != nil {
+		return entry{}, errRange
+	}
+	p := period.Period{Start: start, End: end}
+	today, _, err := s.books.Today(ctx, userID)
+	if err != nil {
+		return entry{}, err
+	}
+	if start.Year() < 2000 || end.Before(start) || end.After(today) || p.Days() > maxDays {
+		return entry{}, errRange
+	}
+	out := entry{Kind: kind, Period: p}
+	have, err := s.of(ctx, userID, kind, p)
+	if err == nil && len(have) > 0 {
+		out.Insight, err = s.render(ctx, userID, have[0])
+	}
+	return out, err
+}
+
+func (s *Service) of(ctx context.Context, userID string, kind period.Kind, p period.Period) ([]stored, error) {
+	return s.find(ctx, userID, "AND kind = $2 AND period_start = $3 AND period_end = $4",
+		kind, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly))
+}
+
 // make has the model write, and stores the result in place of an older one.
-func (s *Service) make(ctx context.Context, allowed *ai.Question, userID string, p period.Period, facts ledger.Facts) (id string, err error) {
+func (s *Service) make(ctx context.Context, allowed *ai.Question, userID string, kind period.Kind, p period.Period, facts ledger.Facts) (id string, err error) {
 	short, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	text, reply, err := write(short, allowed, p, facts)
+	text, reply, err := write(short, allowed, kind, p, facts)
 	if err != nil {
 		return "", err
 	}
@@ -262,19 +329,19 @@ func (s *Service) make(ctx context.Context, allowed *ai.Question, userID string,
 		return "", err
 	}
 	err = s.db.QueryRowContext(ctx, `
-		INSERT INTO insights (user_id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		ON CONFLICT (user_id, period_start, period_end) DO UPDATE SET data = excluded.data, content = excluded.content,
+		INSERT INTO insights (user_id, kind, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		ON CONFLICT (user_id, kind, period_start, period_end) DO UPDATE SET data = excluded.data, content = excluded.content,
 			model = excluded.model, provider = excluded.provider, tokens_in = excluded.tokens_in,
 			tokens_out = excluded.tokens_out, cost_usd = excluded.cost_usd, created_at = now()
 		RETURNING id`,
-		userID, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly), string(data), string(written),
+		userID, kind, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly), string(data), string(written),
 		reply.Model, reply.Provider, reply.TokensIn, reply.TokensOut, reply.CostUSD).Scan(&id)
 	return id, err
 }
 
-// Work writes the insight of the period that ended last, for everyone who
-// agreed to AI and has none yet. An outdated one waits for the user.
+// Work writes the insights of the week, month and year that ended last, for
+// everyone who agreed to AI and has none yet. An outdated one waits for the user.
 func (s *Service) Work(ctx context.Context) {
 	users, err := s.agreed(ctx)
 	if err != nil {
@@ -284,8 +351,10 @@ func (s *Service) Work(ctx context.Context) {
 		return
 	}
 	for _, userID := range users {
-		if err := s.closePeriod(ctx, userID); err != nil && ctx.Err() == nil {
-			s.log.Warn("no insight", "error", reason(err))
+		for _, kind := range []period.Kind{period.Week, period.Month, period.Year} {
+			if err := s.closePeriod(ctx, userID, kind); err != nil && ctx.Err() == nil {
+				s.log.Warn("no insight", "kind", kind, "error", reason(err))
+			}
 		}
 	}
 }
@@ -306,22 +375,21 @@ func (s *Service) agreed(ctx context.Context) (out []string, err error) {
 	return out, rows.Err()
 }
 
-func (s *Service) closePeriod(ctx context.Context, userID string) error {
-	closed, today, err := s.books.ClosedPeriods(ctx, userID)
-	if err != nil || len(closed) == 0 || !due(closed[0], today) {
+func (s *Service) closePeriod(ctx context.Context, userID string, kind period.Kind) error {
+	closed, today, err := s.books.ClosedPeriods(ctx, userID, kind)
+	if err != nil || len(closed) == 0 || !due(kind, closed[0], today) {
 		return err
 	}
 	p := closed[0]
-	key := userID + " " + p.Start.Format(time.DateOnly)
+	key := userID + " " + string(kind) + " " + p.Start.Format(time.DateOnly)
 	if s.attempts[key] >= maxAttempts {
 		return nil
 	}
-	have, err := s.find(ctx, userID, "AND period_start = $2 AND period_end = $3",
-		p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly))
+	have, err := s.of(ctx, userID, kind, p)
 	if err != nil || len(have) > 0 {
 		return err
 	}
-	facts, err := s.books.FactsOf(ctx, userID, p)
+	facts, err := s.books.FactsOf(ctx, userID, kind, p)
 	if err != nil || len(facts.Items) == 0 {
 		return err
 	}
@@ -329,7 +397,7 @@ func (s *Service) closePeriod(ctx context.Context, userID string) error {
 	if err != nil {
 		return err
 	}
-	if _, err = s.make(ctx, allowed, userID, p, facts); err != nil && !ai.NotNow(err) {
+	if _, err = s.make(ctx, allowed, userID, kind, p, facts); err != nil && !ai.NotNow(err) {
 		s.attempts[key]++
 	}
 	return err
@@ -337,8 +405,8 @@ func (s *Service) closePeriod(ctx context.Context, userID string) error {
 
 // due tells whether p ended last, with a day in between: what happened on its
 // last evening is often written down the next morning.
-func due(p period.Period, today time.Time) bool {
-	next := period.Containing(p.End.AddDate(0, 0, 1), p.Start.Day())
+func due(kind period.Kind, p period.Period, today time.Time) bool {
+	next := kind.Around(p.End.AddDate(0, 0, 1), p.Start.Day())
 	return today.After(next.Start) && !today.After(next.End)
 }
 

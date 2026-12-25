@@ -31,15 +31,16 @@ type Facts struct {
 // The largest pieces, and as many of those that changed most.
 const maxFactPieces = 5
 
-// ClosedPeriods returns the periods that ended and have records, the newest
-// first, and today where the user lives.
-func (s *Service) ClosedPeriods(ctx context.Context, userID string) (closed []period.Period, today time.Time, err error) {
+// ClosedPeriods returns the weeks, months or years that ended and have records,
+// the newest first, and today where the user lives.
+func (s *Service) ClosedPeriods(ctx context.Context, userID string, kind period.Kind) (closed []period.Period, today time.Time, err error) {
 	err = s.snapshot(ctx, func(tx *sql.Tx) error {
-		current, day, zone, err := periodAt(ctx, tx, userID, time.Now())
+		month, day, zone, err := periodAt(ctx, tx, userID, time.Now())
 		if err != nil {
 			return err
 		}
 		today = day
+		current := kind.Around(day, month.Start.Day())
 		rows, err := tx.QueryContext(ctx, `
 			SELECT DISTINCT (occurred_at AT TIME ZONE $2)::date AS day FROM transactions
 			WHERE user_id = $1 AND deleted_at IS NULL AND occurred_at < $3::date::timestamp AT TIME ZONE $2
@@ -53,7 +54,7 @@ func (s *Service) ClosedPeriods(ctx context.Context, userID string) (closed []pe
 			if err := rows.Scan(&recorded); err != nil {
 				return err
 			}
-			p := period.Containing(recorded, current.Start.Day())
+			p := kind.Around(recorded, month.Start.Day())
 			if n := len(closed); n == 0 || closed[n-1] != p {
 				closed = append(closed, p)
 			}
@@ -63,10 +64,10 @@ func (s *Service) ClosedPeriods(ctx context.Context, userID string) (closed []pe
 	return closed[:min(len(closed), maxPeriods)], today, err
 }
 
-// FactsOf returns the figures of a period, next to the period before it. They
-// are the ones of 50/30/20. Balances, budgets and goals stay out: ARTA only
+// FactsOf returns the figures of a period, next to the one before it. They are
+// the ones of 50/30/20. Balances, budgets and goals stay out: ARTA only
 // knows those as they are now.
-func (s *Service) FactsOf(ctx context.Context, userID string, p period.Period) (Facts, error) {
+func (s *Service) FactsOf(ctx context.Context, userID string, kind period.Kind, p period.Period) (Facts, error) {
 	out := Facts{Items: []Fact{}, Limits: []string{}}
 	err := s.snapshot(ctx, func(tx *sql.Tx) error {
 		_, _, zone, err := periodAt(ctx, tx, userID, time.Now())
@@ -81,17 +82,53 @@ func (s *Service) FactsOf(ctx context.Context, userID string, p period.Period) (
 		if err != nil || len(recorded) == 0 {
 			return err
 		}
-		before, err := within(ctx, tx, userID, p.Previous(), zone)
+		earlier := kind.Before(p)
+		before, err := within(ctx, tx, userID, earlier, zone)
 		if err != nil {
 			return err
 		}
-		out = factsFrom(recorded, before, names)
+		if kind == period.Month {
+			out = factsFrom(recorded, before, names, kind, p.Days())
+			return nil
+		}
+		// Someone who began recording halfway would seem to spend far more now.
+		var first time.Time
+		if err := tx.QueryRowContext(ctx, `SELECT (min(occurred_at) AT TIME ZONE $2)::date FROM transactions
+			WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first); err != nil {
+			return err
+		}
+		partly := len(before) > 0 && first.After(earlier.Start.AddDate(0, 0, earlier.Days()/10))
+		if partly {
+			before = nil
+		}
+		out = factsFrom(recorded, before, names, kind, p.Days())
+		if partly {
+			out.Limits[slices.Index(out.Limits, noComparison(kind))] = fmt.Sprintf(
+				"Catatan Anda baru dimulai %s, jadi belum dibandingkan dengan %s.", dayName(first), earlierName(kind))
+		} else if len(before) > 0 && kind == period.Custom {
+			out.Limits = append(out.Limits, fmt.Sprintf("Dibandingkan dengan %s sampai %s, yang sama panjangnya.",
+				dayName(earlier.Start), dayName(earlier.End)))
+		}
 		return nil
 	})
 	return out, err
 }
 
-func factsFrom(recorded, before []analysis.Transaction, names map[string]string) Facts {
+// An income comes once a month for most people, so next to fewer days than the
+// shortest month it says nothing.
+const shortest = 28
+
+func earlierName(kind period.Kind) string {
+	return map[period.Kind]string{period.Week: "minggu", period.Month: "periode", period.Year: "tahun", period.Custom: "rentang"}[kind] + " sebelumnya"
+}
+
+func noComparison(kind period.Kind) string {
+	return "Belum ada catatan di " + earlierName(kind) + ", jadi belum ada pembanding."
+}
+
+func factsFrom(recorded, before []analysis.Transaction, names map[string]string, kind period.Kind, days int) Facts {
+	short, earlier := days < shortest, " di "+earlierName(kind)
+
 	now, unrecorded := analysis.Summarize(recorded)
 	past, _ := analysis.Summarize(before)
 	compared := len(before) > 0
@@ -101,22 +138,27 @@ func factsFrom(recorded, before []analysis.Transaction, names map[string]string)
 	}
 	figure := func(amount int64, percent *int, was int64) string {
 		text := rupiah(amount)
-		if percent != nil {
+		if percent != nil && !short {
 			text += fmt.Sprintf(", %d%% dari pemasukan", *percent)
 		}
 		switch {
 		case !compared || amount < 0 || was < 0:
 		case amount > was:
-			text += ", naik " + rupiah(amount-was) + " dari " + rupiah(was) + " di periode sebelumnya"
+			text += ", naik " + rupiah(amount-was) + " dari " + rupiah(was) + earlier
 		case amount < was:
-			text += ", turun " + rupiah(was-amount) + " dari " + rupiah(was) + " di periode sebelumnya"
+			text += ", turun " + rupiah(was-amount) + " dari " + rupiah(was) + earlier
 		default:
-			text += ", sama dengan periode sebelumnya"
+			text += ", sama dengan " + earlierName(kind)
 		}
 		return text
 	}
 
-	add("Pemasukan", figure(now.Income, nil, past.Income))
+	switch {
+	case !short:
+		add("Pemasukan", figure(now.Income, nil, past.Income))
+	case now.Income > 0:
+		add("Pemasukan", rupiah(now.Income))
+	}
 	add("Kebutuhan", figure(now.Needs.Amount, now.Needs.Percent, past.Needs.Amount))
 	add("Keinginan", figure(now.Wants.Amount, now.Wants.Percent, past.Wants.Amount))
 	// In words, because a minus is easily lost in a sentence.
@@ -125,7 +167,9 @@ func factsFrom(recorded, before []analysis.Transaction, names map[string]string)
 	} else {
 		add("Tabungan", figure(now.Savings.Amount, now.Savings.Percent, past.Savings.Amount))
 	}
-	if now.Unallocated.Amount < 0 {
+	if short {
+		out.Limits = append(out.Limits, "Kurang dari satu bulan, jadi pengeluaran tidak dibandingkan dengan pemasukan.")
+	} else if now.Unallocated.Amount < 0 {
 		add("Belum dialokasikan", "tidak ada; uang harian yang keluar lebih banyak "+rupiah(-now.Unallocated.Amount)+" daripada yang masuk")
 	} else {
 		add("Belum dialokasikan", figure(now.Unallocated.Amount, now.Unallocated.Percent, past.Unallocated.Amount))
@@ -152,9 +196,9 @@ func factsFrom(recorded, before []analysis.Transaction, names map[string]string)
 	}
 
 	if !compared {
-		out.Limits = append(out.Limits, "Belum ada catatan di periode sebelumnya, jadi belum ada pembanding.")
+		out.Limits = append(out.Limits, noComparison(kind))
 	}
-	if now.Income == 0 {
+	if now.Income == 0 && !short {
 		out.Limits = append(out.Limits, "Tidak ada pemasukan yang tercatat, jadi persentasenya tidak bisa dihitung.")
 	}
 	if unrecorded.Out > 0 {

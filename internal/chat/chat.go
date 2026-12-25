@@ -44,11 +44,12 @@ func NewService(db *sql.DB, log *slog.Logger, model *ai.Service, books *ledger.S
 	return &Service{db: db, log: log, ai: model, books: books, search: search}
 }
 
-// Register adds the endpoints; authenticate runs before each of them. Reading
-// and deleting works without consent too.
+// Register adds the endpoints; authenticate runs before each of them. Reading,
+// renaming and deleting works without consent too.
 func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g := api.Group("/conversations", authenticate)
 	g.GET("", s.list)
+	g.PATCH("/:id", httpx.Handle(s.log, s.rename))
 	g.DELETE("/:id", s.remove)
 	g.GET("/:id/messages", s.read)
 	g.POST("/:id/messages", httpx.Handle(s.log, s.ask))
@@ -82,6 +83,27 @@ func (s *Service) list(c *gin.Context) {
 		return rows.Scan(&v.ID, &v.Title, &v.UpdatedAt)
 	}, `SELECT id, title, updated_at FROM conversations WHERE user_id = $1 ORDER BY updated_at DESC, id`, auth.UserID(c))
 	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
+}
+
+// rename leaves the time alone, or the list would be sorted anew.
+func (s *Service) rename(c *gin.Context, in struct {
+	Title string `json:"title"`
+}) (int, any, error) {
+	id, err := conversationID(c)
+	if err != nil {
+		return 0, nil, err
+	}
+	name := strings.Join(strings.Fields(in.Title), " ")
+	if n := utf8.RuneCountInString(name); n == 0 || n > maxTitle || strings.ContainsFunc(name, unicode.IsControl) {
+		return 0, nil, httpx.Invalid(map[string]string{"title": fmt.Sprintf("Isi 1 sampai %d karakter.", maxTitle)})
+	}
+	var out conversation
+	err = s.db.QueryRowContext(c.Request.Context(), `UPDATE conversations SET title = $3 WHERE user_id = $1 AND id = $2
+		RETURNING id, title, updated_at`, auth.UserID(c), id, name).Scan(&out.ID, &out.Title, &out.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = httpx.ErrNotFound
+	}
+	return http.StatusOK, out, err
 }
 
 func (s *Service) remove(c *gin.Context) {

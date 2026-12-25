@@ -56,7 +56,7 @@ internal/
   analysis/       indikator, 50/30/20, alokasi, tangga, compounding
   ai/             satu-satunya jalan ke model: klien OpenRouter, persetujuan, kuota, anggaran
   chat/           percakapan, putaran tool, SSE, ringkasan
-  insight/        insight per periode yang sudah berakhir: penulisan, pencocokan angka, usang
+  insight/        insight per minggu, periode, tahun, atau rentang pilihan: penulisan, pencocokan angka, usang
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/
@@ -86,7 +86,7 @@ Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, pangg
 | Pekerjaan | Jadwal |
 |---|---|
 | Antrean embedding | tiap beberapa detik |
-| Insight untuk periode yang baru berakhir, hanya untuk akun `active` yang menyetujui AI | tiap jam, mulai hari kedua periode berikutnya |
+| Insight untuk minggu, periode, dan tahun yang baru berakhir, hanya untuk akun `active` yang menyetujui AI | tiap jam, mulai hari kedua sesudah berakhir |
 | Transaksi berubah: buat ulang ringkasan periodenya | lewat antrean embedding |
 | Ambil harga pasar | saat mulai, lalu tiap jam |
 | Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | harian |

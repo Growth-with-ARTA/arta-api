@@ -5,8 +5,8 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 ## Ringkas
 
 - Produksi menjalankan `v0.7.0` (F1.0 sampai F5.3): API, web, dan APK.
-- F5.3 adalah fase terakhir di [roadmap](docs/10-roadmap.md) sebelum bagian "Setelah MVP", yang belum disepakati.
-- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya). Yang pertama adalah batas kredit kunci OpenRouter.
+- F5.4 selesai dibuat. Sesudahnya [roadmap](docs/10-roadmap.md) tinggal bagian "Setelah MVP", yang belum disepakati.
+- Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
 
@@ -38,6 +38,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 - `v0.6.0` (F5.2, grafik harga, traktir kopi) **terpasang 2026-12-24**: API dengan skema 13, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.6.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, dan transaksi tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token, CORS, container layanan lain, materi terindeks (28 potongan), Yahoo Finance menjawab dari VPS, dan web sampai layar masuk. Semua persetujuan AI lama mati. Tanya ARTA di produksi belum dicoba, karena butuh akun yang masuk.
 - F5.3 **selesai dibuat** (2026-12-25): `internal/insight`, data periode di `internal/ledger/facts.go`, `/insights`, dan migrasi 14 (satu tabel dan satu kolom baru). Persetujuan AI lama tetap berlaku, atas keputusan pengelola 2026-12-25, walau teks yang dulu disetujui belum menyebut angka periode yang dikirim tanpa diminta. Di aplikasi: Insight periode di Wawasan. Diuji dengan tes otomatis dan di Chrome pada lebar HP dan desktop, terhadap penyedia AI tiruan. Dengan model sungguhan dan data fiktif, 7 dari 8 tulisan lolos [pencocokan](docs/06-ai-rag.md#insight-berkala).
 - `v0.7.0` (F5.3) **terpasang 2026-12-25**: API dengan skema 14, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.7.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, dan persetujuan AI tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. Insight di produksi belum dicoba, karena butuh akun yang masuk dan periode berakhir yang berisi catatan.
+- F5.4 **selesai dibuat** (2026-12-25): insight otomatis per minggu, periode, dan tahun serta rentang pilihan (`kind`, migrasi 15), `PATCH /conversations/{id}`, dan `GET /recurring/calendar`. Aplikasi `v0.7.0` tetap bisa memakai API ini, karena `GET /insights` tanpa `kind` berarti bulanan. Diuji dengan tes otomatis dan di Chrome terhadap penyedia AI tiruan; jenis insight yang baru belum dicoba dengan model sungguhan. Migrasi 15 tidak menyentuh persetujuan AI: angka mingguan dan tahunan juga terkirim atas persetujuan yang sudah ada.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -48,17 +49,16 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. **[P]** Pastikan kunci OpenRouter punya batas kredit. Setelan privasinya sudah benar (2026-12-24); jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)). Kuncinya sudah ada di `.env` lokal.
+1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu dan pengguna mendapat pesan gagal umum, bukan "anggaran habis". Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
 2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
-3. **[P]** Masuk di `v0.7.0` dan buka Wawasan, Insight periode, setelah ada periode berakhir yang berisi catatan. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
-4. **[P]** Buat kunci OpenRouter terpisah berbatas kecil, lalu simpan sebagai secret `RAG_EVAL_API_KEY` di repo arta-api, supaya recall@5 juga terukur di CI. Di laptop sudah diukur ([hasilnya](docs/06-ai-rag.md#evaluasi)).
+3. **[P]** Masuk di `v0.7.0` dan buka Wawasan, Insight periode (di F5.4 namanya Insight), setelah ada periode berakhir yang berisi catatan. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
+4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
-7. Lihat pengingat jatuh tempo muncul di HP Android, lalu centang di roadmap (F3.0).
+7. Pengingat jatuh tempo di Android sudah dinyatakan selesai oleh pengelola (2026-12-25).
 
 ### Sisa dari F1.4
 
-- **[P]** Akun kedua sudah disetujui. Periksa pengirim dan footer emailnya, dan apakah Brevo melacak buka dan klik, paling lambat sebelum alamat aplikasi dibagikan.
 - VPS dimulai ulang 2026-12-25 01:30 WIB: semua container sehat dalam sekitar satu menit, `/health/ready` menjawab, dan backup harian sesudahnya berhasil. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
 - Salinan backup ke luar VPS masih manual ([deployment](docs/08-deployment.md#backup)).
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
@@ -92,7 +92,6 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 ## Belum diverifikasi
 
 - SQLite aplikasi di Safari iOS.
-- Isi footer email transaksional Brevo di paket gratis, dan apakah pelacakan klik mengubah tautan verifikasi (cek dengan email uji).
 - Kepatuhan model sungguhan pada instruksi Tanya ARTA, di luar satu pertanyaan yang sudah dicoba.
 - Tulisan insight pada catatan yang beragam. Tes model sungguhan baru memakai satu kategori pengeluaran.
 - Kualitas pencarian pada catatan sungguhan. Evaluasinya memakai catatan fiktif yang dibuat orang yang sama dengan mesinnya.
@@ -144,4 +143,3 @@ Lainnya:
 | API key OpenRouter khusus ARTA, dengan batas kredit | `.env` VPS |
 | Kredensial SMTP Brevo | `.env` VPS |
 | Kredensial push image | GitHub Actions (`GITHUB_TOKEN`) |
-| API key OpenRouter untuk `rag-eval`, batas kecil (`RAG_EVAL_API_KEY`) | Secret GitHub Actions |

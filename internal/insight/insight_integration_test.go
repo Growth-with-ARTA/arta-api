@@ -26,6 +26,7 @@ import (
 	"arta-api/internal/httpx"
 	"arta-api/internal/ledger"
 	"arta-api/internal/market"
+	"arta-api/internal/period"
 	"arta-api/internal/testdb"
 )
 
@@ -308,7 +309,7 @@ func TestRefused(t *testing.T) {
 			// By itself ARTA is held back by the same, except for the quota.
 			if tt.name != "quota" {
 				for range 5 {
-					e.insights.closePeriod(context.Background(), budi.id)
+					e.insights.closePeriod(context.Background(), budi.id, period.Month)
 				}
 				if len(e.requests) != 0 || len(e.insights.attempts) != 0 {
 					t.Fatalf("%d calls, attempts %v", len(e.requests), e.insights.attempts)
@@ -346,9 +347,10 @@ func TestWork(t *testing.T) {
 	general, _ := json.Marshal(object{"findings": []object{{"fact": "f1", "text": "Lihat pemasukan Anda."}},
 		"interpretation": "Belum banyak yang tercatat.", "suggestions": []string{"Catat tiap hari."}})
 
+	work := func() { _ = e.insights.closePeriod(context.Background(), budi.id, period.Month) }
 	e.respond = func(int) string { return "" }
 	for range 5 {
-		e.insights.Work(context.Background())
+		work()
 	}
 	if len(e.requests) != maxAttempts {
 		t.Fatalf("%d calls to a provider that fails", len(e.requests))
@@ -357,7 +359,7 @@ func TestWork(t *testing.T) {
 	e.requests = nil
 	e.respond = func(int) string { return string(general) }
 	for range 3 {
-		e.insights.Work(context.Background())
+		work()
 	}
 	var kept, asked int
 	var cost float64
@@ -367,5 +369,103 @@ func TestWork(t *testing.T) {
 	// Its cost counts, although nobody asked for anything that day.
 	if len(e.requests) != 1 || kept != 1 || asked != 0 || cost != 0.00001 {
 		t.Fatalf("%d calls, %d kept, %d asked, cost %v", len(e.requests), kept, asked, cost)
+	}
+}
+
+// Weeks and years come by themselves too, each once, and only for who agreed.
+func TestWorkKinds(t *testing.T) {
+	e := setup(t, nil)
+	budi, ada := e.user("budi"), e.user("ada")
+	e.exec(`UPDATE users SET ai_enabled = false WHERE id = $1`, ada.id)
+	today, _, err := e.insights.books.Today(context.Background(), budi.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.exec(`UPDATE accounts SET opening_date = '2020-01-01'`)
+	want := map[string]bool{}
+	for _, kind := range []period.Kind{period.Week, period.Month, period.Year} {
+		last := kind.Before(kind.Around(today, 1))
+		e.record(budi, "expense", budi.food, 70000, last.Start.Add(5*time.Hour))
+		if due(kind, last, today) { // not on the first day of the next one
+			want[string(kind)+last.Start.Format(time.DateOnly)] = true
+		}
+	}
+	general, _ := json.Marshal(object{"findings": []object{{"fact": "f1", "text": "Lihat data ini."}},
+		"interpretation": "Belum banyak yang tercatat.", "suggestions": []string{"Catat tiap hari."}})
+	e.respond = func(int) string { return string(general) }
+	for range 2 {
+		e.insights.Work(context.Background())
+	}
+	rows, err := e.db.Query(`SELECT kind || period_start::text, user_id::text FROM insights`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	n := 0
+	for rows.Next() {
+		var key, owner string
+		if err := rows.Scan(&key, &owner); err != nil {
+			t.Fatal(err)
+		}
+		if n++; !want[key] || owner != budi.id {
+			t.Errorf("made %s", key)
+		}
+	}
+	if n != len(want) || len(e.requests) != n {
+		t.Fatalf("%d made with %d calls, want %v", n, len(e.requests), want)
+	}
+}
+
+func TestKinds(t *testing.T) {
+	e := setup(t, nil)
+	budi := e.user("budi")
+	e.exec(`UPDATE accounts SET opening_date = '2020-01-01'`)
+	from, to := month(1), month(0).AddDate(0, 0, -1)
+	chosen := func(from, to time.Time) object {
+		return object{"kind": "custom", "period_start": from.Format(time.DateOnly), "period_end": to.Format(time.DateOnly)}
+	}
+	e.respond = func(int) string {
+		return `{"findings":[{"fact":"f1","text":"Lihat data ini."}],"interpretation":"Cukup tenang.","suggestions":["Catat tiap hari."]}`
+	}
+
+	// The same days as a month and as a choice are two insights.
+	a := e.do(201, "POST", "/insights", budi.token, start(1))
+	b := e.do(201, "POST", "/insights", budi.token, chosen(from, to))
+	if a["kind"] != "month" || b["kind"] != "custom" || a["id"] == b["id"] {
+		t.Fatalf("a = %v, b = %v", a, b)
+	}
+	if again := e.do(200, "POST", "/insights", budi.token, chosen(from, to)); again["id"] != b["id"] || len(e.requests) != 2 {
+		t.Fatalf("again = %v", again)
+	}
+	// An older app names no kind and sees months only.
+	for _, item := range items(e.do(200, "GET", "/insights", budi.token, nil)) {
+		if item["kind"] != "month" {
+			t.Fatalf("item = %v", item)
+		}
+	}
+	list := items(e.do(200, "GET", "/insights?kind=custom", budi.token, nil))
+	if len(list) != 1 || list[0]["insight"].(object)["id"] != b["id"] {
+		t.Fatalf("custom = %v", list)
+	}
+
+	// A few days say nothing about the income of a month.
+	e.do(201, "POST", "/insights", budi.token, chosen(from, from.AddDate(0, 0, 2)))
+	if last := e.requests[2]; strings.Contains(last, "dari pemasukan") || strings.Contains(last, "Belum dialokasikan") {
+		t.Fatalf("sent = %s", last)
+	}
+
+	e.do(422, "GET", "/insights?kind=day", budi.token, nil)
+	now := time.Now()
+	for _, body := range []object{
+		{"kind": "day", "period_start": from.Format(time.DateOnly)},
+		{"kind": "custom", "period_start": from.Format(time.DateOnly)},
+		chosen(to, from), chosen(from, now.AddDate(0, 0, 2)), chosen(now.AddDate(0, 0, -400), now.AddDate(0, 0, -1)),
+		chosen(from.AddDate(-2, 0, 0), from.AddDate(-2, 0, 5)), // nothing was recorded
+		{"kind": "week", "period_start": from.AddDate(-2, 0, 0).Format(time.DateOnly)},
+	} {
+		e.do(422, "POST", "/insights", budi.token, body)
+	}
+	if len(e.requests) != 3 {
+		t.Fatalf("%d calls", len(e.requests))
 	}
 }

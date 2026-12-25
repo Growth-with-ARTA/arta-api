@@ -210,3 +210,33 @@ func TestRecurringValidation(t *testing.T) {
 		t.Errorf("taken = %v", taken)
 	}
 }
+
+func TestRecurringCalendar(t *testing.T) {
+	e := setup(t)
+	b, ada := open(e, "budi"), open(e, "ada")
+	b.openedLongAgo()
+	bill := b.do(201, "POST", "/recurring", b.token, b.internet("2027-01-31"))["id"]
+	gone := b.do(201, "POST", "/recurring", b.token, b.internet("2027-01-31"))
+	b.do(200, "PATCH", "/recurring/"+gone["id"].(string), b.token, object{"version": 1, "deleted": true})
+	weekly := b.do(201, "POST", "/recurring", b.token, with(b.internet("2027-02-20"), object{"unit": "week"}))["id"]
+	days := func(token, from, to string) []any {
+		return b.do(200, "GET", "/recurring/calendar?from="+from+"&to="+to, token, nil)["items"].([]any)
+	}
+	on := func(id any, date string) any { return object{"recurring_id": id, "date": date} }
+	// The 31st is the 28th in February and the 31st again in March.
+	want := []any{on(weekly, "2027-02-20"), on(weekly, "2027-02-27"), on(bill, "2027-02-28"), on(weekly, "2027-03-06"),
+		on(weekly, "2027-03-13"), on(weekly, "2027-03-20"), on(weekly, "2027-03-27"), on(bill, "2027-03-31")}
+	if got := days(b.token, "2027-02-01", "2027-03-31"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("days = %v", got)
+	}
+	if n := len(days(b.token, "2026-12-01", "2027-01-30")); n != 0 {
+		t.Fatalf("%d days before the first", n)
+	}
+	if n := len(days(ada.token, "2027-02-01", "2027-03-31")); n != 0 {
+		t.Fatalf("Ada sees %d days", n)
+	}
+	for _, query := range []string{"", "?from=2027-01-01", "?from=2027-02-01&to=2027-01-01", "?from=2027-01-01&to=2027-03-04", "?from=x&to=y"} {
+		b.do(422, "GET", "/recurring/calendar"+query, b.token, nil)
+	}
+	b.do(401, "GET", "/recurring/calendar?from=2027-01-01&to=2027-01-31", "", nil)
+}

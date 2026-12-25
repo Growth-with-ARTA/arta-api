@@ -49,9 +49,9 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'tokens_out', tokens_out, 'cost_usd', cost_usd) ORDER BY day), '[]')
 			FROM ai_usage WHERE user_id = $1`,
 		"insights": `SELECT coalesce(json_agg(json_build_object(
-				'id', id, 'period_start', period_start, 'period_end', period_end, 'data', data, 'content', content,
+				'id', id, 'kind', kind, 'period_start', period_start, 'period_end', period_end, 'data', data, 'content', content,
 				'model', model, 'provider', provider, 'tokens_in', tokens_in, 'tokens_out', tokens_out,
-				'cost_usd', cost_usd, 'created_at', created_at) ORDER BY period_start, id), '[]')
+				'cost_usd', cost_usd, 'created_at', created_at) ORDER BY period_start, kind, id), '[]')
 			FROM insights WHERE user_id = $1`,
 		"conversations": `SELECT coalesce(json_agg(json_build_object(
 				'id', id, 'title', title, 'summary', summary, 'created_at', created_at,

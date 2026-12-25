@@ -270,6 +270,19 @@ func TestAnswerFromTool(t *testing.T) {
 	}
 	e.do(404, "GET", path+"/messages", ada, nil)
 	e.do(404, "DELETE", path, ada, nil)
+	e.do(404, "PATCH", path, ada, object{"title": "Milik Ada"})
+
+	// A new name stays, also after another question, and does not move it up.
+	renamed := e.do(200, "PATCH", path, budi, object{"title": "  Makan \n Desember "})
+	if renamed["title"] != "Makan Desember" || renamed["updated_at"] != list[0].(object)["updated_at"] {
+		t.Fatalf("renamed = %v", renamed)
+	}
+	for _, name := range []string{"", " \n ", strings.Repeat("a", 61), "a\x00b"} {
+		e.do(422, "PATCH", path, budi, object{"title": name})
+	}
+	if got := e.do(200, "GET", "/conversations", budi, nil)["items"].([]any)[0].(object)["title"]; got != "Makan Desember" {
+		t.Fatalf("title = %v", got)
+	}
 	e.ask(ada, conversation, uuid.NewString(), "Apa yang ditanyakan tadi?")
 	if last := e.sent()[3]; strings.Contains(last, "pengeluaran makan") || strings.Contains(last, "budi") {
 		t.Fatalf("Ada's provider got %s", last)

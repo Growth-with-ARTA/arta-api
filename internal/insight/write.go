@@ -24,7 +24,7 @@ const (
 	maxTries = 2
 )
 
-const instructions = `Anda menulis insight untuk pengguna ARTA, aplikasi pencatat keuangan pribadi, tentang satu periode yang sudah berakhir. Data periodenya sudah dihitung ARTA dan bernomor f1, f2, dan seterusnya.
+const instructions = `Anda menulis insight untuk pengguna ARTA, aplikasi pencatat keuangan pribadi, tentang satu minggu, satu periode bulanan, satu tahun, atau rentang tanggal pilihan pengguna. Datanya sudah dihitung ARTA dan bernomor f1, f2, dan seterusnya.
 
 Panggil write_insight satu kali:
 - findings: 2 sampai 4 temuan yang paling berguna, yang paling mencolok lebih dulu. Tiap temuan membahas tepat satu data, dan fact berisi nomornya. Tulis 1 atau 2 kalimat pendek.
@@ -68,9 +68,10 @@ var errRejected = errors.New("the insight does not match the figures")
 
 // write lets the model explain facts. What it says about them is checked; a
 // text that fails is written once more, and then not at all.
-func write(ctx context.Context, allowed *ai.Question, p period.Period, facts ledger.Facts) (content, ai.Reply, error) {
+func write(ctx context.Context, allowed *ai.Question, kind period.Kind, p period.Period, facts ledger.Facts) (content, ai.Reply, error) {
 	var data strings.Builder
-	fmt.Fprintf(&data, "Periode %s sampai %s.\n", ledger.DayName(p.Start), ledger.DayName(p.End))
+	name := map[period.Kind]string{period.Week: "Minggu", period.Month: "Periode", period.Year: "Tahun", period.Custom: "Rentang"}[kind]
+	fmt.Fprintf(&data, "%s %s sampai %s.\n", name, ledger.DayName(p.Start), ledger.DayName(p.End))
 	for _, f := range facts.Items {
 		fmt.Fprintf(&data, "%s. %s: %s\n", f.Key, f.Name, f.Text)
 	}

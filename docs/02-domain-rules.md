@@ -72,6 +72,7 @@ Aturan berulang adalah rencana: jenis, dompet, nominal, dan jarak `every` × `un
 - **Lewati** tidak mencatat apa pun.
 - Keduanya memajukan `next_due` satu langkah dari tanggal jatuh temponya, bukan dari hari pengguna menjawab. Beberapa tanggal yang terlewat dijawab satu per satu, dari yang terlama.
 - Bulanan mengikuti tanggal yang dipilih (`anchor_day`). Di bulan yang lebih pendek dipakai hari terakhir, lalu kembali lagi: 31 Januari, 28 Februari, 31 Maret.
+- Kalender menghitung jatuh tempo mulai `next_due` dengan langkah yang sama, paling panjang 62 hari sekali minta. Tidak ada yang disimpan.
 - Mengubah atau menghapus aturan tidak menyentuh transaksi yang sudah dicatat. Jenisnya tidak bisa diubah.
 
 ## Cocokkan saldo
@@ -87,6 +88,18 @@ Beranda mengingatkan dompet aktif selain utang yang belum dicocokkan pada period
 Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28. Gajian tanggal 29 sampai 31 memakai 28. Periode berjalan dari tanggal itu sampai sehari sebelum tanggal yang sama bulan berikutnya, dalam zona waktu pengguna (default Asia/Jakarta).
 
 "Periode tertutup" adalah periode yang sudah berakhir. Rata-rata selalu memakai tiga periode tertutup terakhir, atau lebih sedikit bila belum ada tiga, dengan label "data belum lengkap".
+
+### Rentang insight
+
+| Jenis | Rentang | Pembanding |
+|---|---|---|
+| `week` | Senin sampai Minggu | minggu sebelumnya |
+| `month` | periode pengguna | periode sebelumnya |
+| `year` | 1 Januari sampai 31 Desember | tahun sebelumnya |
+| `custom` | dipilih pengguna, paling lama 366 hari, berakhir paling lambat hari ini | jumlah hari yang sama tepat sebelumnya |
+
+- Di bawah 28 hari, pengeluaran tidak dibandingkan dengan pemasukan dan "Belum dialokasikan" tidak ditulis, karena gaji biasanya masuk sebulan sekali.
+- Selain `month`, pembanding hanya dipakai bila catatan pertama pengguna ada di sepersepuluh awal rentang pembandingnya. Kalau tidak, kenaikannya hanya berarti pencatatan baru dimulai, dan insight mengatakannya di Batasan.
 
 ## Kategori
 

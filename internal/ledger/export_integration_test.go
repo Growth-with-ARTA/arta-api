@@ -241,6 +241,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 		},
 		"GET /recurring":           {{status: 200}},
 		"GET /recurring/due":       {{status: 200}},
+		"GET /recurring/calendar":  {{status: 200, path: "/recurring/calendar?from=2026-12-01&to=2027-01-31"}},
 		"GET /recurring/:id":       {{status: 404, path: "/recurring/" + rule}},
 		"PATCH /recurring/:id":     {{status: 404, path: "/recurring/" + rule, body: object{"version": 1, "deleted": true}}},
 		"POST /recurring/:id/skip": {{status: 404, path: "/recurring/" + rule + "/skip", body: object{"due": "2026-12-20"}}},

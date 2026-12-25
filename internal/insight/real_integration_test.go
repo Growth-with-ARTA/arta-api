@@ -41,7 +41,7 @@ func TestRealModel(t *testing.T) {
 			e.record(budi, "income", budi.pay, 1250000, month(2))
 		}
 		p := period.Containing(month(1), 1)
-		facts, err := e.insights.books.FactsOf(context.Background(), budi.id, p)
+		facts, err := e.insights.books.FactsOf(context.Background(), budi.id, period.Month, p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +50,7 @@ func TestRealModel(t *testing.T) {
 			t.Fatal(err)
 		}
 		start := time.Now()
-		text, reply, err := write(context.Background(), allowed, p, facts)
+		text, reply, err := write(context.Background(), allowed, period.Month, p, facts)
 		if err != nil && !errors.Is(err, errRejected) {
 			t.Fatal(err)
 		}

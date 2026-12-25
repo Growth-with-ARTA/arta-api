@@ -52,6 +52,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 | F5.1 | Chat dengan data | AI-1 |
 | F5.2 | RAG | AI-1 |
 | F5.3 | Insight berkala | WAW-5 |
+| F5.4 | Insight per rentang, kalender, dan layar lebar | WAW-5, RUT-1, AI-1 |
 
 ## M1: Fondasi dan akun
 
@@ -152,7 +153,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 - [x] Brevo: kunci SMTP di `.env`, pengirim diverifikasi, IP VPS diizinkan. Login SMTP dari VPS diterima.
 - [x] Login Cloudflare (`wrangler login`).
-- [ ] Buat keystore dan passwordnya, simpan cadangan, isi secret repo. Kunci dan ketiga secret sudah ada (2026-12-24); cadangannya belum dikonfirmasi.
+- [x] Buat keystore dan passwordnya, simpan cadangan, isi secret repo. Cadangan di luar laptop dikonfirmasi pengelola 2026-12-25.
 - [x] Ubah paket GHCR menjadi publik.
 - [x] Akses SSH ke VPS, atau jalankan perintah deploy sendiri.
 - [x] Daftar sebagai admin dengan `ADMIN_EMAIL` di web produksi: email verifikasi sampai dan menu persetujuan terbuka.
@@ -241,9 +242,10 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **Dari pengelola**
 
 - [x] Sisa F1.4: daftar dengan email kedua lalu disetujui.
-- [ ] Sisa F1.4: pengirim serta footer email tidak memuat data pribadi. Periksa juga apakah Brevo melacak buka dan klik; bila ya, matikan atau sebutkan di kebijakan privasi.
+- [x] Sisa F1.4: pengirim serta footer email tidak memuat data pribadi. Diperiksa pada satu email produksi (2026-12-25): pengirimnya ARTA lewat alamat `brevosend.com`, tanpa footer.
+- [x] Periksa apakah Brevo melacak buka dan klik (2026-12-25): tautan verifikasi di email produksi tidak diganti, dan pengelola menyimpan setelan pelacakan anonim ([rinciannya](08-deployment.md#pelacakan-brevo)).
 - [x] Alamat kontak ARTA yang boleh tampil untuk umum, dan rilis kebijakan privasi (2026-12-24).
-- [ ] Coba di iPhone sungguhan, dari Safari dan dari layar utama.
+- Dilewati (2026-12-25): coba di iPhone sungguhan. Pengelola tidak punya perangkatnya, jadi Safari dan layar utama iOS tetap belum diuji.
 
 **Selesai bila:** semua butir [wajib sebelum membagikan](07-security-privacy.md#wajib-sebelum-membagikan-alamat-aplikasi) tercentang. **Akun orang lain baru disetujui setelah fase ini.**
 
@@ -259,7 +261,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 **arta-app**
 
 - [x] Tab Rencana; daftar, form, dan jatuh tempo; konfirmasi dari Beranda.
-- [ ] Notifikasi pengingat di Android. Kodenya sudah ada; dicentang setelah notifikasinya muncul di HP sungguhan.
+- [x] Notifikasi pengingat di Android. Dinyatakan selesai oleh pengelola 2026-12-25.
 
 **Selesai bila:** gaji dan tagihan rutin cukup dikonfirmasi, tidak tercatat otomatis.
 
@@ -377,7 +379,7 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **Dari pengelola**
 
-- [ ] API key OpenRouter khusus ARTA dengan batas kredit. Kuncinya sudah ada di `.env` lokal (2026-12-24); batas kreditnya belum dikonfirmasi.
+- [x] API key OpenRouter khusus ARTA dengan batas kredit: USD 0,5 per pekan, menurut pengelola 2026-12-25.
 - [x] Setelan privasi akun OpenRouter: ZDR untuk **All models**, dengan semua pengecualian Safety Retention mati, sebelum kuncinya dipakai dengan data pengguna ([alasannya](06-ai-rag.md#setelan-privasi-openrouter)).
 
 **Selesai bila:** tool calling lolos pada penyedia yang dipakai, cara streaming di web sudah diputuskan, dan tanpa persetujuan tidak ada data terkirim.
@@ -411,7 +413,7 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 
 **Dari pengelola**
 
-- [ ] API key OpenRouter terpisah dengan batas kecil, sebagai secret GitHub Actions `RAG_EVAL_API_KEY`.
+- Dibatalkan pengelola 2026-12-25: API key terpisah untuk `RAG_EVAL_API_KEY`. Cukup kunci utama, jadi recall@5 hanya diukur di laptop.
 - [x] recall@5 minimal 0,8, diukur dengan kunci sungguhan: 1,00 pada 76 pertanyaan (2026-12-24, [hasilnya](06-ai-rag.md#evaluasi)). Rerank diuji dan tidak dipakai.
 
 **Selesai bila:** set evaluasi lolos, dan jawaban menyertakan sitasi atau mengatakan datanya tidak ada.
@@ -427,6 +429,25 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 - [x] Daftar dan detail insight: temuan, penafsiran, saran, batasan.
 
 **Selesai bila:** periode yang tertutup punya insight yang angkanya cocok dengan data.
+
+### F5.4 Insight per rentang, kalender, dan layar lebar
+
+Diminta pengelola 2026-12-25.
+
+**arta-api**
+
+- [x] Insight otomatis tiap minggu, periode, dan tahun, serta rentang pilihan (`kind`, migrasi 15).
+- [x] `PATCH /conversations/{id}` untuk mengganti nama percakapan.
+- [x] `GET /recurring/calendar`.
+
+**arta-app**
+
+- [x] Insight per minggu, bulan, tahun, dan tanggal pilihan.
+- [x] Ganti nama percakapan.
+- [x] Kalender di Rencana: jatuh tempo dan tenggat tujuan.
+- [x] Setiap layar memakai seluruh lebar desktop; kartu Beranda diam; tanda kurung hilang dari label dan teks aplikasi. Ringkasan periode untuk pencarian AI masih memakainya, karena mengubahnya butuh indeks ulang.
+
+**Selesai bila:** minggu, periode, dan tahun yang berakhir punya insight tanpa diminta, dan tidak ada layar yang mengambang di tengah desktop.
 
 ## Setelah MVP (usulan, belum disepakati)
 

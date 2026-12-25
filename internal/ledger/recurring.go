@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -150,6 +152,41 @@ func (s *Service) listDue(c *gin.Context) {
 		rows, err = dueOn(ctx, s.db, userID, day)
 	}
 	s.answerRecurring(c, rows, err)
+}
+
+// maxCalendar is six weeks and some room: all that one page of a calendar shows.
+const maxCalendar = 62
+
+type occurrence struct {
+	RecurringID string `json:"recurring_id"`
+	Date        string `json:"date"`
+}
+
+// calendar lists on which days the rules come round, as they stand now.
+func (s *Service) calendar(c *gin.Context) {
+	from, errFrom := time.Parse(time.DateOnly, c.Query("from"))
+	to, errTo := time.Parse(time.DateOnly, c.Query("to"))
+	if errFrom != nil || errTo != nil || from.Year() < 2000 || to.Year() > 2100 || to.Before(from) ||
+		(period.Period{Start: from, End: to}).Days() > maxCalendar {
+		httpx.Answer(c, s.log, 0, nil, httpx.Invalid(map[string]string{"to": "Pilih paling lama 62 hari."}))
+		return
+	}
+	rows, err := recurrings.query(c.Request.Context(), s.db,
+		"AND deleted_at IS NULL AND next_due <= $2 ORDER BY next_due, created_at, id", auth.UserID(c), to.Format(time.DateOnly))
+	items := []occurrence{}
+	for _, r := range rows {
+		var due time.Time
+		if due, err = time.Parse(time.DateOnly, r.Fields.NextDue); err != nil {
+			break
+		}
+		for ; !due.After(to); due = period.Next(due, r.Fields.Unit, r.Fields.Every, r.Fields.AnchorDay) {
+			if !due.Before(from) {
+				items = append(items, occurrence{r.ID, due.Format(time.DateOnly)})
+			}
+		}
+	}
+	slices.SortStableFunc(items, func(a, b occurrence) int { return strings.Compare(a.Date, b.Date) })
+	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
 func (s *Service) answerRecurring(c *gin.Context, rows []row[recurring], err error) {

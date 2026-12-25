@@ -120,14 +120,15 @@ Kodenya di `internal/rag/index.go`.
 
 Kodenya di `internal/insight`, dan datanya dari `internal/ledger/facts.go`.
 
-- **Data:** angka 50/30/20 periode yang sudah berakhir dan perubahannya dari periode sebelumnya, masing-masing bernomor (`f1`, `f2`, ...). Saldo, anggaran, tujuan, dan indikator tidak ikut, karena server hanya tahu nilainya sekarang. Catatan transaksi dan nama merchant tidak dikirim; nama kategori dikirim.
+- **Rentang:** minggu, periode, tahun, atau tanggal pilihan pengguna ([aturannya](02-domain-rules.md#rentang-insight)).
+- **Data:** angka 50/30/20 rentang itu dan perubahannya dari pembandingnya, masing-masing bernomor (`f1`, `f2`, ...). Saldo, anggaran, tujuan, dan indikator tidak ikut, karena server hanya tahu nilainya sekarang. Catatan transaksi dan nama merchant tidak dikirim; nama kategori dikirim.
 - **Tulisan:** model memanggil satu tool, `write_insight`, berisi temuan, penafsiran, dan saran. Batasan ditulis server.
 - **Pencocokan:** satu temuan membahas satu data. Setiap angka dan setiap "naik" atau "turun" di teksnya harus ada di data itu. Penafsiran dan saran tidak boleh memuat angka. Tulisan yang ditolak diulang sekali beserta alasannya. Bila masih salah, tidak ada yang disimpan dan pengguna mendapat `ai_failed`. Yang tidak bisa diperiksa: apakah penafsirannya masuk akal.
-- **Otomatis:** tiap jam, untuk periode terakhir saja, mulai hari kedua periode berikutnya, karena belanja malam terakhir sering baru dicatat besoknya. Paling banyak 3 kali gagal per periode sampai API dimulai ulang.
+- **Otomatis:** tiap jam, untuk minggu, periode, dan tahun terakhir saja, mulai hari kedua sesudah berakhir, karena belanja malam terakhir sering baru dicatat besoknya. Paling banyak 3 kali gagal per rentang sampai API dimulai ulang. Dengan sekitar USD 0,00015 per insight, 65 insight otomatis setahun memakan sekitar USD 0,01 per pengguna. Rentang pilihan tidak pernah otomatis.
 - **Usang:** saat dibaca, data dihitung ulang dan dibandingkan dengan yang tersimpan. Mengganti nama kategori tidak membuatnya usang, dan mengurungkan perubahan menghapus tandanya. Insight usang tidak ditulis ulang sendiri; pengguna menekan "Buat ulang insight".
 - Mencabut persetujuan menghentikan pembuatan, tetapi insight lama tetap bisa dibaca. Insight hilang bersama akunnya.
 
-`TestRealModel` di `internal/insight` mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
+`TestRealModel` di `internal/insight` (hanya insight bulanan; mingguan, tahunan, dan pilihan belum pernah dicoba dengan model sungguhan) mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
 
 Menjalankannya lagi:
 
@@ -212,7 +213,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 - Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
   - pertanyaan, angka hitungan, dan potongan catatan yang relevan, ke model bahasa;
-  - setelah satu periode berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
+  - setelah satu minggu, periode, atau tahun berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
 - Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
 
 ## Evaluasi

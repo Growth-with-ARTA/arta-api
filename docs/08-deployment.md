@@ -152,7 +152,7 @@ Periksa juga bahwa layanan lain di VPS masih menjawab.
 docker compose up -d --no-deps arta-api
 ```
 
-Tanpa `--no-deps`, `arta-migrate` versi lama berhenti dengan `no migration found for version ...` dan API tidak menyala (dicoba 2026-12-24, `v0.1.0` di atas skema 5). Migrasi expand-contract membuat API versi lama tetap jalan di skema baru.
+Tanpa `--no-deps`, `arta-migrate` versi lama berhenti dengan `no migration found for version ...` dan API tidak menyala (dicoba 2026-12-24, `v0.1.0` di atas skema 5). Migrasi expand-contract membuat API versi lama tetap jalan di skema baru. Pengecualian: `v0.7.0` di atas skema 15 tidak bisa menyimpan insight, karena batas uniknya berganti; bagian lain tetap jalan.
 
 ## Akun admin
 
@@ -192,6 +192,10 @@ Backup stack lain tidak mencakup database `arta`.
 Pengirim memakai nama ARTA dan **alamat khusus ARTA**, bukan email atau domain pribadi, karena penerima bisa melihatnya. Kotak surat dan akun Brevo khusus ARTA sudah dibuat; alamatnya diisi di `SMTP_FROM`, kunci SMTP hanya di `.env`. Tanpa domain, Brevo mengganti pengirim Gmail dengan alamat milik Brevo, sehingga email bisa terlihat asing atau masuk spam. IP VPS juga perlu diizinkan di Brevo.
 
 Paket gratis Brevo: [300 email per hari](https://www.brevo.com/features/email-api/), dan [logo Brevo ditempel di footer](https://help.brevo.com/hc/en-us/articles/209429285-Will-my-contacts-know-that-I-m-using-Brevo) (artikelnya membahas kampanye). Sebelum membagikan aplikasi, kirim email uji dan periksa pengirim serta footer: tidak boleh ada alamat rumah, nomor telepon, atau nama pribadi.
+
+### Pelacakan Brevo
+
+Email ARTA berupa teks biasa tanpa gambar pelacak. Diperiksa di Gmail pada email verifikasi produksi (2026-12-25): tautannya langsung ke `growth-with-arta.pages.dev`, tidak lewat Brevo. Di hari yang sama pengelola menyimpan setelan [pelacakan anonim](https://help.brevo.com/hc/en-us/articles/11643306229906-Can-I-anonymize-the-tracking-of-opens-and-clicks-for-my-emails) di **Settings > Automations > Transactional emails > Tracking**. Periksa lagi bila email diubah menjadi HTML: arahkan kursor ke tautannya dan lihat tujuannya.
 
 ## Catatan stack bersama
 

@@ -55,6 +55,7 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	register(g, s, "/transactions", transactions)
 	g.GET("/recurring", s.listRecurring)
 	g.GET("/recurring/due", s.listDue)
+	g.GET("/recurring/calendar", s.calendar)
 	register(g, s, "/recurring", recurrings)
 	g.POST("/recurring/:id/confirm", httpx.Handle(s.log, s.confirm))
 	g.POST("/recurring/:id/skip", httpx.Handle(s.log, s.skip))

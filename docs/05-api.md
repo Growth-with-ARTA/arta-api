@@ -121,6 +121,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | GET, POST | `/recurring` |
 | GET, PATCH | `/recurring/{id}` (hapus lewat `deleted`) |
 | GET | `/recurring/due` |
+| GET | `/recurring/calendar` dengan `from` dan `to`: jatuh tempo per tanggal, paling panjang 62 hari |
 | POST | `/recurring/{id}/confirm` dengan `id` transaksi baru, `due` yang dilihat pengguna, dan `amount` bila berbeda |
 | POST | `/recurring/{id}/skip` dengan `due` |
 | GET, POST | `/budgets` (GET menyertakan realisasi, sisa, dan status) |
@@ -170,13 +171,14 @@ Contoh respons `/analysis/ladder` (dipotong):
 
 | Metode | Path | Keterangan |
 |---|---|---|
-| GET, POST | `/insights` | GET: periode yang sudah berakhir beserta insight-nya. POST `period_start` membuat satu (201); yang masih cocok dijawab apa adanya (200) tanpa memakai jatah |
+| GET, POST | `/insights` | GET `kind` (`week`, `month`, `year`, `custom`; bawaannya `month`): [rentang](02-domain-rules.md#rentang-insight) yang sudah berakhir beserta insight-nya, atau untuk `custom` yang pernah dibuat. POST `kind` dan `period_start`, ditambah `period_end` untuk `custom`, membuat satu (201); yang masih cocok dijawab apa adanya (200) tanpa memakai jatah |
 | GET | `/insights/{id}` | `outdated: true` bila angka periode itu atau pembandingnya berubah |
 | GET | `/conversations` | yang terakhir dipakai lebih dulu |
+| PATCH | `/conversations/{id}` | mengganti `title`, 1 sampai 60 karakter; urutan daftarnya tidak berubah |
 | DELETE | `/conversations/{id}` | menghapus permanen beserta pesannya |
 | GET, POST | `/conversations/{id}/messages` | POST `{id, content}` menjawab secara streaming |
 
-Tidak ada `POST /conversations`: klien membuat UUID percakapan, dan pertanyaan pertama membuatnya. Mengirim pertanyaan dengan `id` yang sama lagi tidak menggandakannya. Membaca dan menghapus tidak butuh persetujuan AI.
+Tidak ada `POST /conversations`: klien membuat UUID percakapan, dan pertanyaan pertama membuatnya. Mengirim pertanyaan dengan `id` yang sama lagi tidak menggandakannya. Membaca, mengganti nama, dan menghapus tidak butuh persetujuan AI.
 
 Streaming memakai Server-Sent Events:
 
