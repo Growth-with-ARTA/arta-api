@@ -56,6 +56,31 @@ Tes `internal/ai`, `auth`, `chat`, `ledger`, `rag`, dan `eval` membuat database 
 
 Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.
 
+### Uji beban
+
+`cmd/loadtest` memainkan pengguna dan penyedia AI sekaligus. Ia butuh API dan database tersendiri bernama `arta_load`, yang diisinya dengan akun fiktif berisi 540 transaksi. Jangan mengarahkannya ke produksi. API-nya dijalankan dari image dengan batas produksi (`--cpus 2 --memory 256m`, `GOMEMLIMIT=200MiB`, 5 koneksi database), `AI_BASE_URL` ke alamat loadtest port 9098, dan `TRUSTED_PROXIES` berisi jaringan Docker-nya, karena tiap pengguna mengirim alamat IP sendiri.
+
+```powershell
+go run ./cmd/loadtest -api http://127.0.0.1:8090 -db "postgres://arta:arta@127.0.0.1:5433/arta_load?sslmode=disable" -stages 100,200,400,800,800
+```
+
+Tiap pengguna membuka Beranda, mencatat, dan menyinkronkan dengan jeda 2 sampai 6 detik, dan kira-kira tiap tiga putaran bertanya ke Tanya ARTA. Angka yang sama dua kali menunjukkan keadaan sesudah semua orang masuk. Batasnya ditetapkan sebelum mengukur: macet bila p95 lebih dari 1 detik (di luar waktu tunggu AI) atau galat lebih dari 1 persen.
+
+Hasil 2026-12-25, di laptop 12 inti dengan Postgres dibatasi 2 CPU, tanpa galat di semua tahap:
+
+| Pengguna | Beranda p95 | Catat p95 | Sinkron p95 | Keterangan |
+|---|---|---|---|---|
+| 100 | 8 ms | 14 ms | 14 ms | |
+| 200 | 8 ms | 12 ms | 13 ms | |
+| 400 | 15 ms | 22 ms | 23 ms | 200 orang masuk dalam 10 detik |
+| 800, sambil masuk | 1,3 s | 1,0 s | 1,8 s | **macet**: 400 orang masuk dalam 10 detik |
+| 800, sudah masuk | 10 ms | 14 ms | 12 ms | API 1,5 CPU, Postgres 1,1 CPU |
+| 1.600, sudah masuk | 0,6 s | 0,6 s | 0,8 s | **macet** di Tanya ARTA (jawaban selesai 4,3 detik lebih lambat); CPU API dan Postgres penuh |
+
+- Titik macet pertama adalah pemeriksaan password. Argon2id sengaja berat, dan bila ratusan orang masuk bersamaan ia menghabiskan CPU yang dibutuhkan permintaan lain. Orang yang sudah masuk tidak mengulanginya, karena sesinya diperbarui dengan token.
+- Titik kedua adalah CPU API dan Postgres, di antara 800 dan 1.600 pengguna. Memori tidak pernah menjadi masalah: puncaknya sekitar 190 dari 256 MB saat banyak orang masuk, dan sekitar 50 MB selebihnya.
+- Ini bukan hasil VPS. Di VPS, dua vCPU dibagi antara API, Postgres, dan layanan lain, sedangkan di sini API dan Postgres mendapat dua inti masing-masing. Anggap kapasitasnya paling banyak setengahnya.
+
 ## CI (GitHub Actions)
 
 | Job | Isi |
