@@ -4,7 +4,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.8.0` (F1.0 sampai F5.4): API, web, dan APK.
+- Produksi menjalankan F1.0 sampai F5.4: API `v0.8.0`, web dan APK `v0.8.1` (pembaruan Android diunduh di dalam aplikasi).
 - F5.4 sudah dirilis. Sesudahnya [roadmap](docs/10-roadmap.md) tinggal bagian "Setelah MVP".
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
