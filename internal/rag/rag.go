@@ -64,7 +64,7 @@ var searches = []struct {
 	kinds []string
 }{
 	{ai.Tool{Name: "search_knowledge", Description: "Cari materi ARTA: 7 Tangga, 50/30/20, dana darurat, compounding, " +
-		"biaya admin, dan cara ARTA menghitung. Pakai untuk pertanyaan tentang konsep.",
+		"biaya admin, cara ARTA menghitung, cara memakai aplikasi, arti pesannya, dan tentang ARTA. Pakai untuk pertanyaan tentang konsep dan aplikasi.",
 		Parameters: json.RawMessage(`{"type":"object","required":["query"],"properties":{` + queryArgument + `}}`)}, []string{Knowledge}},
 	{ai.Tool{Name: "search_my_notes", Description: "Cari merchant dan catatan transaksi pengguna, serta ringkasan " +
 		"periode yang sudah berakhir. Pakai untuk isi catatan atau cerita periode lalu. Untuk menjumlahkan, pakai tool hitungan. " +

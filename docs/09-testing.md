@@ -50,6 +50,8 @@ $env:TEST_DATABASE_URL = "postgres://arta:arta@127.0.0.1:5433/arta_test?sslmode=
 go test -tags=integration ./...
 ```
 
+Skor jawaban Tanya ARTA diukur di laptop dengan model sungguhan ([caranya](06-ai-rag.md#jawaban)); jalankan setiap kali instruksi, tool, atau materi berubah.
+
 Tes `internal/ai`, `auth`, `chat`, `ledger`, `rag`, dan `eval` membuat database sementara sendiri (`internal/testdb`) di server yang sama lalu menghapusnya, jadi peran di `TEST_DATABASE_URL` harus boleh membuat database.
 
 Database uji memakai image `pgvector/pgvector:pg17`, sama dengan produksi.

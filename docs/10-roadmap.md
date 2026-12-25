@@ -1,6 +1,6 @@
 # Roadmap
 
-MVP adalah M1 sampai M5. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
+MVP adalah M1 sampai M5, dan semuanya sudah dirilis. M6 sampai M8 adalah lanjutannya. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
 
 ## Urutan bangun
 
@@ -53,6 +53,17 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 | F5.2 | RAG | AI-1 |
 | F5.3 | Insight berkala | WAW-5 |
 | F5.4 | Insight per rentang, kalender, dan layar lebar | WAW-5, RUT-1, AI-1 |
+| **M6** | **Jawaban yang bisa dipercaya** | |
+| F6.0 | Uji jawaban | AI-1 |
+| F6.1 | Perbaiki yang meleset | AI-1 |
+| F6.2 | Persetujuan dan jatah | AI-2 |
+| **M7** | **Catat lewat chat** | |
+| F7.0 | Satu transaksi | |
+| F7.1 | Lebih cepat (bersyarat) | |
+| **M8** | **Ketahanan** | |
+| F8.0 | Pemberitahuan | |
+| F8.1 | Uji beban | |
+| F8.2 | Dua salinan API (bersyarat) | |
 
 ## M1: Fondasi dan akun
 
@@ -449,15 +460,114 @@ Diminta pengelola 2026-12-25.
 
 **Selesai bila:** minggu, periode, dan tahun yang berakhir punya insight tanpa diminta, dan tidak ada layar yang mengambang di tengah desktop.
 
-## Setelah MVP
+## M6: Jawaban yang bisa dipercaya
 
-Disepakati 2026-12-25, setelah `v0.8.0` dipakai beberapa hari:
+M6 sampai M8 disepakati pengelola 2026-12-25. Pencarian sudah diukur di F5.2, sedangkan jawaban akhirnya baru diukur di F6.0.
 
-- Perbaiki jawaban AI yang meleset.
-- Catat lewat chat ("kopi 18rb pakai GoPay") dengan layar konfirmasi.
+### F6.0 Uji jawaban
 
-Usulan, belum disepakati:
+**arta-api**
+
+- [x] Set uji 30 sampai 40 pertanyaan atas akun fiktif, termasuk yang datanya tidak ada dan catatan yang berisi perintah untuk model.
+- [x] Pemeriksa otomatis: tool yang dipanggil, angka di jawaban ada di hasil tool, sitasi menunjuk sumber yang benar, dan jawaban "tidak ada" saat datanya kosong.
+- [x] Tes pemeriksanya dengan penyedia tiruan, berjalan di CI tanpa kunci.
+- [x] Skor awal dengan model sungguhan (30, 33, dan 32 dari 40), dicatat di [06-ai-rag.md](06-ai-rag.md#evaluasi).
+
+**Dari pengelola**
+
+- [x] Izin memakai kunci sungguhan untuk pengukuran, 2026-12-25. Biayanya sekitar USD 0,0035 sekali jalan, dengan data fiktif saja.
+
+**Selesai bila:** skor awal tercatat dan pengukurannya bisa diulang dengan satu perintah.
+
+### F6.1 Perbaiki yang meleset
+
+**arta-api**
+
+- [x] Perbaiki instruksi, tool, dan materi menurut hasil F6.0 dan temuan dari percakapan pengelola.
+- [x] Setiap pertanyaan nyata yang gagal ditulis ulang dengan data fiktif, lalu masuk set uji.
+- [ ] Cocokkan angka jawaban dengan hasil tool di server, seperti di insight. Instruksi saja masih menyisakan 0 sampai 8 persen ([sisanya](06-ai-rag.md#jawaban)). Jawaban mengalir kata demi kata, jadi perlu diputuskan apa yang terjadi bila angkanya tidak cocok.
+
+**Dari pengelola**
+
+- [x] Pertanyaan yang meleset. Atas permintaan pengelola, agen yang bertanya di akun aslinya 2026-12-25, dan data ujinya sudah dihapus lagi.
+
+**Selesai bila:** semua angka di set uji benar, dan pertanyaan yang tadinya lolos tetap lolos.
+
+### F6.2 Persetujuan dan jatah
+
+**arta-api**
+
+- [ ] Samakan jatah harian per pengguna, batas biaya bulanan, dan batas kunci OpenRouter. Kunci USD 0,5 per pekan cukup untuk sekitar 4.000 pertanyaan sebulan, sedangkan lima pengguna yang menghabiskan 30 pesan per hari memakai 4.500.
+
+**Dari pengelola**
+
+- [x] Persetujuan ulang tidak perlu, karena belum ada pengguna lain (2026-12-25).
+- [ ] Pilih: turunkan jatah harian atau naikkan batas kunci.
+
+**Selesai bila:** satu pengguna tidak bisa menghabiskan jatah semua orang.
+
+## M7: Catat lewat chat
+
+### F7.0 Satu transaksi
+
+**arta-api**
+
+- [ ] Kalimat seperti "kopi 18rb pakai GoPay" menjadi draf transaksi. Model hanya mengisi draf dan tidak punya tool yang menulis data.
+- [ ] Draf divalidasi server. Nominal, dompet, atau kategori yang tidak jelas ditandai kosong.
+- [ ] Set uji kalimat berbahasa Indonesia: "18rb", "1,5jt", "kemarin", dan nama dompet yang mirip.
+
+**arta-app**
+
+- [ ] Layar konfirmasi yang bisa diubah. Penyimpanannya lewat jalur Catat yang sudah ada, termasuk outbox dan urungkan.
+
+**Selesai bila:** satu pengeluaran tercatat dari satu kalimat, tidak ada yang tersimpan tanpa konfirmasi, dan isian yang kurang ditanyakan.
+
+### F7.1 Lebih cepat
+
+Dikerjakan hanya bila F7.0 terbukti dipakai.
+
+- [ ] Beberapa transaksi dalam satu kalimat, dan transfer.
+- [ ] Usulan kategori dan dompet dari kebiasaan pengguna.
+
+**Selesai bila:** pengeluaran umum tercatat dengan langkah lebih sedikit daripada lewat lembar Catat.
+
+## M8: Ketahanan
+
+### F8.0 Pemberitahuan
+
+Selesaikan sebelum mengundang lebih banyak orang. Boleh disisipkan di antara fase M6 dan M7.
+
+**arta-api**
+
+- [ ] Email ke admin saat backup atau pengirimannya ke Google Drive gagal. Sekarang kegagalannya hanya terlihat di status service.
+- [ ] Email ke admin saat jatah AI hampir habis.
+- [ ] Pemantau di luar VPS yang memeriksa `/health/ready`.
+
+**Selesai bila:** ketiga kegagalan itu dibuat dengan sengaja, dan pemberitahuannya sampai.
+
+### F8.1 Uji beban
+
+- [ ] 100 pengguna bersamaan di laptop dengan penyedia AI tiruan: catat, sinkron, Beranda, dan Tanya ARTA.
+
+**Selesai bila:** titik macet pertama dan jumlah pengguna saat itu terjadi tercatat. Ini syarat sebelum ARTA dibuka lebih luas.
+
+### F8.2 Dua salinan API
+
+Dikerjakan hanya bila F8.1 menunjukkan perlu.
+
+- [ ] Kunci di database untuk pengindeksan dan insight otomatis. Tanpa itu, dua salinan API bisa membayar pekerjaan yang sama dua kali.
+- [ ] Pindahkan batas permintaan yang sekarang ada di memori proses.
+- [ ] Pisahkan database dari server aplikasi.
+
+**Selesai bila:** dua salinan API berjalan bersama tanpa pekerjaan ganda.
+
+## Usulan, belum disepakati
 
 - Impor CSV atau mutasi.
 - Domain sendiri untuk API dan web.
-- Dompet bersama keluarga.
+- Dompet bersama keluarga. Ini mengubah aturan bahwa data hanya milik satu pengguna, jadi butuh ADR.
+
+## Ditunda sampai ada alasan terukur
+
+- Layanan Python atau LangChain: ditinjau lagi bila ARTA harus membaca dokumen rumit atau menjalankan model sendiri.
+- [Rerank](06-ai-rag.md#rerank) dan indeks HNSW.

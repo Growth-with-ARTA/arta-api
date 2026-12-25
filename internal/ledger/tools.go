@@ -50,12 +50,12 @@ func newTool(name, description, parameters string,
 }
 
 var tools = []tool{
-	newTool("get_overview", "Ringkasan satu periode: pendapatan, kebutuhan, keinginan, tabungan, yang belum dialokasikan, "+
+	newTool("get_overview", "Ringkasan satu periode: pendapatan, total pengeluaran, kebutuhan, keinginan, tabungan, yang belum dialokasikan, "+
 		"dan selisih saldo yang belum tercatat. Untuk periode berjalan juga total uang, total utang, dan posisi bersih saat ini.",
 		onArgument, toolOverview),
 	newTool("get_account_balances", "Saldo tiap dompet dan sisa tiap utang saat ini, beserta totalnya.", noArguments, toolBalances),
 	newTool("get_spending_by_category", "Pengeluaran satu periode per kategori, termasuk biaya admin dan cicilan, "+
-		"beserta totalnya dan angka periode sebelumnya. Pakai ini untuk pertanyaan pengeluaran per kategori dalam satu periode.",
+		"beserta totalnya, angka periode sebelumnya, dan selisihnya (change, negatif berarti turun). Pakai ini untuk pertanyaan pengeluaran per kategori dalam satu periode.",
 		onArgument, toolSpending),
 	newTool("search_transactions", "Cari transaksi. count dan totals mencakup semua yang cocok; transactions hanya "+
 		strconv.Itoa(maxFound)+" yang terbaru. Pakai totals untuk jumlah, jangan menjumlahkan sendiri.",
@@ -174,7 +174,8 @@ func toolOverview(ctx context.Context, s *Service, userID string, in toolInput) 
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{"period": o.Period, "still_running": running, "summary": o.Summary, "unrecorded": o.Unrecorded}
+	out := map[string]any{"period": o.Period, "still_running": running, "summary": o.Summary, "unrecorded": o.Unrecorded,
+		"total_spent": o.Summary.Needs.Amount + o.Summary.Wants.Amount}
 	if running {
 		out["total_money"], out["total_debt"], out["net"] = o.TotalMoney, o.TotalDebt, o.Net
 	}
@@ -238,6 +239,7 @@ func toolSpending(ctx context.Context, s *Service, userID string, in toolInput) 
 		Amount   int64  `json:"amount"`
 		Percent  *int   `json:"percent_of_income"`
 		Previous *int64 `json:"previous_period"`
+		Change   *int64 `json:"change"` // more than in the previous period, or less when negative
 	}
 	list := make([]piece, len(b.Breakdown))
 	for i, p := range b.Breakdown {
@@ -245,12 +247,18 @@ func toolSpending(ctx context.Context, s *Service, userID string, in toolInput) 
 		if p.CategoryID != nil {
 			name = names[*p.CategoryID]
 		}
-		list[i] = piece{name, p.Bucket, p.Amount, p.Percent, p.Previous}
+		list[i] = piece{name, p.Bucket, p.Amount, p.Percent, p.Previous, nil}
+		if p.Previous != nil {
+			change := p.Amount - *p.Previous
+			list[i].Change = &change
+		}
 	}
+	total := b.Summary.Needs.Amount + b.Summary.Wants.Amount
 	out := map[string]any{"period": b.Period, "still_running": running, "categories": list,
-		"total": b.Summary.Needs.Amount + b.Summary.Wants.Amount, "previous_total": nil}
+		"total": total, "previous_total": nil, "total_change": nil}
 	if b.Previous != nil {
-		out["previous_total"] = b.Previous.Summary.Needs.Amount + b.Previous.Summary.Wants.Amount
+		previous := b.Previous.Summary.Needs.Amount + b.Previous.Summary.Wants.Amount
+		out["previous_total"], out["total_change"] = previous, total-previous
 	}
 	return out, nil
 }

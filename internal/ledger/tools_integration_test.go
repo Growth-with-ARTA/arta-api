@@ -58,6 +58,9 @@ func TestToolsSayWhatTheScreensSay(t *testing.T) {
 	var sum, food float64
 	for _, c := range rows(spending, "categories") {
 		sum += c.(object)["amount"].(float64)
+		if before, ok := c.(object)["previous_period"].(float64); ok && c.(object)["change"] != c.(object)["amount"].(float64)-before {
+			t.Errorf("change = %v", c)
+		}
 		if c.(object)["name"] == "Makan & Minum" {
 			food = c.(object)["amount"].(float64)
 		}
@@ -71,6 +74,9 @@ func TestToolsSayWhatTheScreensSay(t *testing.T) {
 		if out, raw := b.look("budi", tool, "{}"); out["total_money"] != overview["total_money"] || out["total_debt"] != overview["total_debt"] {
 			t.Errorf("%s = %s, screen = %v", tool, raw, overview)
 		}
+	}
+	if out, raw := b.look("budi", "get_overview", "{}"); out["total_spent"] != needs+wants {
+		t.Errorf("overview = %s, want %v spent", raw, needs+wants)
 	}
 	// A period that is over says nothing about the balances of today.
 	if out, raw := b.look("budi", "get_overview", `{"on": "2026-01-15"}`); out["still_running"] != false || out["total_money"] != nil {

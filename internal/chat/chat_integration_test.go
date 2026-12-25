@@ -42,12 +42,15 @@ type env struct {
 	server *httptest.Server
 	router *gin.Engine
 	search *rag.Service
+	books  *ledger.Service
 
 	mu       sync.Mutex
 	requests []string // what the provider got, without the requests for vectors
 	embedded []string // the texts that went out for vectors
 	// respond plays the provider for the request with this number, from 1.
 	respond func(n int, w http.ResponseWriter, r *http.Request)
+	// forward is the address of a real provider, which then answers instead.
+	forward string
 }
 
 func setup(t *testing.T, change func(*config.AI)) *env {
@@ -55,6 +58,15 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	e := &env{T: t, db: testdb.New(t)}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
+		if e.forward != "" {
+			if r.URL.Path != "/embeddings" {
+				e.mu.Lock()
+				e.requests = append(e.requests, string(raw))
+				e.mu.Unlock()
+			}
+			pass(w, r, e.forward, string(raw))
+			return
+		}
 		if r.URL.Path == "/embeddings" {
 			e.mu.Lock()
 			defer e.mu.Unlock()
@@ -86,7 +98,7 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	accounts.Register(api)
 	books.Register(api, accounts.Authenticate)
 	model := ai.NewService(cfg, e.db, log)
-	e.search = rag.NewService(e.db, log, model, books)
+	e.books, e.search = books, rag.NewService(e.db, log, model, books)
 	NewService(e.db, log, model, books, e.search).Register(api, accounts.Authenticate)
 	e.router = router
 	e.server = httptest.NewServer(router)
@@ -100,8 +112,8 @@ func (e *env) sent() []string {
 	return slices.Clone(e.requests)
 }
 
-// user has agreed to AI and spent Rp18.000 on food today.
-func (e *env) user(name string) (token string) {
+// token is the key of a new user who has agreed to AI.
+func (e *env) token(name string) string {
 	e.Helper()
 	var id string
 	if err := e.db.QueryRow(`INSERT INTO users (email, password_hash, display_name, status, email_verified_at, ai_enabled)
@@ -114,6 +126,13 @@ func (e *env) user(name string) (token string) {
 	if err != nil {
 		e.Fatal(err)
 	}
+	return token
+}
+
+// user has agreed to AI and spent Rp18.000 on food today.
+func (e *env) user(name string) (token string) {
+	e.Helper()
+	token = e.token(name)
 	wallet := uuid.NewString()
 	e.do(201, "POST", "/accounts", token, object{"id": wallet, "name": "Dompet " + name, "kind": "cash", "role": "daily", "opening_balance": 100000})
 	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
@@ -602,4 +621,24 @@ func TestToolsSideBySide(t *testing.T) {
 	if !strings.Contains(results[6].Content, "Dana darurat") {
 		t.Errorf("knowledge = %s", results[6].Content)
 	}
+}
+
+// pass sends a request on to the real provider, and its answer back as it comes.
+func pass(w http.ResponseWriter, r *http.Request, to, body string) {
+	out, err := http.NewRequestWithContext(r.Context(), r.Method, to+r.URL.Path, strings.NewReader(body))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	out.Header = r.Header.Clone()
+	out.Header.Del("Accept-Encoding")
+	res, err := http.DefaultClient.Do(out)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer func() { _ = res.Body.Close() }()
+	w.Header().Set("Content-Type", res.Header.Get("Content-Type"))
+	w.WriteHeader(res.StatusCode)
+	_, _ = io.Copy(w, res.Body)
 }

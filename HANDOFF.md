@@ -5,7 +5,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 ## Ringkas
 
 - Produksi menjalankan F1.0 sampai F5.4: API `v0.8.1`, web dan APK `v0.8.2`.
-- F5.4 sudah dirilis. Sesudahnya [roadmap](docs/10-roadmap.md) tinggal bagian "Setelah MVP".
+- MVP selesai. **F6.0 Uji jawaban** selesai 2026-12-25, dan **F6.1** tinggal pencocokan angka di server ([roadmap](docs/10-roadmap.md#f61-perbaiki-yang-meleset)). Perubahannya belum dirilis: produksi masih memakai instruksi dan materi `v0.8.1`.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
@@ -52,14 +52,18 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` pengguna lalu mendapat pesan bahwa jatah AI habis. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
-2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
+2. Rilis API berikutnya membawa perbaikan F6.1. Aplikasi tidak perlu dirilis untuk itu. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
 3. **[P]** Pakai `v0.8.0` beberapa hari dengan catatan sungguhan: coba Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Pengingat jatuh tempo di Android sudah dinyatakan selesai oleh pengelola (2026-12-25).
 
-Disepakati 2026-12-25 untuk sesudah pemakaian itu: perbaiki yang meleset, lalu catat lewat chat dengan layar konfirmasi.
+Urutan yang disepakati 2026-12-25: F6.0 (uji jawaban), F6.1 (perbaiki yang meleset), F6.2 (persetujuan dan jatah), lalu M7 (catat lewat chat). F8.0 (pemberitahuan) boleh disisipkan, asal selesai sebelum mengundang lebih banyak orang. Diminta pengguna, belum dibuat: mencatat transaksi lama yang tidak ikut dihitung ke saldo. Sekarang caranya memundurkan "Dicatat mulai" dan menyesuaikan "Saldo awal" dompet.
+
+Yang menunggu pengelola untuk M6:
+
+- **[P]** F6.2: jatah harian diturunkan atau batas kunci dinaikkan. Persetujuan ulang tidak perlu (diputuskan 2026-12-25).
 
 ### Sisa dari F1.4
 

@@ -184,6 +184,20 @@ func TestTransactionRules(t *testing.T) {
 	b.do(401, "POST", "/transactions", "", b.expense(1))
 }
 
+// The steps of knowledge/memakai-arta.md, on a wallet that already holds a
+// transaction: the older ones go in and the balance of today stays.
+func TestOlderTransactionsKeepTheBalance(t *testing.T) {
+	b := open(setup(t), "budi")
+	b.post(b.expense(25000))
+	b.wantBalance(b.bri, 975000)
+	const income, spent = 500000, 700000
+	b.do(200, "PATCH", "/accounts/"+b.bri, b.token,
+		object{"version": 1, "opening_date": "2026-10-01", "opening_balance": 1000000 - income + spent})
+	b.post(with(b.expense(income), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-10-10T05:00:00Z"}))
+	b.post(with(b.expense(spent), object{"occurred_at": "2026-10-11T05:00:00Z"}))
+	b.wantBalance(b.bri, 975000)
+}
+
 // Rows that skip the checks of the code still have to make sense.
 func TestTransactionConstraints(t *testing.T) {
 	b := open(setup(t), "budi")
