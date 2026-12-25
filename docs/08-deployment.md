@@ -28,7 +28,7 @@ Instance Postgres `sela-db` dipakai bersama, dengan database dan peran sendiri. 
 
 ```bash
 mkdir -p /opt/arta && cd /opt/arta
-for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh restore-check.sh arta-backup.service arta-backup.timer; do curl -fsSLO "https://raw.githubusercontent.com/Growth-with-ARTA/arta-api/main/deploy/$f"; done
+for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh backup-offsite.sh restore-check.sh arta-backup.service arta-backup.timer; do curl -fsSLO "https://raw.githubusercontent.com/Growth-with-ARTA/arta-api/main/deploy/$f"; done
 chmod 700 ./*.sh
 ```
 
@@ -160,7 +160,7 @@ Tautan verifikasi membuka aplikasi web, jadi akun admin baru bisa dibuat setelah
 
 ## Backup
 
-Salin `backup-daily.sh`, `restore-check.sh`, `arta-backup.service`, dan `arta-backup.timer` dari [`deploy/`](../deploy/) ke `/opt/arta/`, lalu:
+Salin `backup-daily.sh`, `backup-offsite.sh`, `restore-check.sh`, `arta-backup.service`, dan `arta-backup.timer` dari [`deploy/`](../deploy/) ke `/opt/arta/`, lalu:
 
 ```bash
 chmod 700 /opt/arta/*.sh
@@ -177,13 +177,26 @@ Timer berjalan setiap 02.30 WIB dan menyimpan 14 hari. Uji pemulihannya sekali s
 /opt/arta/restore-check.sh "$(ls -t /opt/arta/backups/daily-*.dump | head -1)"
 ```
 
-Salin ke luar VPS secara berkala, misalnya ke laptop, di luar folder repo:
+### Salinan di Google Drive
 
-```powershell
-scp "NAMA-HOST-VPS:/opt/arta/backups/daily-*.dump" "$HOME\arta-backup"
+Sesudah dump harian berhasil, service yang sama menjalankan `backup-offsite.sh`: dump terbaru dienkripsi dengan `age`, dikirim dengan `rclone` ke folder `arta-backup`, lalu salinan yang lebih tua dari 28 hari dihapus permanen. Kalau pengiriman gagal, service berstatus gagal (`systemctl status arta-backup.service`), dan dump di VPS tetap ada.
+
+1. **Kunci.** Di komputer pengelola, di luar folder repo: `age-keygen -o arta-backup.key`. Simpan dua salinan di tempat yang bukan folder backup. Tanpa kunci ini semua salinan di Drive tidak bisa dibuka. Hanya kunci publiknya (`age-keygen -y arta-backup.key`) yang masuk ke `/opt/arta/backup.pub`.
+2. **Client ID.** Di Google Cloud Console: aktifkan Google Drive API, buat layar persetujuan dengan cakupan `drive.file` saja, ubah statusnya ke **In production**, lalu buat OAuth client jenis Desktop. Lakukan ini sebelum memberi izin: izin yang dibuat saat status Testing berakhir setelah seminggu. Client ID bawaan `rclone` dihentikan selama 2026.
+3. **Izin.** Di VPS, `apt-get install --no-install-recommends age rclone`. Pengelola menjalankan sendiri `rclone config` lewat SSH dengan `-L 53682:127.0.0.1:53682`, menamai remote `gdrive`, dan memilih cakupan `drive.file`. Konfigurasinya di `/opt/arta/rclone.conf` dengan izin 600, dan harus bisa ditulis karena `rclone` memperbarui token di sana.
+
+Biarkan `rclone` membuat folder `arta-backup` sendiri: dengan cakupan `drive.file` ia tidak melihat folder yang dibuat lewat web.
+
+Untuk memulihkan, unduh berkasnya dari Drive dan buka di komputer pengelola, bukan di VPS:
+
+```bash
+age -d -i arta-backup.key -o arta.dump daily-TANGGAL.dump.age
+PG_CONTAINER=arta-postgres-1 PG_USER=arta deploy/restore-check.sh arta.dump
 ```
 
-Hapus salinan di luar VPS yang lebih tua dari 30 hari; kebijakan privasi menjanjikannya. Memulihkan backup juga mengembalikan akun yang dihapus sesudah backup itu dibuat, dan tidak ada catatan akun mana saja, jadi pakai backup terbaru dan beri tahu pengguna.
+Hapus `arta.dump` sesudahnya.
+
+Salinan lain yang dibuat dengan tangan juga dihapus paling lama 30 hari; kebijakan privasi menjanjikannya. Memulihkan backup juga mengembalikan akun yang dihapus sesudah backup itu dibuat, dan tidak ada catatan akun mana saja, jadi pakai backup terbaru dan beri tahu pengguna.
 
 Backup stack lain tidak mencakup database `arta`.
 

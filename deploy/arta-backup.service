@@ -6,3 +6,7 @@ After=docker.service
 [Service]
 Type=oneshot
 ExecStart=/opt/arta/backup-daily.sh
+# Hanya berjalan kalau dump di atas berhasil. Gagal di sini menandai service
+# gagal, tetapi dump di VPS sudah aman.
+ExecStart=/opt/arta/backup-offsite.sh
+TimeoutStartSec=15min

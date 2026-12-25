@@ -23,7 +23,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 | CORS | Daftar origin persis; tidak ada `*` |
 | Rahasia | Hanya di `.env` server dan GitHub Actions; repo publik |
 | Log | Tanpa nominal, catatan, isi chat, atau token |
-| Backup | Izin file ketat; salinan di luar VPS |
+| Backup | Izin file ketat; salinan di Google Drive dienkripsi sebelum keluar dari VPS, dan kunci pembukanya tidak ada di VPS |
 
 ## Hak pengguna
 
