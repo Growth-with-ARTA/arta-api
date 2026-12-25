@@ -126,7 +126,7 @@ tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', title || ' ' || content)
 
 `user_id` ikut dalam kunci unik karena id transaksi dibuat klien, jadi dua pengguna bisa punya id yang sama.
 
-Belum ada indeks vektor. Alasan dan ambang peninjauannya ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md). Migrasi 12 juga memasang ekstensi `pg_trgm`. Migrasi 13 mematikan persetujuan AI lama, karena teks yang dulu disetujui tidak menyebut bahwa catatan dikirim sebelum pengguna bertanya. Migrasi 14 dan 15 tidak mematikannya; untuk 14 itu keputusan pengelola: persetujuan dari `v0.6.0` juga berlaku untuk insight, walau teksnya waktu itu belum menyebut angka periode yang dikirim tanpa diminta.
+Belum ada indeks vektor. Alasan dan ambang peninjauannya ada di [ADR 0007](adr/0007-embedding-dan-retrieval.md). Migrasi 12 juga memasang ekstensi `pg_trgm`. Migrasi 13 mematikan persetujuan AI lama, karena teks yang dulu disetujui tidak menyebut bahwa catatan dikirim sebelum pengguna bertanya. Migrasi 14 dan 15 tidak mematikannya; keduanya keputusan pengelola: persetujuan dari `v0.6.0` juga berlaku untuk insight, walau teksnya waktu itu belum menyebut angka periode yang dikirim tanpa diminta.
 
 ## Migrasi
 

@@ -449,9 +449,15 @@ Diminta pengelola 2026-12-25.
 
 **Selesai bila:** minggu, periode, dan tahun yang berakhir punya insight tanpa diminta, dan tidak ada layar yang mengambang di tengah desktop.
 
-## Setelah MVP (usulan, belum disepakati)
+## Setelah MVP
 
+Disepakati 2026-12-25, setelah `v0.8.0` dipakai beberapa hari:
+
+- Perbaiki jawaban AI yang meleset, dan pesan khusus saat kredit kunci OpenRouter habis.
 - Catat lewat chat ("kopi 18rb pakai GoPay") dengan layar konfirmasi.
+
+Usulan, belum disepakati:
+
 - Impor CSV atau mutasi.
 - Domain sendiri untuk API dan web.
 - Dompet bersama keluarga.

@@ -4,8 +4,8 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan `v0.7.0` (F1.0 sampai F5.3): API, web, dan APK.
-- F5.4 selesai dibuat. Sesudahnya [roadmap](docs/10-roadmap.md) tinggal bagian "Setelah MVP", yang belum disepakati.
+- Produksi menjalankan `v0.8.0` (F1.0 sampai F5.4): API, web, dan APK.
+- F5.4 sudah dirilis. Sesudahnya [roadmap](docs/10-roadmap.md) tinggal bagian "Setelah MVP".
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
@@ -39,6 +39,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 - F5.3 **selesai dibuat** (2026-12-25): `internal/insight`, data periode di `internal/ledger/facts.go`, `/insights`, dan migrasi 14 (satu tabel dan satu kolom baru). Persetujuan AI lama tetap berlaku, atas keputusan pengelola 2026-12-25, walau teks yang dulu disetujui belum menyebut angka periode yang dikirim tanpa diminta. Di aplikasi: Insight periode di Wawasan. Diuji dengan tes otomatis dan di Chrome pada lebar HP dan desktop, terhadap penyedia AI tiruan. Dengan model sungguhan dan data fiktif, 7 dari 8 tulisan lolos [pencocokan](docs/06-ai-rag.md#insight-berkala).
 - `v0.7.0` (F5.3) **terpasang 2026-12-25**: API dengan skema 14, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.7.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, dan persetujuan AI tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. Insight di produksi belum dicoba, karena butuh akun yang masuk dan periode berakhir yang berisi catatan.
 - F5.4 **selesai dibuat** (2026-12-25): insight otomatis per minggu, periode, dan tahun serta rentang pilihan (`kind`, migrasi 15), `PATCH /conversations/{id}`, dan `GET /recurring/calendar`. Aplikasi `v0.7.0` tetap bisa memakai API ini, karena `GET /insights` tanpa `kind` berarti bulanan. Diuji dengan tes otomatis dan di Chrome terhadap penyedia AI tiruan; jenis insight yang baru belum dicoba dengan model sungguhan. Migrasi 15 tidak menyentuh persetujuan AI: angka mingguan dan tahunan juga terkirim atas persetujuan yang sudah ada.
+- `v0.8.0` (F5.4) **terpasang 2026-12-25**: API dengan skema 15, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.8.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, dan persetujuan AI tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. Persetujuan AI lama juga berlaku untuk angka mingguan dan tahunan, atas keputusan pengelola. Insight di produksi belum dicoba.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -51,11 +52,13 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu dan pengguna mendapat pesan gagal umum, bukan "anggaran habis". Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
 2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
-3. **[P]** Masuk di `v0.7.0` dan buka Wawasan, Insight periode (di F5.4 namanya Insight), setelah ada periode berakhir yang berisi catatan. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
+3. **[P]** Pakai `v0.8.0` beberapa hari dengan catatan sungguhan: coba Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Pengingat jatuh tempo di Android sudah dinyatakan selesai oleh pengelola (2026-12-25).
+
+Disepakati 2026-12-25 untuk sesudah pemakaian itu: perbaiki yang meleset, bedakan pesan saat kredit kunci OpenRouter habis dari gagal biasa, lalu catat lewat chat dengan layar konfirmasi.
 
 ### Sisa dari F1.4
 
