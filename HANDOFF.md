@@ -64,7 +64,7 @@ Disepakati 2026-12-25 untuk sesudah pemakaian itu: perbaiki yang meleset, lalu c
 ### Sisa dari F1.4
 
 - VPS dimulai ulang 2026-12-25 01:30 WIB: semua container sehat dalam sekitar satu menit, `/health/ready` menjawab, dan backup harian sesudahnya berhasil. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
-- Salinan backup terenkripsi ke Google Drive **disiapkan 2026-12-25, belum aktif** ([deployment](docs/08-deployment.md#salinan-di-google-drive)). `age`, `rclone`, dan `backup-offsite.sh` sudah di VPS; unit systemd di sana masih yang lama. **[P]** kunci publik, OAuth client, dan izin Google. Sampai itu selesai, salinannya masih manual.
+- Salinan backup terenkripsi ke Google Drive **aktif sejak 2026-12-25** ([deployment](docs/08-deployment.md#salinan-di-google-drive)), dikirim sesudah backup harian 02.30 WIB. Diperiksa: berkas contoh, penghapusan salinan lama, backup pertama lewat service, lalu salinan itu diambil dari Drive dan dibuka di komputer pengelola. Isinya sama persis dengan dump di VPS, yang lolos `restore-check.sh`. Kegagalan kirim hanya terlihat di status service; belum ada pemberitahuan.
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
 
 ## Cara melanjutkan
