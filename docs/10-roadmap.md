@@ -592,7 +592,7 @@ F8.1 belum menunjukkan perlu; pengelola memintanya langsung 2026-12-25. Produksi
 
 **Selesai bila:** dua salinan API berjalan bersama tanpa pekerjaan ganda.
 
-Tercapai 2026-12-25 di laptop, dengan dua container pada satu database dan penyedia AI tiruan: tiap insight dan vektor dibuat sekali, satu email jatah, 30 percobaan masuk dihitung bersama, dan salinan kedua mengambil alih 14 detik setelah yang pertama dimatikan ([cara kerjanya](03-architecture.md#pekerjaan-latar-di-dalam-proses-api)).
+Tercapai 2026-12-25 di laptop, dengan dua container pada satu database dan penyedia AI tiruan: tiap insight dan vektor dibuat sekali, satu email jatah, 30 percobaan masuk dihitung bersama, dan salinan kedua mengambil alih 18 detik setelah yang pertama dimatikan ([cara kerjanya](03-architecture.md#pekerjaan-latar-di-dalam-proses-api)).
 
 ## Usulan, belum disepakati
 

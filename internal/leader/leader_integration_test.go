@@ -15,7 +15,9 @@ import (
 
 func TestOneLeads(t *testing.T) {
 	db, url := testdb.NewURL(t)
-	check, retry = 50*time.Millisecond, 100*time.Millisecond
+	// The other one looks more often than the leader checks, so it gets the lock
+	// while the leader still works.
+	check, retry, grace = 200*time.Millisecond, 20*time.Millisecond, 600*time.Millisecond
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	var working, most, started atomic.Int32
 	work := func(ctx context.Context) {
@@ -41,7 +43,7 @@ func TestOneLeads(t *testing.T) {
 		go func() { Run(ctx, url, log, work); ended <- struct{}{} }()
 	}
 	until("one starts", func() bool { return started.Load() == 1 })
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(time.Second)
 	if working.Load() != 1 || started.Load() != 1 {
 		t.Fatalf("%d working, %d started", working.Load(), started.Load())
 	}

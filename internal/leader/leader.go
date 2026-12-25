@@ -13,10 +13,12 @@ import (
 // lock is any number that nothing else in the database locks.
 const lock = 4_270_018
 
-// The one that loses its connection has to notice before another one looks.
+// Whoever loses the connection notices within check and one ping, so at most
+// twice check later. A new leader waits longer than that before it starts.
 var (
 	check = 5 * time.Second
 	retry = 20 * time.Second
+	grace = 3 * check
 )
 
 // Run calls work whenever this process is the one to do it, until ctx ends. The
@@ -48,6 +50,10 @@ func lead(ctx context.Context, url string, log *slog.Logger, work func(context.C
 		return err
 	}
 
+	sleep(ctx, grace)
+	if err := ping(ctx, conn); err != nil {
+		return err
+	}
 	log.Info("leading: this process does the work in the background")
 	busy, stop := context.WithCancel(ctx)
 	done := make(chan struct{})
@@ -55,14 +61,17 @@ func lead(ctx context.Context, url string, log *slog.Logger, work func(context.C
 	// Only let go of the lock once the work has really stopped.
 	defer func() { stop(); <-done }()
 	for sleep(ctx, check); ctx.Err() == nil; sleep(ctx, check) {
-		short, cancel := context.WithTimeout(ctx, check)
-		err := conn.Ping(short)
-		cancel()
-		if err != nil {
+		if err := ping(ctx, conn); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func ping(ctx context.Context, conn *pgx.Conn) error {
+	ctx, cancel := context.WithTimeout(ctx, check)
+	defer cancel()
+	return conn.Ping(ctx)
 }
 
 func sleep(ctx context.Context, d time.Duration) {
