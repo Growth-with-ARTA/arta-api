@@ -179,7 +179,8 @@ type event struct {
 // ask sends a question and reads all events of the answer.
 func (e *env) ask(token, conversation, id, content string) []event {
 	e.Helper()
-	res := e.send(context.Background(), "POST", "/conversations/"+conversation+"/messages", token, object{"id": id, "content": content})
+	res := e.send(context.Background(), "POST", "/conversations/"+conversation+"/messages", token,
+		object{"id": id, "content": content, "drafts": true})
 	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "text/event-stream" {
 		raw, _ := io.ReadAll(res.Body)
 		e.Fatalf("ask = %d %s", res.StatusCode, raw)

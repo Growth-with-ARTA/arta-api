@@ -138,7 +138,7 @@ func TestToolSearch(t *testing.T) {
 		{"search_transactions", `{"type": "semua"}`}, {"search_transactions", `{"text": "\u0000"}`},
 		{"search_transactions", `{"text": 5}`}, {"get_overview", `{"on": "besok"}`},
 		{"get_overview", `{"on": "` + time.Now().AddDate(1, 0, 0).Format(time.DateOnly) + `"}`},
-		{"simulate_compounding", `{"years": 90}`}, {"delete_everything", `{}`},
+		{"search_transactions", `{"merchant": "Warung"}`}, {"simulate_compounding", `{"years": 90}`}, {"delete_everything", `{}`},
 	} {
 		if out, raw := budi.look("budi", tt[0], tt[1]); out["error"] == nil {
 			t.Errorf("%s = %s", tt, raw)

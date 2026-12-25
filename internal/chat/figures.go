@@ -14,7 +14,7 @@ const months = `(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*`
 var (
 	dates = regexp.MustCompile(`(?i)\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:\s*(?:sampai|hingga|s\.d\.|-|–)\s*\d{1,2})?\s+` +
 		months + `\b(?:\s+\d{4})?|\b` + months + `\s+\d{4}|\b(?:19|20)\d\d\b|\btanggal\s+\d{1,2}\b`)
-	number = regexp.MustCompile(`(?i)(rp\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d+))?(?:\s*(ribu|rb|juta|jt|miliar|triliun|%|persen)\b?)?`)
+	number = regexp.MustCompile(`(?i)(rp\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d+))?(?:\s*(ribu|rb|k\b|juta|jt|miliar|triliun|%|persen)\b?)?`)
 )
 
 // figure is a number in a text, and how far it may be rounded.
@@ -24,13 +24,18 @@ type figure struct {
 	small        bool // a count or a place in a list, which needs no source
 }
 
-func figuresIn(text string) (out []figure) {
-	for _, m := range number.FindAllStringSubmatch(dates.ReplaceAllString(marker.ReplaceAllString(text, ""), " "), -1) {
+func figuresIn(text string) []figure {
+	return amountsIn(dates.ReplaceAllString(marker.ReplaceAllString(text, ""), " "))
+}
+
+// amountsIn also takes what may be a year: parking can cost 2000.
+func amountsIn(text string) (out []figure) {
+	for _, m := range number.FindAllStringSubmatch(text, -1) {
 		value, err := strconv.ParseFloat(strings.ReplaceAll(m[2], ".", "")+"."+m[3]+"0", 64)
 		if err != nil {
 			continue
 		}
-		unit := map[string]float64{"ribu": 1e3, "rb": 1e3, "juta": 1e6, "jt": 1e6, "miliar": 1e9, "triliun": 1e12}[strings.ToLower(m[4])]
+		unit := map[string]float64{"ribu": 1e3, "rb": 1e3, "k": 1e3, "juta": 1e6, "jt": 1e6, "miliar": 1e9, "triliun": 1e12}[strings.ToLower(m[4])]
 		f := figure{said: strings.TrimSpace(m[0]), value: value, small: m[1] == "" && m[4] == "" && m[3] == "" && value <= 12}
 		if unit > 0 {
 			f.value, f.round = value*unit, unit*math.Pow10(-len(m[3]))/2
@@ -40,6 +45,26 @@ func figuresIn(text string) (out []figure) {
 		out = append(out, f)
 	}
 	return out
+}
+
+var spelled = regexp.MustCompile(`(?i)\b(?:se)?(?:puluh|belas|ratus|ribu|juta)\b|\b(?:gopek|seceng|goceng|ceban|noban|goban|gocap|cepek)\b`)
+
+// wrote tells whether the user wrote amount. Words are up to the model, unless
+// there are digits in the same message.
+func wrote(amount int64, said []string) bool {
+	for _, text := range said {
+		digits := false
+		for _, f := range amountsIn(text) {
+			if f.value == float64(amount) {
+				return true
+			}
+			digits = digits || !f.small
+		}
+		if !digits && spelled.MatchString(text) {
+			return true
+		}
+	}
+	return false
 }
 
 // numbersIn collects every number of a tool result, also those in its texts.

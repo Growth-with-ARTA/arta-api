@@ -401,7 +401,7 @@ Butuh F4.3, karena setoran bawaan diambil dari rencana alokasi.
 **arta-api**
 
 - [x] Migrasi `conversations`, `messages`; `/conversations` dan pesan dengan SSE.
-- [x] Sepuluh [tool baca](06-ai-rag.md#tool-hanya-baca) di luar pencarian teks, memakai fungsi yang sama dengan layar.
+- [x] Sepuluh [tool baca](06-ai-rag.md#tool) di luar pencarian teks, memakai fungsi yang sama dengan layar.
 - [x] Instruksi sistem, ringkasan percakapan, catatan penyedia, token, dan biaya.
 
 **arta-app**
@@ -532,13 +532,13 @@ Diminta pengelola 2026-12-25.
 
 **arta-api**
 
-- [ ] Kalimat seperti "kopi 18rb pakai GoPay" menjadi draf transaksi. Model hanya mengisi draf dan tidak punya tool yang menulis data.
-- [ ] Draf divalidasi server. Nominal, dompet, atau kategori yang tidak jelas ditandai kosong.
-- [ ] Set uji kalimat berbahasa Indonesia: "18rb", "1,5jt", "kemarin", dan nama dompet yang mirip.
+- [x] Kalimat seperti "kopi 18rb pakai GoPay" menjadi draf transaksi. Model hanya mengisi draf dan tidak punya tool yang menulis data.
+- [x] Draf divalidasi server. Nominal, dompet, atau kategori yang tidak jelas ditandai kosong.
+- [x] Set uji kalimat berbahasa Indonesia: "18rb", "1,5jt", "kemarin", dan nama dompet yang mirip.
 
 **arta-app**
 
-- [ ] Layar konfirmasi yang bisa diubah. Penyimpanannya lewat jalur Catat yang sudah ada, termasuk outbox dan urungkan.
+- [x] Layar konfirmasi yang bisa diubah. Penyimpanannya lewat jalur Catat yang sudah ada, termasuk outbox dan urungkan.
 
 **Selesai bila:** satu pengeluaran tercatat dari satu kalimat, tidak ada yang tersimpan tanpa konfirmasi, dan isian yang kurang ditanyakan.
 

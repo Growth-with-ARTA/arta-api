@@ -140,7 +140,7 @@ func TestAnswersAreChecked(t *testing.T) {
 	if len(questions) < 30 {
 		t.Fatalf("only %d questions", len(questions))
 	}
-	known := []string{}
+	known := []string{ledger.DraftTool}
 	for _, tool := range append(ledger.Tools(), rag.Tools()...) {
 		known = append(known, tool.Name)
 	}

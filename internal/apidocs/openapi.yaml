@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.12.0
+  version: 0.13.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -909,6 +909,12 @@ paths:
                   minLength: 1
                   maxLength: 1000
                   examples: ["Berapa pengeluaran makan bulan ini?"]
+                drafts:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Aplikasi bisa menampilkan `draft`. Tanpa ini ARTA
+                    mengarahkan pengguna ke lembar Catat.
       responses:
         "200":
           description: Aliran jawaban
@@ -924,7 +930,7 @@ paths:
                 data: {"text":"Rp18.000 untuk makan."}
 
                 event: done
-                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
+                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"citations":[],"draft":null,"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -3020,6 +3026,10 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/Citation"
+              draft:
+                oneOf:
+                  - $ref: "#/components/schemas/Draft"
+                  - type: "null"
         insights:
           type: array
           description: Insight per periode, dengan angka yang dikirim ke model (`data`) dan tulisannya (`content`).
@@ -4555,7 +4565,7 @@ components:
           examples: ["2026-12-24T03:00:00Z"]
     Message:
       type: object
-      required: [id, role, content, tools, citations, cut, created_at]
+      required: [id, role, content, tools, citations, draft, cut, created_at]
       properties:
         id:
           type: string
@@ -4580,6 +4590,11 @@ components:
           description: Sumber yang ditunjuk jawaban, urut nomor. Kosong di pesan `user`.
           items:
             $ref: "#/components/schemas/Citation"
+        draft:
+          description: Transaksi yang disiapkan jawaban ini. Belum tersimpan; null bila tidak ada.
+          oneOf:
+            - $ref: "#/components/schemas/Draft"
+            - type: "null"
         cut:
           type: boolean
           description: Jawabannya terpotong di batas panjang.
@@ -4588,6 +4603,45 @@ components:
           type: string
           format: date-time
           examples: ["2026-12-24T03:00:00Z"]
+    Draft:
+      type: object
+      description: >-
+        Usulan dari satu kalimat, untuk diperiksa pengguna lalu dikirim ke
+        `POST /transactions` dengan `id` yang sama. Ralat atas sebuah draf
+        memakai `id` yang sama, jadi hanya tercatat sekali. Yang tidak jelas
+        berisi null.
+      required: [id, type, amount, account_id, category_id, occurred_on, merchant, note]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        type:
+          type: string
+          enum: [expense, income]
+          examples: [expense]
+        amount:
+          type: [integer, "null"]
+          format: int64
+          description: Hanya nominal yang ditulis pengguna.
+          examples: [18000]
+        account_id:
+          type: [string, "null"]
+          format: uuid
+          description: Null juga bila namanya cocok dengan lebih dari satu dompet.
+          examples: [7f1c2a9e-0000-4000-8000-000000000011]
+        category_id:
+          type: [string, "null"]
+          format: uuid
+          examples: [7f1c2a9e-0000-4000-8000-000000000021]
+        occurred_on:
+          type: string
+          format: date
+          examples: ["2026-12-24"]
+        merchant:
+          type: string
+          examples: [""]
+        note:
+          type: string
+          examples: [kopi]
     Citation:
       type: object
       required: [n, kind, source_id, title, text]

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -110,6 +111,9 @@ func (s *Service) RunTool(ctx context.Context, userID, name, arguments string) (
 	if json.Unmarshal([]byte(arguments), &in) != nil {
 		return problem("Argumennya tidak bisa dibaca."), nil
 	}
+	if unknown := unknownArguments(tools[i], arguments); unknown != "" {
+		return problem(unknown), nil
+	}
 	out, err := tools[i].run(ctx, s, userID, in)
 	var refused *httpx.Error
 	if errors.As(err, &refused) {
@@ -124,6 +128,30 @@ func (s *Service) RunTool(ctx context.Context, userID, name, arguments string) (
 	}
 	raw, err := json.Marshal(out)
 	return string(raw), err
+}
+
+// unknownArguments says which arguments a tool does not have. Leaving out a
+// filter in silence would give the model a total of something else.
+func unknownArguments(t tool, arguments string) string {
+	var known struct {
+		Properties map[string]any `json:"properties"`
+	}
+	given := map[string]any{}
+	_ = json.Unmarshal(t.Parameters, &known)
+	_ = json.Unmarshal([]byte(arguments), &given)
+	delete(given, "user_id") // never read, and no filter
+	var wrong []string
+	for name := range given {
+		if known.Properties[name] == nil {
+			wrong = append(wrong, name)
+		}
+	}
+	if len(wrong) == 0 {
+		return ""
+	}
+	slices.Sort(wrong)
+	valid := slices.Sorted(maps.Keys(known.Properties))
+	return "Argumen tidak dikenal: " + strings.Join(wrong, ", ") + ". Yang ada: " + strings.Join(valid, ", ") + "."
 }
 
 func problem(message string) string {
