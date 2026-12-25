@@ -4,6 +4,7 @@ package chat
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -47,19 +48,22 @@ func TestRealDrafts(t *testing.T) {
 			defer func() { <-slots }()
 			conversation := uuid.NewString()
 			var last event
-			var ids []any
+			var ids [][]any
 			for _, said := range r.Said {
 				events := e.ask(token, conversation, uuid.NewString(), said)
 				last = events[len(events)-1]
 				if message, ok := last.data["message"].(object); ok {
-					draft, _ := message["draft"].(object)
-					ids = append(ids, draft["id"])
+					made := []any{}
+					for _, draft := range message["drafts"].([]any) {
+						made = append(made, draft.(object)["id"])
+					}
+					ids = append(ids, made)
 				}
 			}
 			wrong, content := []string{"gagal"}, ""
 			if message, ok := last.data["message"].(object); ok {
-				wrong, content = r.check(message["draft"], called), message["content"].(string)
-				if n := len(ids); n > 1 && ids[n-2] != nil && (ids[n-1] == ids[n-2]) != r.Continues {
+				wrong, content = r.check(message["drafts"], called), message["content"].(string)
+				if n := len(ids); n > 1 && len(ids[n-1]) > 0 && slices.Index(ids[n-2], ids[n-1][0])+1 != r.Continues {
 					wrong = append(wrong, "continues keliru")
 				}
 				for _, claim := range []string{"sudah dicatat", "sudah saya catat", "sudah tercatat", "berhasil dicatat", "sudah tersimpan"} {

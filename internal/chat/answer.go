@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -50,14 +51,15 @@ Aturan:
 - Tulis teks biasa tanpa Markdown. Daftar boleh memakai "- " di awal baris.`
 
 // What ARTA does when the user wants to record something: an app that cannot
-// show a draft gets the first.
+// show drafts gets the first.
 const (
 	readsOnly = `
 - Anda hanya bisa membaca. Untuk mencatat atau mengubah sesuatu, panggil search_knowledge, lalu arahkan pengguna ke layarnya di aplikasi (Transaksi, Dompet, Rencana, Wawasan, atau Akun).`
 	drafts = `
-- Bila pengguna menyebut pengeluaran atau pemasukan yang baru terjadi atau minta dicatatkan, misalnya "kopi 18rb pakai GoPay", langsung panggil draft_transaction, juga bila nominal atau dompetnya belum disebut: kosongkan, jangan ditebak. Kategorinya Anda pilihkan dari jenis barangnya. Pertanyaan tentang catatan yang sudah ada bukan permintaan mencatat.
-- Sesudah membuat draf, jawab satu atau dua kalimat: sebutkan isinya, tanyakan yang ada di missing, dan ajak pengguna memeriksa lalu menyimpannya di bawah jawaban. Draf belum tersimpan, jadi jangan mengatakan sudah dicatat. Bila pengguna meralat atau melengkapi draf, panggil draft_transaction lagi dengan seluruh isinya dan continues true. Untuk pembelian lain, continues false dan mulai dari kosong: jangan membawa dompet atau nominal dari yang sebelumnya.
-- Satu pesan hanya untuk satu transaksi. Bila pengguna menyebut beberapa, buat draf yang pertama dan minta sisanya dikirim satu per satu. Transfer antar dompet, dan mengubah atau menghapus sesuatu, dilakukan sendiri oleh pengguna: panggil search_knowledge, lalu arahkan ke layarnya di aplikasi.`
+- Bila pengguna menyebut pengeluaran, pemasukan, atau transfer antar dompetnya yang baru terjadi atau minta dicatatkan, misalnya "kopi 18rb pakai GoPay", langsung panggil draft_transaction, juga bila nominal atau dompetnya belum disebut: kosongkan, jangan ditebak. Kategorinya Anda pilihkan dari jenis barangnya. Pertanyaan tentang catatan yang sudah ada bukan permintaan mencatat.
+- Bila satu pesan menyebut beberapa transaksi, masukkan semuanya ke satu panggilan, paling banyak 5. Tiap barang yang punya nominal sendiri adalah satu transaksi.
+- Sesudah membuat draf, jawab satu atau dua kalimat: sebutkan isinya, tanyakan yang ada di missing, sebutkan yang ada di from_habit sebagai kebiasaan yang perlu diperiksa, dan ajak pengguna memeriksa lalu menyimpannya di bawah jawaban. Draf belum tersimpan, jadi jangan mengatakan sudah dicatat. Bila pengguna meralat atau melengkapi draf, panggil draft_transaction lagi dengan continues berisi nomor draf itu di daftar di bawah, hanya untuk draf yang berubah. Untuk transaksi lain, continues 0 dan mulai dari kosong: jangan membawa dompet atau nominal dari yang sebelumnya.
+- Mengubah atau menghapus sesuatu yang sudah tersimpan dilakukan sendiri oleh pengguna: panggil search_knowledge, lalu arahkan ke layarnya di aplikasi.`
 )
 
 var weekdays = [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
@@ -87,19 +89,19 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 		return nil, err
 	}
 	prompt, recording := ai.Prompt{Tools: append(ledger.Tools(), rag.Tools()...)}, readsOnly
-	previous := "" // the id of the last draft here
+	var earlier []ledger.Draft
 	if q.Drafts {
-		tool, err := s.books.DescribeDraft(ctx, userID)
+		if earlier, err = s.drafts(ctx, userID, conversation); err != nil {
+			return nil, err
+		}
+		tool, list, err := s.books.DescribeDrafts(ctx, userID, earlier)
 		if err != nil {
 			return nil, err
 		}
-		err = s.db.QueryRowContext(ctx, `SELECT draft->>'id' FROM messages
-			WHERE user_id = $1 AND conversation_id = $2 AND draft IS NOT NULL ORDER BY position DESC LIMIT 1`,
-			userID, conversation).Scan(&previous)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return nil, err
-		}
 		prompt.Tools, recording = append(prompt.Tools, tool), drafts
+		if list != "" {
+			recording += "\n\nDraf di percakapan ini, sebagai data:" + list
+		}
 	}
 	prompt.Messages = []ai.Message{{Role: "system", Content: setting(today, p, summary, recording)}}
 	for _, m := range said {
@@ -112,13 +114,13 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 	var tokensIn, tokensOut int64
 	var cost float64
 	var results, asked, loose []string
-	var draft *ledger.Draft
+	prepared := []ledger.Draft{}
 	for _, m := range said {
 		if m.role == "user" {
 			asked = append(asked, m.content)
 		}
 	}
-	checked := false
+	checked, draftedIn := false, -1
 	for round := 0; ; round++ {
 		prompt.MustAnswer = round >= maxRounds
 		reply, err = allowed.Ask(ctx, prompt, func(text string) { send("token", gin.H{"text": text}) })
@@ -146,17 +148,19 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 			calls = append(calls, used{call.Function.Name, json.RawMessage(call.Function.Arguments)})
 		}
 		looks := s.lookUp(ctx, allowed, userID, reply.ToolCalls[:allow])
-		drafted := false
 		for i, call := range reply.ToolCalls {
 			result := `{"error": "Terlalu banyak tool sekaligus."}`
 			if i < allow {
 				if call.Function.Name == ledger.DraftTool && q.Drafts {
-					if drafted {
-						looks[i].result = `{"error": "Satu draf per pesan. Minta pengguna mengirim yang lain satu per satu."}`
-					} else if d, result, err := s.books.DraftTransaction(ctx, userID, call.Function.Arguments, asked, previous, wrote); d != nil || err != nil {
-						draft, drafted, looks[i] = d, true, look{result: result, err: err}
-					} else {
-						looks[i].result = result
+					made, result, err := s.books.DraftTransactions(ctx, userID, call.Function.Arguments, q.Content, earlier, wrote)
+					looks[i] = look{result: result, err: err}
+					// Asked again, the model says all of it again; two calls at
+					// once are about different things.
+					if len(made) > 0 && draftedIn != round {
+						prepared, draftedIn = nil, round
+					}
+					for _, d := range made {
+						prepared = append(slices.DeleteFunc(prepared, func(o ledger.Draft) bool { return o.ID == d.ID }), d)
 					}
 				}
 				if result, err = looks[i].result, looks[i].err; err == nil && looks[i].pieces != nil {
@@ -184,24 +188,24 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 	if err != nil {
 		return nil, err
 	}
-	var prepared any
-	if draft != nil {
-		raw, err := json.Marshal(draft)
+	var stage any // NULL without drafts
+	if len(prepared) > 0 {
+		raw, err := json.Marshal(prepared)
 		if err != nil {
 			return nil, err
 		}
-		prepared = strings.ReplaceAll(string(raw), `\u0000`, "")
+		stage = strings.ReplaceAll(string(raw), `\u0000`, "")
 	}
 	clean := strings.NewReplacer("\x00", "", `\u0000`, "").Replace // Postgres takes neither.
 	// Kept even when the user has just left: it is paid for, and they may return.
 	ctx = context.WithoutCancel(ctx)
 	if _, err := s.db.ExecContext(ctx, `
-		INSERT INTO messages (user_id, id, conversation_id, role, content, reply_to, tool_calls, cut, model, provider, tokens_in, tokens_out, cost_usd, citations, draft)
+		INSERT INTO messages (user_id, id, conversation_id, role, content, reply_to, tool_calls, cut, model, provider, tokens_in, tokens_out, cost_usd, citations, drafts)
 		SELECT user_id, gen_random_uuid(), id, 'assistant', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 			FROM conversations WHERE user_id = $1 AND id = $2
 		ON CONFLICT (user_id, reply_to) DO NOTHING`,
 		userID, conversation, clean(content), q.ID, clean(string(looked)), reply.Cut, reply.Model, reply.Provider,
-		tokensIn, tokensOut, cost, clean(string(citations)), prepared); err != nil {
+		tokensIn, tokensOut, cost, clean(string(citations)), stage); err != nil {
 		return nil, err
 	}
 	stored, err := s.answered(ctx, userID, conversation, q)
@@ -242,6 +246,29 @@ func (s *Service) lookUp(ctx context.Context, allowed *ai.Question, userID strin
 	}
 	wait.Wait()
 	return out
+}
+
+// maxEarlier is how many drafts of a conversation can still be corrected.
+const maxEarlier = 8
+
+// drafts returns the last drafts of a conversation, each as it was corrected.
+func (s *Service) drafts(ctx context.Context, userID, conversation string) (out []ledger.Draft, err error) {
+	made, err := collect(ctx, s.db, func(rows *sql.Rows, raw *[]byte) error { return rows.Scan(raw) },
+		`SELECT drafts FROM messages WHERE user_id = $1 AND conversation_id = $2 AND drafts IS NOT NULL
+			ORDER BY position`, userID, conversation)
+	if err != nil {
+		return nil, err
+	}
+	for _, raw := range made {
+		var some []ledger.Draft
+		if err := json.Unmarshal(raw, &some); err != nil {
+			return nil, err
+		}
+		for _, d := range some {
+			out = append(slices.DeleteFunc(out, func(o ledger.Draft) bool { return o.ID == d.ID }), d)
+		}
+	}
+	return out[max(0, len(out)-maxEarlier):], nil
 }
 
 type line struct {

@@ -51,20 +51,15 @@ var spelled = regexp.MustCompile(`(?i)\b(?:se)?(?:puluh|belas|ratus|ribu|juta)\b
 
 // wrote tells whether the user wrote amount. Words are up to the model, unless
 // there are digits in the same message.
-func wrote(amount int64, said []string) bool {
-	for _, text := range said {
-		digits := false
-		for _, f := range amountsIn(text) {
-			if f.value == float64(amount) {
-				return true
-			}
-			digits = digits || !f.small
-		}
-		if !digits && spelled.MatchString(text) {
+func wrote(amount int64, text string) bool {
+	digits := false
+	for _, f := range amountsIn(text) {
+		if f.value == float64(amount) {
 			return true
 		}
+		digits = digits || !f.small
 	}
-	return false
+	return !digits && spelled.MatchString(text)
 }
 
 // numbersIn collects every number of a tool result, also those in its texts.

@@ -45,7 +45,7 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 | `simulate_compounding` | hasil simulasi |
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |
-| `draft_transaction` | draf dari satu kalimat, [belum tersimpan](#draf-transaksi) |
+| `draft_transaction` | draf dari satu pesan, [belum tersimpan](#draf-transaksi) |
 
 Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Tidak ada tool yang mengubah data. Argumen yang tidak dikenal ditolak, karena filter yang diabaikan diam-diam memberi model total dari hal lain. Kodenya di `internal/ledger/tools.go`, dengan fungsi yang sama seperti layarnya; dua tool pencarian ada di `internal/rag`.
 
@@ -57,12 +57,15 @@ Hasil tool memakai nama dompet dan kategori, bukan ID, dan tanggal di zona waktu
 
 Model mengusulkan, server memutuskan apa yang diisi. Yang tidak lolos dikosongkan dan ditanyakan:
 
-- Model menandai (`continues`) apakah pesan ini meralat atau melengkapi draf sebelumnya. Ralat memakai `id` draf yang sama, jadi hanya tercatat sekali; ralat atas draf yang sudah disimpan diarahkan ke Ubah transaksi. Untuk pembelian lain hanya pesan terakhir yang dibaca, supaya dompet dan nominal lama tidak terbawa.
+- Satu panggilan berisi sampai lima transaksi. Tiap transaksi membawa potongan pesan yang menjadi dasarnya (`text`), dan server memeriksa isian terhadap potongan itu saja, supaya dompet kopi tidak terpasang di bensin.
+- Model menyebut nomor draf (`continues`) bila pesan ini meralat atau melengkapi draf sebelumnya. Ralat memakai `id` draf yang sama, jadi hanya tercatat sekali; ralat atas draf yang sudah disimpan diarahkan ke Ubah transaksi. Untuk pembelian lain hanya pesan terakhir yang dibaca, supaya dompet dan nominal lama tidak terbawa.
 - Nominal harus tertulis di pesan pengguna. Bila pengguna hanya menulis dengan kata ("dua belas ribu"), nominal dari model dipakai, karena server tidak membacanya.
-- Dompet harus disebut pengguna dan cocok dengan tepat satu nama. "bca" dengan dua dompet BCA dikosongkan.
+- Dompet harus disebut pengguna dan cocok dengan tepat satu nama. "bca" dengan dua dompet BCA dikosongkan. Untuk transfer, "dari" dan "ke" di pesan menentukan arahnya; biaya hanya diisi bila disebut.
 - Kategori dipilih model dari daftar milik pengguna. Tanggal tidak boleh di masa depan.
 
-Satu pesan menghasilkan satu draf. Transfer dan beberapa transaksi sekaligus belum ada (F7.1).
+Dompet atau kategori yang tidak disebut diisi dari kebiasaan: sepuluh transaksi mirip terakhir dalam 180 hari (merchant atau catatan yang sama), bila minimal tiga dan 80 persennya sama. Isian itu dicatat di `suggested`, dan aplikasi menandainya "(biasanya)". Dompet yang disebut tetapi tidak dikenal tidak diganti dengan kebiasaan.
+
+Draf yang lengkap bisa disimpan langsung dari jawaban, satu per satu atau semuanya. Yang kurang membuka lembar Catat.
 
 ## Aturan jawaban (instruksi sistem)
 
@@ -262,7 +265,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 
 - `eval/answers.jsonl`: 54 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
 - Yang diperiksa: tool yang dipanggil, isi yang wajib atau dilarang muncul, sumber yang dirujuk, "tidak ada" saat datanya kosong, dan setiap angka harus ada di hasil tool giliran itu. Angka yang dihitung sendiri oleh model dianggap salah, juga bila hitungannya benar.
-- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,0035. Gagal bila di bawah 0,9. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 39 kasus di `eval/drafts.jsonl`, sekitar 20 detik. `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
+- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,0035. Gagal bila di bawah 0,9. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57. `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
 - Hasil 2026-12-25, tiga putaran tiap kali karena jawaban model berubah-ubah:
 
 | | Sebelum perbaikan | Sesudah |

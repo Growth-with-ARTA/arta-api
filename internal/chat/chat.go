@@ -67,7 +67,7 @@ type message struct {
 	Content   string          `json:"content"`
 	Tools     []string        `json:"tools"`     // what the answer looked up
 	Citations []citation      `json:"citations"` // the sources that [n] in content points to
-	Draft     json.RawMessage `json:"draft"`     // a ledger.Draft for the user to save, or null
+	Drafts    json.RawMessage `json:"drafts"`    // each a ledger.Draft for the user to save
 	Cut       bool            `json:"cut"`
 	CreatedAt time.Time       `json:"created_at"`
 }
@@ -136,18 +136,18 @@ func (s *Service) read(c *gin.Context) {
 	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
-const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), citations, coalesce(draft, 'null'), cut, created_at
+const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), citations, coalesce(drafts, '[]'), cut, created_at
 	FROM messages WHERE user_id = $1`
 
 func scanMessage(rows *sql.Rows, m *message) error {
-	var names, citations, draft []byte
-	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &citations, &draft, &m.Cut, &m.CreatedAt); err != nil {
+	var names, citations, drafts []byte
+	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &citations, &drafts, &m.Cut, &m.CreatedAt); err != nil {
 		return err
 	}
 	if err := json.Unmarshal(citations, &m.Citations); err != nil {
 		return err
 	}
-	m.Draft = draft
+	m.Drafts = drafts
 	return json.Unmarshal(names, &m.Tools)
 }
 
@@ -182,8 +182,8 @@ func conversationID(c *gin.Context) (string, error) {
 type question struct {
 	ID      string `json:"id"`
 	Content string `json:"content"`
-	// Drafts is true when the app can show a draft. An older one would leave the
-	// user looking for it.
+	// Drafts is true when the app can show drafts. An older one would leave the
+	// user looking for them.
 	Drafts bool `json:"drafts"`
 }
 

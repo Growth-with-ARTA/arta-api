@@ -10,7 +10,7 @@ Bisa, dengan sakelar "Saldo tetap". Ketuk Catat di Transaksi, isi nominal, kateg
 
 ## Mencatat, mengubah, dan menghapus transaksi
 
-Ketuk tombol Catat di Transaksi, pilih Pengeluaran, Pemasukan, atau Transfer, lalu isi nominal, kategori, dompet, dan tanggalnya. Merchant dan catatan ada di "Tambah keterangan". Untuk mengubah atau menghapus, buka transaksinya di Transaksi. Pengeluaran atau pemasukan juga bisa ditulis di Tanya ARTA, misalnya "kopi 18rb pakai GoPay": ARTA menyiapkan drafnya, lalu Anda mengetuk "Periksa dan simpan". Tidak ada yang tersimpan sebelum itu. Transfer, mengubah, dan menghapus tetap lewat Transaksi. ARTA belum bisa mengimpor mutasi bank atau file CSV, dan tidak tersambung ke rekening bank atau e-wallet.
+Ketuk tombol Catat di Transaksi, pilih Pengeluaran, Pemasukan, atau Transfer, lalu isi nominal, kategori, dompet, dan tanggalnya. Merchant dan catatan ada di "Tambah keterangan". Untuk mengubah atau menghapus, buka transaksinya di Transaksi. Transaksi juga bisa ditulis di Tanya ARTA, misalnya "kopi 18rb pakai GoPay", beberapa sekaligus, atau transfer seperti "isi GoPay 50rb dari BCA": ARTA menyiapkan drafnya, lalu Anda mengetuk "Simpan". Draf yang belum lengkap dibuka dulu lewat "Periksa dan simpan". Tidak ada yang tersimpan sebelum itu. Mengubah dan menghapus tetap lewat Transaksi. ARTA belum bisa mengimpor mutasi bank atau file CSV, dan tidak tersambung ke rekening bank atau e-wallet.
 
 ## Mencocokkan saldo dengan saldo asli
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.13.0
+  version: 0.14.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -913,7 +913,7 @@ paths:
                   type: boolean
                   default: false
                   description: >-
-                    Aplikasi bisa menampilkan `draft`. Tanpa ini ARTA
+                    Aplikasi bisa menampilkan `drafts`. Tanpa ini ARTA
                     mengarahkan pengguna ke lembar Catat.
       responses:
         "200":
@@ -930,7 +930,7 @@ paths:
                 data: {"text":"Rp18.000 untuk makan."}
 
                 event: done
-                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"citations":[],"draft":null,"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
+                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"citations":[],"drafts":[],"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -3026,10 +3026,10 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/Citation"
-              draft:
-                oneOf:
-                  - $ref: "#/components/schemas/Draft"
-                  - type: "null"
+              drafts:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Draft"
         insights:
           type: array
           description: Insight per periode, dengan angka yang dikirim ke model (`data`) dan tulisannya (`content`).
@@ -4565,7 +4565,7 @@ components:
           examples: ["2026-12-24T03:00:00Z"]
     Message:
       type: object
-      required: [id, role, content, tools, citations, draft, cut, created_at]
+      required: [id, role, content, tools, citations, drafts, cut, created_at]
       properties:
         id:
           type: string
@@ -4590,11 +4590,11 @@ components:
           description: Sumber yang ditunjuk jawaban, urut nomor. Kosong di pesan `user`.
           items:
             $ref: "#/components/schemas/Citation"
-        draft:
-          description: Transaksi yang disiapkan jawaban ini. Belum tersimpan; null bila tidak ada.
-          oneOf:
-            - $ref: "#/components/schemas/Draft"
-            - type: "null"
+        drafts:
+          type: array
+          description: Transaksi yang disiapkan jawaban ini, paling banyak lima per permintaan model. Belum tersimpan.
+          items:
+            $ref: "#/components/schemas/Draft"
         cut:
           type: boolean
           description: Jawabannya terpotong di batas panjang.
@@ -4606,28 +4606,38 @@ components:
     Draft:
       type: object
       description: >-
-        Usulan dari satu kalimat, untuk diperiksa pengguna lalu dikirim ke
+        Usulan dari pesan pengguna, untuk diperiksa pengguna lalu dikirim ke
         `POST /transactions` dengan `id` yang sama. Ralat atas sebuah draf
         memakai `id` yang sama, jadi hanya tercatat sekali. Yang tidak jelas
         berisi null.
-      required: [id, type, amount, account_id, category_id, occurred_on, merchant, note]
+      required: [id, type, amount, fee, account_id, to_account_id, category_id, occurred_on, merchant, note, suggested]
       properties:
         id:
           $ref: "#/components/schemas/ClientId"
         type:
           type: string
-          enum: [expense, income]
+          enum: [expense, income, transfer]
           examples: [expense]
         amount:
           type: [integer, "null"]
           format: int64
           description: Hanya nominal yang ditulis pengguna.
           examples: [18000]
+        fee:
+          type: integer
+          format: int64
+          description: Biaya admin yang ditulis pengguna; 0 bila tidak ada.
+          examples: [0]
         account_id:
           type: [string, "null"]
           format: uuid
           description: Null juga bila namanya cocok dengan lebih dari satu dompet.
           examples: [7f1c2a9e-0000-4000-8000-000000000011]
+        to_account_id:
+          type: [string, "null"]
+          format: uuid
+          description: Dompet tujuan, hanya untuk transfer.
+          examples: [null]
         category_id:
           type: [string, "null"]
           format: uuid
@@ -4642,6 +4652,13 @@ components:
         note:
           type: string
           examples: [kopi]
+        suggested:
+          type: array
+          description: Yang tidak disebut pengguna dan diisi dari kebiasaannya.
+          items:
+            type: string
+            enum: [account, category]
+          examples: [[account]]
     Citation:
       type: object
       required: [n, kind, source_id, title, text]
