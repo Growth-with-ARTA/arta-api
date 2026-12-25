@@ -49,6 +49,7 @@ cmd/
   healthcheck/    dipakai Docker (image distroless tanpa shell)
   aicheck/        menguji tool calling pada tiap penyedia
   notify/         email ke admin saat service di VPS gagal (dijalankan systemd)
+  loadtest/       uji beban di laptop, tidak ikut ke image
 internal/
   auth/           akun, sesi, profil, persetujuan
   ledger/         dompet, kategori, transaksi, berulang, anggaran, tujuan, ringkasan, GET /sync, versi, dan konflik
@@ -58,6 +59,7 @@ internal/
   ai/             satu-satunya jalan ke model: klien OpenRouter, persetujuan, kuota, anggaran
   chat/           percakapan, putaran tool, SSE, ringkasan
   insight/        insight per minggu, periode, tahun, atau rentang pilihan: penulisan, pencocokan angka, usang
+  leader/         memilih satu salinan API untuk pekerjaan latar
   rag/            (indeks, retrieval, evaluasi)
   apidocs/        openapi.yaml dan Swagger UI, ditanam ke binary
   mail/  config/  httpx/  db/

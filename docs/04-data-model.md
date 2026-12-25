@@ -119,7 +119,7 @@ Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, se
 | `rag_chunks` (migrasi 12) | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id` (id transaksi, hari pertama periode, atau `file#judul`), `title`, `content`, `content_hash`, `meaning_hash` (catatan bermakna sama berbagi satu vektor), `first_day` dan `last_day` (null untuk materi), `embedding_model`, `embedding vector(1024)`, `tsv` |
 | `alerts` (migrasi 18) | `name`, `sent_at`: keadaan yang belum pulih dan kapan dikabarkan ke admin; NULL bila belum (migrasi 20). Tanpa data pengguna |
 | `insight_attempts` (migrasi 20) | `(user_id, kind, period_start)`, `attempts`: berapa kali insight otomatis gagal dibuat |
-| `rate_limits` (migrasi 20) | `key` (HMAC dari jenis batas dan IP atau email), `count`, `reset_at`. Tidak memuat alamat yang bisa dibaca; dihapus paling lama sekitar satu jam sesudah jendelanya habis |
+| `rate_limits` (migrasi 20) | `key` (HMAC dari jenis batas dan IP atau email), `count`, `reset_at`. Tidak memuat alamat yang bisa dibaca; dihapus paling lama sekitar satu jam sesudah jendelanya habis, dan isinya tidak ikut backup |
 | `embedding_jobs` (migrasi 12) | satu baris per pengguna: `user_id`, `seen` (keadaan data yang terakhir diindeks), `attempts`, `run_after`, `last_error` |
 
 ```sql

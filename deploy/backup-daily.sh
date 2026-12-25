@@ -11,7 +11,8 @@ keep_days=14
 mkdir -p "$dir"
 out=$dir/daily-$(date -u +%Y%m%dT%H%M%SZ).dump
 trap 'rm -f "$out.part"' EXIT
-docker exec "$container" pg_dump -U "$user" -d arta -Fc >"$out.part"
+# rate_limits hanya berlaku beberapa menit dan berasal dari alamat IP.
+docker exec "$container" pg_dump -U "$user" -d arta -Fc --exclude-table-data=rate_limits >"$out.part"
 # Dump yang terpotong tidak punya daftar isi yang utuh.
 docker exec -i "$container" pg_restore -l <"$out.part" >/dev/null
 mv "$out.part" "$out"
