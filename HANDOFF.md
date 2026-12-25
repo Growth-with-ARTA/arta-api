@@ -4,8 +4,8 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan F1.0 sampai F5.4: API `v0.8.1`, web dan APK `v0.8.2`.
-- MVP selesai. **F6.0 sampai F7.0 dan F8.0** selesai dibuat 2026-12-25 ([roadmap](docs/10-roadmap.md#m6-jawaban-yang-bisa-dipercaya)) dan **belum dirilis**, ditunda pengelola: produksi masih `v0.8.1` dengan skema 15. Fase berikutnya **F8.1** (uji beban di laptop). F7.1 hanya bila F7.0 terbukti dipakai.
+- Produksi menjalankan F1.0 sampai F8.2: API, web, dan APK `v0.9.0`, skema 20, satu salinan API.
+- Semua fase di [roadmap](docs/10-roadmap.md) sudah dibuat dan dirilis 2026-12-25. Yang tersisa hanya memisahkan database dari server aplikasi (F8.2), yang butuh server baru dan belum perlu menurut uji beban. Fase berikutnya belum disepakati; usulannya ada di akhir roadmap.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
@@ -44,6 +44,10 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 - F6.1 sampai F6.3 **selesai dibuat** (2026-12-25): angka jawaban dicocokkan di server, jatah harian pertanyaan dihapus (`AI_USER_DAILY_MESSAGES` diabaikan), dan `skip_balance` (migrasi 16, satu kolom baru). Diuji dengan tes otomatis, tiga putaran model sungguhan atas data fiktif (54 dari 54), dan di browser bersama API lokal: transaksi bertanggal sebelum saldo awal tercatat, saldo tetap, laporan bertambah.
 - F7.0 **selesai dibuat** (2026-12-25): `draft_transaction` ([cara kerjanya](docs/06-ai-rag.md#draf-transaksi)), kolom `messages.draft` (migrasi 17, satu kolom baru), dan kartu draf di aplikasi. Sejak ini tool menolak argumen yang tidak dikenal. Dengan model sungguhan atas data fiktif: 39 dari 39 kalimat di tiga putaran, dan soal lama 54, 54, dan 53 dari 54 (sekali salah membaca "bulan sebelumnya lagi"). Dicoba di browser bersama API lokal dengan penyedia AI tiruan. Belum dicoba di HP.
 - F8.0 **selesai dibuat** (2026-12-25): email ke admin saat backup gagal (`cmd/notify`, `deploy/arta-gagal@.service`) dan saat jatah AI hampir habis (`internal/ai/watch.go`, migrasi 18, satu tabel baru), serta pemantau dari GitHub Actions (`uptime.yml`, aktif sejak masuk `main`) ([cara kerjanya](docs/08-deployment.md#pemberitahuan)). Di laptop: dump gagal dan pengiriman gagal memicu unitnya di systemd sungguhan dalam container, `arta-notify` dari image mengirim ke Mailpit, dan saldo kunci tiruan yang rendah mengirim tepat satu email walau API dinyalakan ulang. Belum terbukti di produksi.
+- F7.1 **selesai** (2026-12-25): beberapa draf per pesan, transfer, dan isian dari kebiasaan ([cara kerjanya](docs/06-ai-rag.md#draf-transaksi)); `messages.draft` menjadi `drafts` (migrasi 19). Model sungguhan atas data fiktif: 56, 57, dan 57 dari 57 kalimat; soal lama 54 dari 54 di tiga putaran; recall@5 76 dari 76.
+- F8.1 **selesai** (2026-12-25): `cmd/loadtest`. Di laptop 100 pengguna lancar; macet pertama pada 800, saat 400 orang masuk dalam 10 detik ([hasilnya](docs/09-testing.md#uji-beban)).
+- F8.2 **selesai kecuali pemisahan database** (2026-12-25): `internal/leader`, batas percobaan, keadaan kredit AI, dan percobaan insight di database (migrasi 20). Dibuktikan dengan dua salinan pada satu database. CI menemukan bahwa pemimpin baru bisa mulai sebelum pemimpin lama berhenti; sekarang ia menunggu 15 detik.
+- `v0.9.0` (F6.0 sampai F8.2) **terpasang 2026-12-25**: API dengan skema 20, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.9.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, persetujuan AI, dan pesan tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token, CORS, container layanan lain, pemimpin berjalan, dan materi terindeks ulang. Email kegagalan backup terpasang di systemd dan uji kirimnya berakhir tanpa galat. Fitur barunya di produksi belum dicoba, karena butuh akun yang masuk.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -55,8 +59,8 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` pengguna lalu mendapat pesan bahwa jatah AI habis. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
-2. **[P]** Izinkan rilis F6.0 sampai F8.0. API lebih dulu (migrasi 16 sampai 18), lalu `arta-backup.service` dan `arta-gagal@.service` ([langkahnya](docs/08-deployment.md#backup)) beserta uji emailnya, lalu web dan APK: aplikasi baru mengirim `skip_balance`, yang ditolak API lama. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
-3. **[P]** Pakai `v0.8.0` beberapa hari dengan catatan sungguhan: coba Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
+2. **[P]** Pastikan email uji "backup gagal" dari VPS (2026-12-25, sekitar 19.46 WIB) sampai di alamat admin, dan email dari pemantau sampai saat pemeriksaannya gagal ([caranya](docs/08-deployment.md#pemberitahuan)). Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
+3. **[P]** Pakai `v0.9.0` beberapa hari dengan catatan sungguhan: catat beberapa transaksi lewat Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
@@ -67,7 +71,7 @@ Urutan yang disepakati 2026-12-25: F6.0 (uji jawaban), F6.1 (perbaiki yang meles
 ### Sisa dari F1.4
 
 - VPS dimulai ulang 2026-12-25 01:30 WIB: semua container sehat dalam sekitar satu menit, `/health/ready` menjawab, dan backup harian sesudahnya berhasil. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
-- Salinan backup terenkripsi ke Google Drive **aktif sejak 2026-12-25** ([deployment](docs/08-deployment.md#salinan-di-google-drive)), dikirim sesudah backup harian 02.30 WIB. Diperiksa: berkas contoh, penghapusan salinan lama, backup pertama lewat service, lalu salinan itu diambil dari Drive dan dibuka di komputer pengelola. Isinya sama persis dengan dump di VPS, yang lolos `restore-check.sh`. Sampai F8.0 dirilis, kegagalan kirim hanya terlihat di status service.
+- Salinan backup terenkripsi ke Google Drive **aktif sejak 2026-12-25** ([deployment](docs/08-deployment.md#salinan-di-google-drive)), dikirim sesudah backup harian 02.30 WIB. Diperiksa: berkas contoh, penghapusan salinan lama, backup pertama lewat service, lalu salinan itu diambil dari Drive dan dibuka di komputer pengelola. Isinya sama persis dengan dump di VPS, yang lolos `restore-check.sh`. Kegagalan kirim dikabarkan lewat email sejak `v0.9.0`.
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
 
 ## Cara melanjutkan

@@ -565,11 +565,11 @@ Selesaikan sebelum mengundang lebih banyak orang. Boleh disisipkan di antara fas
 - [x] Email ke admin saat jatah AI hampir habis, atau saat OpenRouter menolak karena kredit habis.
 - [x] Pemantau di luar VPS yang memeriksa `/health/ready` ([batasnya](08-deployment.md#pemberitahuan)).
 
-Selesai dibuat 2026-12-25, belum dirilis. Di laptop, backup yang gagal dan jatah kunci yang hampir habis dibuat dengan sengaja, dan emailnya sampai di Mailpit; anggaran bulanan dan kredit habis diuji dengan tes otomatis. Pemantau diuji di GitHub dengan alamat yang tidak ada.
+Selesai dibuat 2026-12-25, dirilis di `v0.9.0`. Di laptop, backup yang gagal dan jatah kunci yang hampir habis dibuat dengan sengaja, dan emailnya sampai di Mailpit; anggaran bulanan dan kredit habis diuji dengan tes otomatis. Pemantau diuji di GitHub dengan alamat yang tidak ada.
 
 **Dari pengelola**
 
-- [ ] Setelah rilis: jalankan [uji email backup](08-deployment.md#pemberitahuan) di VPS dan pastikan emailnya sampai.
+- [ ] Pastikan email dari [uji email backup](08-deployment.md#pemberitahuan) (dijalankan di VPS 2026-12-25) sampai.
 - [ ] Pastikan email dari pemantau sampai saat pemeriksaannya gagal.
 
 **Selesai bila:** ketiga kegagalan itu dibuat dengan sengaja, dan pemberitahuannya sampai.
