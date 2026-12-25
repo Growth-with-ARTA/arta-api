@@ -130,7 +130,7 @@ func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (R
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return Reply{}, refused(res)
+		return Reply{}, refusedBy(res)
 	}
 
 	// The cost comes last. Until then, assume the most it can be: no token is
@@ -145,9 +145,9 @@ func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (R
 // errSpent means that the key or the account has no credit left.
 var errSpent = errors.New("the credit is used up")
 
-// refused reads why there is no answer. OpenRouter documents both 402 and 403
+// refusedBy reads why there is no answer. OpenRouter documents both 402 and 403
 // for a key that reached its limit, and uses both for other things too.
-func refused(res *http.Response) error {
+func refusedBy(res *http.Response) error {
 	var body struct {
 		Error struct {
 			Message  string `json:"message"`

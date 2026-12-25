@@ -109,7 +109,6 @@ func (s *Service) embed(ctx context.Context, userID, day string, texts []string)
 		s.log.Warn("ai embedding failed", "error", failed)
 		return nil, s.refusal(failed)
 	}
-	s.refused.Store(false)
 	return vectors, nil
 }
 
@@ -137,7 +136,7 @@ func (c *client) embed(ctx context.Context, texts []string) (vectors [][]float32
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return nil, 0, 0, refused(res)
+		return nil, 0, 0, refusedBy(res)
 	}
 	// From here on the call may have cost money. No token is shorter than a byte.
 	cost = float64(len(body)) * embedPrice / 1e6

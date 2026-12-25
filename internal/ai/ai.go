@@ -41,6 +41,12 @@ func errQuota(what string, wait time.Duration) error {
 		Message: "Jatah " + what + " Anda hari ini sudah habis. Coba lagi besok.", RetryAfter: wait}
 }
 
+const (
+	noCall int32 = iota
+	refused
+	answered
+)
+
 // Service guards the language model.
 type Service struct {
 	db     *sql.DB
@@ -48,8 +54,8 @@ type Service struct {
 	cfg    config.AI
 	client *client
 	now    func() time.Time
-	// refused is whether the last call was turned down for lack of credit.
-	refused atomic.Bool
+	// credit is how the calls went since the start: noCall, refused or answered.
+	credit atomic.Int32
 }
 
 // NewService works without a key too; then every question is refused.
@@ -148,14 +154,14 @@ func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Repl
 		s.log.Warn("ai call failed", "error", failed)
 		return Reply{}, s.refusal(failed)
 	}
-	s.refused.Store(false)
+	s.credit.Store(answered)
 	return reply, nil
 }
 
 // refusal is what the user hears about a call that failed.
 func (s *Service) refusal(failed error) error {
 	if errors.Is(failed, errSpent) {
-		s.refused.Store(true)
+		s.credit.Store(refused)
 		return errCredit
 	}
 	return errProvider

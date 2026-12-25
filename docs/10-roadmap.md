@@ -563,7 +563,7 @@ Selesaikan sebelum mengundang lebih banyak orang. Boleh disisipkan di antara fas
 - [x] Email ke admin saat jatah AI hampir habis, atau saat OpenRouter menolak karena kredit habis.
 - [x] Pemantau di luar VPS yang memeriksa `/health/ready` ([batasnya](08-deployment.md#pemberitahuan)).
 
-Selesai dibuat 2026-12-25, belum dirilis. Di laptop kegagalannya sudah dibuat dengan sengaja, dan emailnya sampai di Mailpit.
+Selesai dibuat 2026-12-25, belum dirilis. Di laptop, backup yang gagal dan jatah kunci yang hampir habis dibuat dengan sengaja, dan emailnya sampai di Mailpit; anggaran bulanan dan kredit habis diuji dengan tes otomatis. Pemantau diuji di GitHub dengan alamat yang tidak ada.
 
 **Dari pengelola**
 

@@ -46,7 +46,13 @@ Setelah habis, Tanya ARTA dan insight berhenti untuk semua pengguna sampai %s. F
 	}
 
 	// Nothing says beforehand that the account itself is running out of credit.
-	return errors.Join(failed, s.alert(ctx, "ai_refused", s.refused.Load(), tell, "AI ARTA berhenti: kredit habis",
+	// Only an answer to a question clears it: a vector costs so little that it
+	// can still go through.
+	credit := s.credit.Load()
+	if credit == noCall {
+		return failed
+	}
+	return errors.Join(failed, s.alert(ctx, "ai_refused", credit == refused, tell, "AI ARTA berhenti: kredit habis",
 		`OpenRouter menolak permintaan ARTA karena kreditnya habis. Tanya ARTA dan insight sedang berhenti untuk semua pengguna. Fitur lain tetap jalan.
 
 Periksa saldo akun dan batas kuncinya di openrouter.ai.

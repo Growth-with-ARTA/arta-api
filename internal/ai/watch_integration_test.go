@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"arta-api/internal/testdb"
@@ -55,4 +56,21 @@ func TestWatch(t *testing.T) {
 	_ = s.refusal(errSpent)
 	look("refused", false, stopMail)
 	look("still refused", false)
+	s = NewService(f.AI, db, log)
+	look("a restart, nothing asked yet", false)
+	_ = s.refusal(errSpent)
+	look("refused after the restart", false)
+
+	vector := `{"data": [{"index": 0, "embedding": [1` + strings.Repeat(",0", dimensions-1) + `]}]}`
+	s.client = newClient(newFake(t, "status 200 "+vector).AI)
+	if _, err := s.EmbedShared(context.Background(), []string{"satu"}); err != nil {
+		t.Fatal(err)
+	}
+	if s.credit.Load() != refused {
+		t.Error("a vector cleared the refusal")
+	}
+	s.client = newClient(newFake(t, delta("Halo", "stop")+usage+done).AI)
+	if _, err := ask(s, user); err != nil || s.credit.Load() != answered {
+		t.Errorf("an answer did not clear the refusal: %v", err)
+	}
 }
