@@ -90,7 +90,9 @@ Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, pangg
 | Insight untuk minggu, periode, dan tahun yang baru berakhir, hanya untuk akun `active` yang menyetujui AI | tiap jam, mulai hari kedua sesudah berakhir |
 | Transaksi berubah: buat ulang ringkasan periodenya | lewat antrean embedding |
 | Ambil harga pasar | saat mulai, lalu tiap jam |
-| Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | harian |
+| Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | tiap jam |
+
+Bila ada beberapa salinan API, hanya satu yang mengerjakan antrean, insight, pembersihan, dan pemeriksaan jatah AI: yang memegang satu kunci (advisory lock) Postgres lewat koneksi tersendiri (`internal/leader`). Bila proses itu mati, salinan lain mengambil alih paling lama sekitar 20 detik kemudian. Harga pasar diambil tiap salinan untuk dirinya sendiri, karena gratis dan disimpan di memori. Koneksi kunci tidak dihitung dalam `DATABASE_MAX_OPEN_CONNS`.
 
 Transaksi berulang dan tanda usang insight tidak butuh pekerjaan latar: keduanya dihitung saat dibaca.
 

@@ -59,12 +59,15 @@ type Service struct {
 
 // NewService builds a Service. Call Wait before closing db.
 func NewService(cfg Config, db *sql.DB, mailer Mailer, log *slog.Logger) *Service {
+	limit := func(name string, n int, window time.Duration) *limiter {
+		return &limiter{db: db, secret: cfg.AccessSecret, name: name, max: n, window: window}
+	}
 	return &Service{
 		cfg: cfg, db: db, mailer: mailer, log: log, hasher: newHasher(),
-		triesPerIP:      newLimiter(30, 15*time.Minute),
-		triesPerAccount: newLimiter(10, 15*time.Minute),
-		mailsPerIP:      newLimiter(20, time.Hour),
-		mailsPerEmail:   newLimiter(5, time.Hour),
+		triesPerIP:      limit("tries ip", 30, 15*time.Minute),
+		triesPerAccount: limit("tries account", 10, 15*time.Minute),
+		mailsPerIP:      limit("mails ip", 20, time.Hour),
+		mailsPerEmail:   limit("mails email", 5, time.Hour),
 		mailSlots:       make(chan struct{}, 4),
 	}
 }
@@ -130,13 +133,13 @@ func (s *Service) resendVerification(ctx context.Context, ip, email string) erro
 	return nil
 }
 
-func (s *Service) forgotPassword(ip, email string) error {
+func (s *Service) forgotPassword(ctx context.Context, ip, email string) error {
 	fields := map[string]string{}
 	email = checkEmail(email, fields)
 	if len(fields) > 0 {
 		return httpx.Invalid(fields)
 	}
-	if err := take(s.mailsPerIP, ipKey(ip), s.mailsPerEmail, email); err != nil {
+	if err := take(ctx, s.mailsPerIP, ipKey(ip), s.mailsPerEmail, email); err != nil {
 		return err
 	}
 	s.inBackground("reset mail", func(ctx context.Context) error {
@@ -158,7 +161,7 @@ func (s *Service) forgotPassword(ip, email string) error {
 }
 
 func (s *Service) allowVerificationMail(ctx context.Context, ip, email string) error {
-	if err := take(s.mailsPerIP, ipKey(ip), s.mailsPerEmail, email); err != nil {
+	if err := take(ctx, s.mailsPerIP, ipKey(ip), s.mailsPerEmail, email); err != nil {
 		return err
 	}
 	var sent int
@@ -239,8 +242,8 @@ func (s *Service) verifyEmail(ctx context.Context, ip, token, password string) (
 	if len(fields) > 0 {
 		return "", httpx.Invalid(fields)
 	}
-	if wait, ok := s.triesPerIP.take(ipKey(ip)); !ok {
-		return "", rateLimited(wait)
+	if err := s.triesPerIP.allow(ctx, ipKey(ip)); err != nil {
+		return "", err
 	}
 	var userID, hash string
 	err := s.db.QueryRowContext(ctx, `
@@ -253,8 +256,8 @@ func (s *Service) verifyEmail(ctx context.Context, ip, token, password string) (
 	if err != nil {
 		return "", err
 	}
-	if wait, ok := s.triesPerAccount.take(userID); !ok {
-		return "", rateLimited(wait)
+	if err := s.triesPerAccount.allow(ctx, userID); err != nil {
+		return "", err
 	}
 	ok, err := s.hasher.verify(ctx, password, hash)
 	if err != nil {
@@ -296,8 +299,8 @@ func (s *Service) resetPassword(ctx context.Context, ip, token, password string)
 	if len(fields) > 0 {
 		return "", httpx.Invalid(fields)
 	}
-	if wait, ok := s.triesPerIP.take(ipKey(ip)); !ok {
-		return "", rateLimited(wait)
+	if err := s.triesPerIP.allow(ctx, ipKey(ip)); err != nil {
+		return "", err
 	}
 	hash, err := s.hasher.hash(ctx, password)
 	if err != nil {
@@ -383,7 +386,7 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 	if len(fields) > 0 {
 		return session{}, httpx.Invalid(fields)
 	}
-	if err := take(s.triesPerIP, ipKey(ip), s.triesPerAccount, email); err != nil {
+	if err := take(ctx, s.triesPerIP, ipKey(ip), s.triesPerAccount, email); err != nil {
 		return session{}, err
 	}
 
@@ -402,7 +405,9 @@ func (s *Service) login(ctx context.Context, ip, userAgent, email, password stri
 	if !ok || u.ID == "" {
 		return session{}, errCredentials
 	}
-	s.triesPerAccount.forget(email)
+	if err := s.triesPerAccount.forget(ctx, email); err != nil {
+		return session{}, err
+	}
 
 	// ADMIN_EMAIL may have been set after this account was verified.
 	if verified && status != "active" && email == s.cfg.AdminEmail {
@@ -535,9 +540,10 @@ func (s *Service) newSession(u user, sessionID, refreshToken string) (session, e
 }
 
 // Cleanup removes expired tokens and accounts that stayed unverified for a
-// week. Revoked refresh tokens stay until they expire: they detect reuse.
+// week, and windows of attempts that ended. Revoked refresh tokens stay until they expire: they detect reuse.
 func (s *Service) Cleanup(ctx context.Context) error {
 	for _, query := range []string{
+		`DELETE FROM rate_limits WHERE reset_at < now()`,
 		`DELETE FROM email_tokens WHERE expires_at < now()`,
 		`DELETE FROM refresh_tokens WHERE expires_at < now()`,
 		`DELETE FROM users WHERE email_verified_at IS NULL AND created_at < now() - interval '7 days'`,
@@ -562,14 +568,11 @@ func (s *Service) inTx(ctx context.Context, work func(*sql.Tx) error) error {
 }
 
 // take spends one event of both limits, the address first.
-func take(perIP *limiter, ip string, perAccount *limiter, account string) error {
-	if wait, ok := perIP.take(ip); !ok {
-		return rateLimited(wait)
+func take(ctx context.Context, perIP *limiter, ip string, perAccount *limiter, account string) error {
+	if err := perIP.allow(ctx, ip); err != nil {
+		return err
 	}
-	if wait, ok := perAccount.take(account); !ok {
-		return rateLimited(wait)
-	}
-	return nil
+	return perAccount.allow(ctx, account)
 }
 
 func trimUserAgent(ua string) string {

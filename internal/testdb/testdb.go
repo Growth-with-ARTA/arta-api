@@ -22,6 +22,13 @@ import (
 // of cmd/migrate rolls it back while other packages run.
 func New(t *testing.T) *sql.DB {
 	t.Helper()
+	db, _ := NewURL(t)
+	return db
+}
+
+// NewURL is New for a test that connects by itself too.
+func NewURL(t *testing.T) (*sql.DB, string) {
+	t.Helper()
 	base := os.Getenv("TEST_DATABASE_URL")
 	if base == "" {
 		t.Fatal("TEST_DATABASE_URL is required")
@@ -64,5 +71,5 @@ func New(t *testing.T) *sql.DB {
 			t.Fatalf("%s: %v", file, err)
 		}
 	}
-	return db
+	return db, u.String()
 }

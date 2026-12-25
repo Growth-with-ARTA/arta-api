@@ -1,62 +1,57 @@
 package auth
 
 import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"database/sql"
 	"net/netip"
-	"sync"
 	"time"
 )
 
-// limiter allows max events per key in a fixed window. It lives in memory:
-// there is one API process, and a restart merely starts new windows.
+// limiter allows max events per key in a fixed window. All API processes count
+// together in the database, which gets a keyed hash instead of the key.
 type limiter struct {
+	db     *sql.DB
+	secret []byte
+	name   string
 	max    int
 	window time.Duration
-	now    func() time.Time
-
-	mu        sync.Mutex
-	buckets   map[string]bucket
-	nextSweep time.Time
 }
 
-type bucket struct {
-	count int
-	reset time.Time
-}
-
-func newLimiter(limit int, window time.Duration) *limiter {
-	return &limiter{max: limit, window: window, now: time.Now, buckets: map[string]bucket{}}
+func (l *limiter) hash(key string) []byte {
+	h := hmac.New(sha256.New, l.secret)
+	h.Write([]byte("limit\x00" + l.name + "\x00" + key))
+	return h.Sum(nil)
 }
 
 // take counts one event. When the limit is reached it returns how long to wait.
-func (l *limiter) take(key string) (wait time.Duration, ok bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := l.now()
-	if now.After(l.nextSweep) {
-		for k, b := range l.buckets {
-			if !now.Before(b.reset) {
-				delete(l.buckets, k)
-			}
-		}
-		l.nextSweep = now.Add(l.window)
-	}
-
-	b := l.buckets[key]
-	if !now.Before(b.reset) {
-		b = bucket{reset: now.Add(l.window)}
-	}
-	if b.count >= l.max {
-		return b.reset.Sub(now), false
-	}
-	b.count++
-	l.buckets[key] = b
-	return 0, true
+func (l *limiter) take(ctx context.Context, key string) (wait time.Duration, ok bool, err error) {
+	var count int
+	var seconds float64
+	// Not in a transaction of the caller: an attempt counts, whatever comes of it.
+	err = l.db.QueryRowContext(ctx, `
+		INSERT INTO rate_limits AS r (key, count, reset_at) VALUES ($1, 1, now() + $2 * interval '1 second')
+		ON CONFLICT (key) DO UPDATE SET
+			count = CASE WHEN r.reset_at <= now() THEN 1 ELSE least(r.count, $3) + 1 END,
+			reset_at = CASE WHEN r.reset_at <= now() THEN excluded.reset_at ELSE r.reset_at END
+		RETURNING count, extract(epoch FROM reset_at - now())::float8`,
+		l.hash(key), l.window.Seconds(), l.max).Scan(&count, &seconds)
+	return time.Duration(seconds * float64(time.Second)), count <= l.max, err
 }
 
-func (l *limiter) forget(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.buckets, key)
+// allow is take as an answer for the user.
+func (l *limiter) allow(ctx context.Context, key string) error {
+	wait, ok, err := l.take(ctx, key)
+	if err == nil && !ok {
+		err = rateLimited(wait)
+	}
+	return err
+}
+
+func (l *limiter) forget(ctx context.Context, key string) error {
+	_, err := l.db.ExecContext(ctx, `DELETE FROM rate_limits WHERE key = $1`, l.hash(key))
+	return err
 }
 
 // ipKey groups IPv6 by /64, because one subscriber owns that whole range.

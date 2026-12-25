@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"arta-api/internal/config"
 	"arta-api/internal/httpx"
 	"arta-api/internal/insight"
+	"arta-api/internal/leader"
 	"arta-api/internal/ledger"
 	"arta-api/internal/mail"
 	"arta-api/internal/market"
@@ -90,29 +92,30 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	go repeat(ctx, 24*time.Hour, func(ctx context.Context) {
-		if err := accounts.Cleanup(ctx); err != nil && ctx.Err() == nil {
-			log.Error("cleanup failed", "error", err)
-		}
-	})
-	// Without a key there is nothing to make vectors or insights with.
-	if cfg.AI.Key != "" {
-		go repeat(ctx, 5*time.Second, search.Work)
-		go repeat(ctx, time.Hour, insights.Work)
-		if cfg.AdminEmail != "" {
-			post := smtp(cfg)
-			go repeat(ctx, time.Hour, func(ctx context.Context) {
-				err := model.Watch(ctx, func(ctx context.Context, subject, text string) error {
-					ctx, cancel := context.WithTimeout(ctx, time.Minute)
-					defer cancel()
-					return post.Send(ctx, mail.Message{To: cfg.AdminEmail, Subject: subject, Text: "Halo,\n\n" + text + "\nARTA\n"})
+	// With several copies of the API, one of them does this.
+	led := make(chan struct{})
+	go func() {
+		defer close(led)
+		leader.Run(ctx, cfg.DatabaseURL, log, func(ctx context.Context) {
+			var wait sync.WaitGroup
+			wait.Go(func() {
+				repeat(ctx, time.Hour, func(ctx context.Context) {
+					if err := accounts.Cleanup(ctx); err != nil && ctx.Err() == nil {
+						log.Error("cleanup failed", "error", err)
+					}
 				})
-				if err != nil && ctx.Err() == nil {
-					log.Warn("could not watch the AI budget", "error", httpx.SafeError(err))
-				}
 			})
-		}
-	}
+			// Without a key there is nothing to make vectors or insights with.
+			if cfg.AI.Key != "" {
+				wait.Go(func() { repeat(ctx, 5*time.Second, search.Work) })
+				wait.Go(func() { repeat(ctx, time.Hour, insights.Work) })
+				if cfg.AdminEmail != "" {
+					wait.Go(func() { repeat(ctx, time.Hour, watch(cfg, model, log)) })
+				}
+			}
+			wait.Wait()
+		})
+	}()
 	// They change once a day, at no fixed hour.
 	go repeat(ctx, time.Hour, func(ctx context.Context) {
 		if err := prices.Refresh(ctx); err != nil && ctx.Err() == nil {
@@ -138,6 +141,10 @@ func run(log *slog.Logger) error {
 	// Let mail that is already on its way finish, but never hang on it.
 	sent := make(chan struct{})
 	go func() { accounts.Wait(); close(sent) }()
+	select {
+	case <-led:
+	case <-shutdownCtx.Done():
+	}
 	select {
 	case <-sent:
 	case <-shutdownCtx.Done():
@@ -169,6 +176,21 @@ func newAuth(cfg config.Config, db *sql.DB, log *slog.Logger) (*auth.Service, er
 		WebBaseURL:          cfg.WebBaseURL,
 		VerificationsPerDay: cfg.RegistrationEmailsPerDay,
 	}, db, smtp(cfg), log), nil
+}
+
+// watch mails the admin when the AI runs out of money.
+func watch(cfg config.Config, model *ai.Service, log *slog.Logger) func(context.Context) {
+	post := smtp(cfg)
+	return func(ctx context.Context) {
+		err := model.Watch(ctx, func(ctx context.Context, subject, text string) error {
+			ctx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			return post.Send(ctx, mail.Message{To: cfg.AdminEmail, Subject: subject, Text: "Halo,\n\n" + text + "\nARTA\n"})
+		})
+		if err != nil && ctx.Err() == nil {
+			log.Warn("could not watch the AI budget", "error", httpx.SafeError(err))
+		}
+	}
 }
 
 func smtp(cfg config.Config) mail.SMTP {

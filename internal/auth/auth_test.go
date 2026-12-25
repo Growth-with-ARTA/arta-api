@@ -61,26 +61,7 @@ func TestPasswordHash(t *testing.T) {
 	}
 }
 
-func TestLimiter(t *testing.T) {
-	now := time.Unix(1000, 0)
-	l := newLimiter(2, time.Minute)
-	l.now = func() time.Time { return now }
-	for i, want := range []bool{true, true, false} {
-		if _, ok := l.take("a"); ok != want {
-			t.Fatalf("take %d = %v", i, ok)
-		}
-	}
-	if wait, _ := l.take("a"); wait != time.Minute {
-		t.Fatalf("wait = %v", wait)
-	}
-	if _, ok := l.take("b"); !ok {
-		t.Fatal("keys share a window")
-	}
-	now = now.Add(time.Minute + time.Second)
-	if _, ok := l.take("a"); !ok || len(l.buckets) != 1 {
-		t.Fatalf("window did not reset, %d buckets", len(l.buckets))
-	}
-
+func TestIPKey(t *testing.T) {
 	for input, want := range map[string]string{
 		"203.0.113.7": "203.0.113.7", "::ffff:203.0.113.7": "203.0.113.7", "2001:db8:1:2:3::4": "2001:db8:1:2::/64",
 	} {

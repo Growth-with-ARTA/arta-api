@@ -16,9 +16,10 @@ import (
 
 // Every table with a user_id is in the export, or listed here with the reason.
 var notExported = map[string]string{
-	"refresh_tokens": "keys to the account; GET /auth/sessions shows the devices",
-	"email_tokens":   "keys to the account",
-	"embedding_jobs": "bookkeeping of the search index; holds nothing the user wrote",
+	"refresh_tokens":   "keys to the account; GET /auth/sessions shows the devices",
+	"email_tokens":     "keys to the account",
+	"embedding_jobs":   "bookkeeping of the search index; holds nothing the user wrote",
+	"insight_attempts": "how often ARTA tried to write an insight; holds nothing the user wrote",
 }
 
 // Every column of users is in the profile of the export, or listed here.
@@ -76,6 +77,7 @@ func fill(e *env, name string) *books {
 			SELECT id, 'note', gen_random_uuid()::text, 'Catatan', 'kopi', '', 'test', array_fill(0, ARRAY[1024])::vector, ''
 			FROM users WHERE email = $1`,
 		`INSERT INTO embedding_jobs (user_id) SELECT id FROM users WHERE email = $1`,
+		`INSERT INTO insight_attempts (user_id, kind, period_start, attempts) SELECT id, 'month', '2026-11-01', 1 FROM users WHERE email = $1`,
 		`INSERT INTO insights (user_id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd)
 			SELECT id, '2026-11-01', '2026-11-30', '{}', '{}', 'test', 'test', 1, 1, 0 FROM users WHERE email = $1`,
 		`INSERT INTO conversations (user_id, id, title) SELECT id, gen_random_uuid(), 'Pengeluaran' FROM users WHERE email = $1`,

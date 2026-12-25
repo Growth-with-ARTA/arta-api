@@ -113,11 +113,13 @@ Entri tujuan milik transaksi yang dihapus lunak tetap disimpan dan diabaikan, se
 | Tabel | Kolom penting |
 |---|---|
 | `conversations` (migrasi 11) | kunci `(user_id, id)`, `title`, `summary` dan `summary_until` (sampai pesan mana), `updated_at` |
-| `messages` (migrasi 11) | kunci `(user_id, id)`, `conversation_id`, `position`, `role` (`user`, `assistant`), `content`, `reply_to` (unik: satu jawaban per pertanyaan), `tool_calls jsonb` (nama dan argumen, tanpa hasilnya), `cut`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd`; `citations jsonb` (migrasi 12: sumber yang disitasi, seperti saat jawaban dibuat); `draft jsonb` (migrasi 17: transaksi yang disiapkan jawaban, atau NULL) |
+| `messages` (migrasi 11) | kunci `(user_id, id)`, `conversation_id`, `position`, `role` (`user`, `assistant`), `content`, `reply_to` (unik: satu jawaban per pertanyaan), `tool_calls jsonb` (nama dan argumen, tanpa hasilnya), `cut`, `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd`; `citations jsonb` (migrasi 12: sumber yang disitasi, seperti saat jawaban dibuat); `drafts jsonb` (migrasi 17 dan 19: daftar transaksi yang disiapkan jawaban, atau NULL) |
 | `insights` (migrasi 14) | `(user_id, id)`, `kind` (`week`, `month`, `year`, `custom`; migrasi 15), `period_start`, `period_end` (satu per jenis dan rentang), `data jsonb` (angka yang dikirim ke model), `content jsonb` (temuan, penafsiran, saran), `model`, `provider`, `tokens_in`, `tokens_out`, `cost_usd`. Usang tidak disimpan: `data` dibandingkan dengan hitungan terbaru saat dibaca |
 | `ai_usage` (migrasi 10) | `(user_id, day)`, `requests`, `insights` (migrasi 14, yang diminta sendiri), `tokens_in`, `tokens_out`, `cost_usd`; `day` menurut zona waktu pengguna |
 | `rag_chunks` (migrasi 12) | `user_id` (null = materi bersama), `source_type` (`knowledge`, `note`, `period_summary`), `source_id` (id transaksi, hari pertama periode, atau `file#judul`), `title`, `content`, `content_hash`, `meaning_hash` (catatan bermakna sama berbagi satu vektor), `first_day` dan `last_day` (null untuk materi), `embedding_model`, `embedding vector(1024)`, `tsv` |
-| `alerts` (migrasi 18) | `name`, `sent_at`: yang sudah dikabarkan ke admin dan belum pulih. Tanpa data pengguna |
+| `alerts` (migrasi 18) | `name`, `sent_at`: keadaan yang belum pulih dan kapan dikabarkan ke admin; NULL bila belum (migrasi 20). Tanpa data pengguna |
+| `insight_attempts` (migrasi 20) | `(user_id, kind, period_start)`, `attempts`: berapa kali insight otomatis gagal dibuat |
+| `rate_limits` (migrasi 20) | `key` (HMAC dari jenis batas dan IP atau email), `count`, `reset_at`. Tidak memuat alamat yang bisa dibaca; dihapus paling lama sekitar satu jam sesudah jendelanya habis |
 | `embedding_jobs` (migrasi 12) | satu baris per pengguna: `user_id`, `seen` (keadaan data yang terakhir diindeks), `attempts`, `run_after`, `last_error` |
 
 ```sql

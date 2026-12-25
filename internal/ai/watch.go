@@ -46,17 +46,20 @@ Setelah habis, Tanya ARTA dan insight berhenti untuk semua pengguna sampai %s. F
 	}
 
 	// Nothing says beforehand that the account itself is running out of credit.
-	// Only an answer to a question clears it: a vector costs so little that it
-	// can still go through.
-	credit := s.credit.Load()
-	if credit == noCall {
-		return failed
+	var refused bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM alerts WHERE name = 'ai_refused' AND sent_at IS NULL)`).
+		Scan(&refused); err != nil || !refused {
+		return errors.Join(failed, err)
 	}
-	return errors.Join(failed, s.alert(ctx, "ai_refused", credit == refused, tell, "AI ARTA berhenti: kredit habis",
+	if err := tell(ctx, "AI ARTA berhenti: kredit habis",
 		`OpenRouter menolak permintaan ARTA karena kreditnya habis. Tanya ARTA dan insight sedang berhenti untuk semua pengguna. Fitur lain tetap jalan.
 
 Periksa saldo akun dan batas kuncinya di openrouter.ai.
-`))
+`); err != nil {
+		return errors.Join(failed, err)
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE alerts SET sent_at = now() WHERE name = 'ai_refused'`)
+	return errors.Join(failed, err)
 }
 
 // alert sends a mail when something starts to hold. What could not be sent is

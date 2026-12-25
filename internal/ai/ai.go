@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
-	"sync/atomic"
 	"time"
 
 	"arta-api/internal/config"
@@ -41,12 +40,6 @@ func errQuota(what string, wait time.Duration) error {
 		Message: "Jatah " + what + " Anda hari ini sudah habis. Coba lagi besok.", RetryAfter: wait}
 }
 
-const (
-	noCall int32 = iota
-	refused
-	answered
-)
-
 // Service guards the language model.
 type Service struct {
 	db     *sql.DB
@@ -54,8 +47,6 @@ type Service struct {
 	cfg    config.AI
 	client *client
 	now    func() time.Time
-	// credit is how the calls went since the start: noCall, refused or answered.
-	credit atomic.Int32
 }
 
 // NewService works without a key too; then every question is refused.
@@ -152,19 +143,29 @@ func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Repl
 			return Reply{}, ctx.Err()
 		}
 		s.log.Warn("ai call failed", "error", failed)
-		return Reply{}, s.refusal(failed)
+		return Reply{}, s.refusal(ctx, failed)
 	}
-	s.credit.Store(answered)
+	// Only an answer to a question clears it: a vector costs so little that it can
+	// still go through.
+	s.remember(ctx, `DELETE FROM alerts WHERE name = 'ai_refused'`)
 	return reply, nil
 }
 
 // refusal is what the user hears about a call that failed.
-func (s *Service) refusal(failed error) error {
+func (s *Service) refusal(ctx context.Context, failed error) error {
 	if errors.Is(failed, errSpent) {
-		s.credit.Store(refused)
+		// For Watch, which may run in another process.
+		s.remember(ctx, `INSERT INTO alerts (name, sent_at) VALUES ('ai_refused', NULL) ON CONFLICT DO NOTHING`)
 		return errCredit
 	}
 	return errProvider
+}
+
+// remember changes what Watch looks at. An answer does not wait for it to work.
+func (s *Service) remember(ctx context.Context, change string) {
+	if _, err := s.db.ExecContext(context.WithoutCancel(ctx), change); err != nil {
+		s.log.Warn("could not note how the AI call went", "error", httpx.SafeError(err))
+	}
 }
 
 // allow returns the time zone of a user whose question may go out now.

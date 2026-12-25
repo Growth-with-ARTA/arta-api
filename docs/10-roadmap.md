@@ -60,11 +60,11 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 | F6.3 | Catatan lama dan pengingat harian | TRX-1 |
 | **M7** | **Catat lewat chat** | |
 | F7.0 | Satu transaksi | |
-| F7.1 | Lebih cepat (bersyarat) | |
+| F7.1 | Lebih cepat | |
 | **M8** | **Ketahanan** | |
 | F8.0 | Pemberitahuan | |
 | F8.1 | Uji beban | |
-| F8.2 | Dua salinan API (bersyarat) | |
+| F8.2 | Dua salinan API | |
 
 ## M1: Fondasi dan akun
 
@@ -544,12 +544,14 @@ Diminta pengelola 2026-12-25.
 
 ### F7.1 Lebih cepat
 
-Dikerjakan hanya bila F7.0 terbukti dipakai.
+Semula menunggu F7.0 terbukti dipakai; pengelola memintanya langsung 2026-12-25.
 
-- [ ] Beberapa transaksi dalam satu kalimat, dan transfer.
-- [ ] Usulan kategori dan dompet dari kebiasaan pengguna.
+- [x] Beberapa transaksi dalam satu kalimat, dan transfer.
+- [x] Usulan kategori dan dompet dari kebiasaan pengguna.
 
 **Selesai bila:** pengeluaran umum tercatat dengan langkah lebih sedikit daripada lewat lembar Catat.
+
+Selesai dibuat 2026-12-25 ([cara kerjanya](06-ai-rag.md#draf-transaksi)). Draf yang lengkap tinggal diketuk Simpan: tulis, kirim, simpan. Lembar Catat butuh nominal, kategori, dompet, dan Simpan untuk setiap transaksi. Belum dicoba di HP.
 
 ## M8: Ketahanan
 
@@ -574,19 +576,23 @@ Selesai dibuat 2026-12-25, belum dirilis. Di laptop, backup yang gagal dan jatah
 
 ### F8.1 Uji beban
 
-- [ ] 100 pengguna bersamaan di laptop dengan penyedia AI tiruan: catat, sinkron, Beranda, dan Tanya ARTA.
+- [x] 100 pengguna bersamaan di laptop dengan penyedia AI tiruan: catat, sinkron, Beranda, dan Tanya ARTA.
 
 **Selesai bila:** titik macet pertama dan jumlah pengguna saat itu terjadi tercatat. Ini syarat sebelum ARTA dibuka lebih luas.
 
+Selesai 2026-12-25: 100 pengguna lancar. Macet pertama pada 800 pengguna, saat 400 orang masuk dalam 10 detik, karena pemeriksaan password memakai semua CPU ([hasil lengkap](09-testing.md#uji-beban)).
+
 ### F8.2 Dua salinan API
 
-Dikerjakan hanya bila F8.1 menunjukkan perlu.
+F8.1 belum menunjukkan perlu; pengelola memintanya langsung 2026-12-25. Produksi tetap satu salinan.
 
-- [ ] Kunci di database untuk pengindeksan dan insight otomatis. Tanpa itu, dua salinan API bisa membayar pekerjaan yang sama dua kali.
-- [ ] Pindahkan batas permintaan yang sekarang ada di memori proses.
-- [ ] Pisahkan database dari server aplikasi.
+- [x] Kunci di database untuk pengindeksan dan insight otomatis. Tanpa itu, dua salinan API bisa membayar pekerjaan yang sama dua kali.
+- [x] Pindahkan batas permintaan yang sekarang ada di memori proses.
+- [ ] **[P]** Pisahkan database dari server aplikasi. Butuh server atau layanan database baru yang berbayar; belum perlu menurut F8.1.
 
 **Selesai bila:** dua salinan API berjalan bersama tanpa pekerjaan ganda.
+
+Tercapai 2026-12-25 di laptop, dengan dua container pada satu database dan penyedia AI tiruan: tiap insight dan vektor dibuat sekali, satu email jatah, 30 percobaan masuk dihitung bersama, dan salinan kedua mengambil alih 14 detik setelah yang pertama dimatikan ([cara kerjanya](03-architecture.md#pekerjaan-latar-di-dalam-proses-api)).
 
 ## Usulan, belum disepakati
 

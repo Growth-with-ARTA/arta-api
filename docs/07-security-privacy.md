@@ -19,7 +19,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 | Tebak akun | Daftar, kirim ulang, dan lupa password menjawab sama untuk email yang ada atau tidak; email dikirim di latar belakang supaya waktu jawabnya tidak membocorkan |
 | Tautan email | Token di belakang `#`, sehingga tidak terkirim ke server web; disimpan sebagai hash; verifikasi 24 jam, reset 1 jam |
 | Alamat email | Hanya ASCII, supaya huruf yang mirip tidak bisa menyamar sebagai `ADMIN_EMAIL` |
-| Rate limit | Login, daftar, lupa password, chat, insight; alamat IP hanya dipercaya dari `TRUSTED_PROXIES` |
+| Rate limit | Login, daftar, lupa password, chat, insight; alamat IP hanya dipercaya dari `TRUSTED_PROXIES`. Di database hanya ada HMAC dari IP atau email, bukan alamatnya |
 | CORS | Daftar origin persis; tidak ada `*` |
 | Rahasia | Hanya di `.env` server dan GitHub Actions; repo publik |
 | Log | Tanpa nominal, catatan, isi chat, atau token |

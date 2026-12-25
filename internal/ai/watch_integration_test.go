@@ -53,12 +53,12 @@ func TestWatch(t *testing.T) {
 	look("low again", false, keyMail)
 	exec(t, db, `INSERT INTO ai_usage (user_id, day, cost_usd) VALUES ($1, current_date, 4)`, user)
 	look("no limit on the key, four of five dollars spent", false, budgetMail)
-	_ = s.refusal(errSpent)
+	_ = s.refusal(context.Background(), errSpent)
 	look("refused", false, stopMail)
 	look("still refused", false)
 	s = NewService(f.AI, db, log)
 	look("a restart, nothing asked yet", false)
-	_ = s.refusal(errSpent)
+	_ = s.refusal(context.Background(), errSpent)
 	look("refused after the restart", false)
 
 	vector := `{"data": [{"index": 0, "embedding": [1` + strings.Repeat(",0", dimensions-1) + `]}]}`
@@ -66,11 +66,17 @@ func TestWatch(t *testing.T) {
 	if _, err := s.EmbedShared(context.Background(), []string{"satu"}); err != nil {
 		t.Fatal(err)
 	}
-	if s.credit.Load() != refused {
+	noted := func() (n int) {
+		if err := db.QueryRow(`SELECT count(*) FROM alerts WHERE name = 'ai_refused'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if noted() != 1 {
 		t.Error("a vector cleared the refusal")
 	}
 	s.client = newClient(newFake(t, delta("Halo", "stop")+usage+done).AI)
-	if _, err := ask(s, user); err != nil || s.credit.Load() != answered {
+	if _, err := ask(s, user); err != nil || noted() != 0 {
 		t.Errorf("an answer did not clear the refusal: %v", err)
 	}
 }

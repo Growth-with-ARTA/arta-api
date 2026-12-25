@@ -224,4 +224,4 @@ Tanpa awalan `/api/v1`: `GET /health/live`, `GET /health/ready` (cek database), 
 | email verifikasi | 30 per 24 jam untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |
 | insight manual | 3 per pengguna per hari |
 
-Yang melewati batas dijawab `429` dengan `Retry-After`. Batas per IP dan per email dihitung di memori proses. IPv6 dihitung per /64.
+Yang melewati batas dijawab `429` dengan `Retry-After`. Batas per IP dan per email dihitung di database, bersama untuk semua salinan API. IPv6 dihitung per /64.

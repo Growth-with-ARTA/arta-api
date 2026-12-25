@@ -48,14 +48,11 @@ type Service struct {
 	log   *slog.Logger
 	ai    *ai.Service
 	books *ledger.Service
-	// shortcut: forgotten at a restart, which costs a few calls more; store it
-	// when there are many users.
-	attempts map[string]int // by user, kind and period, only used by Work
 }
 
 // NewService builds a Service on db.
 func NewService(db *sql.DB, log *slog.Logger, model *ai.Service, books *ledger.Service) *Service {
-	return &Service{db: db, log: log, ai: model, books: books, attempts: map[string]int{}}
+	return &Service{db: db, log: log, ai: model, books: books}
 }
 
 // Register adds the endpoints; authenticate runs before each of them. Reading
@@ -381,9 +378,12 @@ func (s *Service) closePeriod(ctx context.Context, userID string, kind period.Ki
 		return err
 	}
 	p := closed[0]
-	key := userID + " " + string(kind) + " " + p.Start.Format(time.DateOnly)
-	if s.attempts[key] >= maxAttempts {
-		return nil
+	start := p.Start.Format(time.DateOnly)
+	var enough bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM insight_attempts
+		WHERE user_id = $1 AND kind = $2 AND period_start = $3 AND attempts >= $4)`,
+		userID, kind, start, maxAttempts).Scan(&enough); err != nil || enough {
+		return err
 	}
 	have, err := s.of(ctx, userID, kind, p)
 	if err != nil || len(have) > 0 {
@@ -398,7 +398,10 @@ func (s *Service) closePeriod(ctx context.Context, userID string, kind period.Ki
 		return err
 	}
 	if _, err = s.make(ctx, allowed, userID, kind, p, facts); err != nil && !ai.NotNow(err) {
-		s.attempts[key]++
+		_, failed := s.db.ExecContext(context.WithoutCancel(ctx), `
+			INSERT INTO insight_attempts AS a (user_id, kind, period_start, attempts) SELECT id, $2, $3, 1 FROM users WHERE id = $1
+			ON CONFLICT (user_id, kind, period_start) DO UPDATE SET attempts = a.attempts + 1`, userID, kind, start)
+		err = errors.Join(err, failed)
 	}
 	return err
 }

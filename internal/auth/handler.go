@@ -28,7 +28,7 @@ func (s *Service) Register(api *gin.RouterGroup) {
 	g.POST("/forgot-password", httpx.Handle(s.log, func(c *gin.Context, in struct {
 		Email string `json:"email"`
 	}) (int, any, error) {
-		return mailSent(s.forgotPassword(c.ClientIP(), in.Email))
+		return mailSent(s.forgotPassword(c.Request.Context(), c.ClientIP(), in.Email))
 	}))
 	g.POST("/verify-email", httpx.Handle(s.log, func(c *gin.Context, in tokenAndPassword) (int, any, error) {
 		return accountStatus(s.verifyEmail(c.Request.Context(), c.ClientIP(), in.Token, in.Password))

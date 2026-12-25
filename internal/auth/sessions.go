@@ -90,7 +90,7 @@ func (s *Service) deleteAccount(ctx context.Context, ip string, acc account, pas
 		return errAdminDelete
 	}
 	// Shares its limits with login, so this is no second place to guess.
-	if err := take(s.triesPerIP, ipKey(ip), s.triesPerAccount, acc.Email); err != nil {
+	if err := take(ctx, s.triesPerIP, ipKey(ip), s.triesPerAccount, acc.Email); err != nil {
 		return err
 	}
 	var hash string
@@ -116,6 +116,5 @@ func (s *Service) deleteAccount(ctx context.Context, ip string, acc account, pas
 		}
 		return errSession
 	}
-	s.triesPerAccount.forget(acc.Email)
-	return nil
+	return s.triesPerAccount.forget(ctx, acc.Email)
 }

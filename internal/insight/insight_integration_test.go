@@ -311,8 +311,9 @@ func TestRefused(t *testing.T) {
 				for range 5 {
 					e.insights.closePeriod(context.Background(), budi.id, period.Month)
 				}
-				if len(e.requests) != 0 || len(e.insights.attempts) != 0 {
-					t.Fatalf("%d calls, attempts %v", len(e.requests), e.insights.attempts)
+				var attempts int
+				if err := e.db.QueryRow(`SELECT count(*) FROM insight_attempts`).Scan(&attempts); err != nil || len(e.requests) != 0 || attempts != 0 {
+					t.Fatalf("%d calls, %d attempts, %v", len(e.requests), attempts, err)
 				}
 			}
 		})
@@ -355,7 +356,7 @@ func TestWork(t *testing.T) {
 	if len(e.requests) != maxAttempts {
 		t.Fatalf("%d calls to a provider that fails", len(e.requests))
 	}
-	e.insights.attempts = map[string]int{}
+	e.exec(`DELETE FROM insight_attempts`)
 	e.requests = nil
 	e.respond = func(int) string { return string(general) }
 	for range 3 {
