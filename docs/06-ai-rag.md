@@ -218,6 +218,8 @@ Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipaka
 
 Embedding (`/embeddings`, `zdr` dan `data_collection: deny`) lewat paket yang sama. Biaya indeks dan pertanyaan seorang pengguna masuk ke anggaran bulan ini; biaya indeks materi, yang tidak punya pengguna, hanya terlihat di OpenRouter.
 
+Admin mendapat email saat anggaran bulan ini atau batas kunci tinggal 20% ([pemberitahuan](08-deployment.md#pemberitahuan)).
+
 Kredit kunci yang habis dikenali dari jawaban 402 atau 403 OpenRouter (`error.metadata.limit_source`) dan sampai ke pengguna sebagai `ai_budget_spent`, bukan gagal biasa. Insight otomatis dan indeks menunggu tanpa dihitung gagal. Bentuk jawabannya diambil dari [dokumen OpenRouter](https://openrouter.ai/docs/api-reference/limits), belum pernah dilihat dari kunci yang benar-benar habis.
 
 Biaya dicatat dari `usage.cost` milik OpenRouter. Bila jawaban terputus sebelum biayanya tiba, dicatat perkiraan tertinggi menurut `max_price`. Menghapus akun ikut menghapus catatan biayanya dari jumlah bulan ini.

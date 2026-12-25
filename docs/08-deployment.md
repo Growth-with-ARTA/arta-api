@@ -28,7 +28,7 @@ Instance Postgres `sela-db` dipakai bersama, dengan database dan peran sendiri. 
 
 ```bash
 mkdir -p /opt/arta && cd /opt/arta
-for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh backup-offsite.sh restore-check.sh arta-backup.service arta-backup.timer; do curl -fsSLO "https://raw.githubusercontent.com/Growth-with-ARTA/arta-api/main/deploy/$f"; done
+for f in compose.yml setup.sh Caddyfile.arta backup-daily.sh backup-offsite.sh restore-check.sh arta-backup.service arta-backup.timer arta-gagal@.service; do curl -fsSLO "https://raw.githubusercontent.com/Growth-with-ARTA/arta-api/main/deploy/$f"; done
 chmod 700 ./*.sh
 ```
 
@@ -159,11 +159,11 @@ Tautan verifikasi membuka aplikasi web, jadi akun admin baru bisa dibuat setelah
 
 ## Backup
 
-Salin `backup-daily.sh`, `backup-offsite.sh`, `restore-check.sh`, `arta-backup.service`, dan `arta-backup.timer` dari [`deploy/`](../deploy/) ke `/opt/arta/`, lalu:
+Salin `backup-daily.sh`, `backup-offsite.sh`, `restore-check.sh`, `arta-backup.service`, `arta-backup.timer`, dan `arta-gagal@.service` dari [`deploy/`](../deploy/) ke `/opt/arta/`, lalu:
 
 ```bash
 chmod 700 /opt/arta/*.sh
-cp /opt/arta/arta-backup.{service,timer} /etc/systemd/system/
+cp /opt/arta/{arta-backup.service,arta-backup.timer,arta-gagal@.service} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now arta-backup.timer
 systemctl start arta-backup.service
@@ -178,7 +178,7 @@ Timer berjalan setiap 02.30 WIB dan menyimpan 14 hari. Uji pemulihannya sekali s
 
 ### Salinan di Google Drive
 
-Sesudah dump harian berhasil, service yang sama menjalankan `backup-offsite.sh`: dump terbaru dienkripsi dengan `age`, dikirim dengan `rclone` ke folder `arta-backup`, lalu salinan yang lebih tua dari 28 hari dihapus permanen. Kalau pengiriman gagal, service berstatus gagal (`systemctl status arta-backup.service`), dan dump di VPS tetap ada.
+Sesudah dump harian berhasil, service yang sama menjalankan `backup-offsite.sh`: dump terbaru dienkripsi dengan `age`, dikirim dengan `rclone` ke folder `arta-backup`, lalu salinan yang lebih tua dari 28 hari dihapus permanen. Kalau pengiriman gagal, service berstatus gagal, admin mendapat email ([pemberitahuan](#pemberitahuan)), dan dump di VPS tetap ada.
 
 1. **Kunci.** Di komputer pengelola, di luar folder repo: `age-keygen -o arta-backup.key`. Simpan dua salinan di tempat yang bukan folder backup. Tanpa kunci ini semua salinan di Drive tidak bisa dibuka. Hanya kunci publiknya (`age-keygen -y arta-backup.key`) yang masuk ke `/opt/arta/backup.pub`.
 2. **Client ID.** Di Google Cloud Console: aktifkan Google Drive API, buat layar persetujuan dengan cakupan `drive.file` saja, ubah statusnya ke **In production**, lalu buat OAuth client jenis Desktop. Lakukan ini sebelum memberi izin: izin yang dibuat saat status Testing berakhir setelah seminggu. Client ID bawaan `rclone` dihentikan selama 2026.
@@ -208,6 +208,35 @@ Paket gratis Brevo: [300 email per hari](https://www.brevo.com/features/email-ap
 ### Pelacakan Brevo
 
 Email ARTA berupa teks biasa tanpa gambar pelacak. Diperiksa di Gmail pada email verifikasi produksi (2026-12-25): tautannya langsung ke `growth-with-arta.pages.dev`, tidak lewat Brevo. Di hari yang sama pengelola menyimpan setelan [pelacakan anonim](https://help.brevo.com/hc/en-us/articles/11643306229906-Can-I-anonymize-the-tracking-of-opens-and-clicks-for-my-emails) di **Settings > Automations > Transactional emails > Tracking**. Periksa lagi bila email diubah menjadi HTML: arahkan kursor ke tautannya dan lihat tujuannya.
+
+## Pemberitahuan
+
+Tiga hal dikabarkan tanpa ada yang harus memeriksa server (F8.0):
+
+| Yang terjadi | Yang mengirim | Kapan |
+|---|---|---|
+| Backup atau pengirimannya ke Google Drive gagal | `arta-gagal@.service`, lewat `OnFailure` di `arta-backup.service` | saat itu juga |
+| Jatah AI tinggal 20% atau kurang, atau OpenRouter menolak karena kredit habis | API, ke `ADMIN_EMAIL` | diperiksa tiap jam |
+| `/health/ready` tidak menjawab dari luar VPS | GitHub Actions, [`uptime.yml`](../.github/workflows/uptime.yml) | diperiksa tiap 30 menit |
+
+**Backup.** Emailnya dikirim `arta-notify`, program kecil di image yang sama, lewat container sendiri, jadi tetap terkirim saat API mati. Image yang berisi `arta-notify` harus terpasang sebelum kedua berkas service disalin. Kalau emailnya gagal terkirim, dicoba lagi tiap lima menit, paling banyak lima kali. Backup yang tidak pernah dimulai, misalnya karena timer dimatikan, tidak dikabarkan.
+
+Menguji jalur emailnya tanpa merusak backup:
+
+```bash
+systemctl start arta-gagal@arta-backup.service.service
+journalctl -u 'arta-gagal@*' -n 20 --no-pager
+```
+
+**Jatah AI.** Yang diperiksa anggaran bulanan (`AI_GLOBAL_MONTHLY_BUDGET_USD`) dan batas kunci OpenRouter (`GET /key`). Satu email per kejadian: tabel `alerts` menyimpan yang sudah dikabarkan, dan barisnya dihapus setelah jatah pulih. Saldo akun OpenRouter tidak bisa dibaca dengan kunci biasa, jadi saldo yang habis baru diketahui setelah satu permintaan ditolak.
+
+**Pemantau.** Dianggap mati setelah tujuh percobaan selama sekitar empat menit gagal. Selama mati, setiap pemeriksaan yang gagal bisa mengirim email lagi. Batasnya:
+
+- GitHub mengirim emailnya ke [akun yang membuat atau terakhir mengubah jadwalnya](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs), bukan ke `ADMIN_EMAIL`. Pemilik akun itu harus menyalakan email untuk Actions di setelan notifikasi GitHub.
+- Jadwal bisa terlambat atau terlewat saat GitHub sibuk.
+- Di repo publik, jadwal [dimatikan setelah 60 hari tanpa aktivitas](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Nyalakan lagi di tab Actions.
+
+Mengujinya: tab Actions, Uptime, **Run workflow**, lalu isi alamat yang tidak ada.
 
 ## Catatan stack bersama
 

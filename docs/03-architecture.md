@@ -48,6 +48,7 @@ cmd/
   migrate/        migrasi (dijalankan sebelum api)
   healthcheck/    dipakai Docker (image distroless tanpa shell)
   aicheck/        menguji tool calling pada tiap penyedia
+  notify/         email ke admin saat service di VPS gagal (dijalankan systemd)
 internal/
   auth/           akun, sesi, profil, persetujuan
   ledger/         dompet, kategori, transaksi, berulang, anggaran, tujuan, ringkasan, GET /sync, versi, dan konflik

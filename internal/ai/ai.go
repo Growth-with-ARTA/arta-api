@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"arta-api/internal/config"
@@ -47,6 +48,8 @@ type Service struct {
 	cfg    config.AI
 	client *client
 	now    func() time.Time
+	// refused is whether the last call was turned down for lack of credit.
+	refused atomic.Bool
 }
 
 // NewService works without a key too; then every question is refused.
@@ -143,14 +146,16 @@ func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Repl
 			return Reply{}, ctx.Err()
 		}
 		s.log.Warn("ai call failed", "error", failed)
-		return Reply{}, refusal(failed)
+		return Reply{}, s.refusal(failed)
 	}
+	s.refused.Store(false)
 	return reply, nil
 }
 
 // refusal is what the user hears about a call that failed.
-func refusal(failed error) error {
+func (s *Service) refusal(failed error) error {
 	if errors.Is(failed, errSpent) {
+		s.refused.Store(true)
 		return errCredit
 	}
 	return errProvider
@@ -177,12 +182,17 @@ func (s *Service) withinBudget(ctx context.Context) error {
 	// shortcut: deleted accounts leave the sum, shared material is not counted in
 	// it, and calls that run at the same time can go over by their own cost; the
 	// credit limit of the key holds then.
-	month := s.now().UTC()
-	var spent bool
-	err := s.db.QueryRowContext(ctx, `SELECT coalesce(sum(cost_usd), 0) >= $2 FROM ai_usage WHERE day >= $1`,
-		time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC), s.cfg.MonthlyBudget).Scan(&spent)
-	if err == nil && spent {
+	spent, err := s.spentThisMonth(ctx)
+	if err == nil && spent >= s.cfg.MonthlyBudget {
 		err = errBudget
 	}
 	return err
+}
+
+// spentThisMonth is in US dollars, for all users together.
+func (s *Service) spentThisMonth(ctx context.Context) (spent float64, err error) {
+	month := s.now().UTC()
+	err = s.db.QueryRowContext(ctx, `SELECT coalesce(sum(cost_usd), 0)::float8 FROM ai_usage WHERE day >= $1`,
+		time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC)).Scan(&spent)
+	return spent, err
 }

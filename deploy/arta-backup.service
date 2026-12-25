@@ -2,11 +2,12 @@
 Description=Backup harian database ARTA
 Requires=docker.service
 After=docker.service
+OnFailure=arta-gagal@%n.service
 
 [Service]
 Type=oneshot
 ExecStart=/opt/arta/backup-daily.sh
 # Hanya berjalan kalau dump di atas berhasil. Gagal di sini menandai service
-# gagal, tetapi dump di VPS sudah aman.
+# gagal dan mengirim email ke admin, tetapi dump di VPS sudah aman.
 ExecStart=/opt/arta/backup-offsite.sh
 TimeoutStartSec=15min

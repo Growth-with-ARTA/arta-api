@@ -559,9 +559,16 @@ Selesaikan sebelum mengundang lebih banyak orang. Boleh disisipkan di antara fas
 
 **arta-api**
 
-- [ ] Email ke admin saat backup atau pengirimannya ke Google Drive gagal. Sekarang kegagalannya hanya terlihat di status service.
-- [ ] Email ke admin saat jatah AI hampir habis.
-- [ ] Pemantau di luar VPS yang memeriksa `/health/ready`.
+- [x] Email ke admin saat backup atau pengirimannya ke Google Drive gagal.
+- [x] Email ke admin saat jatah AI hampir habis, atau saat OpenRouter menolak karena kredit habis.
+- [x] Pemantau di luar VPS yang memeriksa `/health/ready` ([batasnya](08-deployment.md#pemberitahuan)).
+
+Selesai dibuat 2026-12-25, belum dirilis. Di laptop kegagalannya sudah dibuat dengan sengaja, dan emailnya sampai di Mailpit.
+
+**Dari pengelola**
+
+- [ ] Setelah rilis: jalankan [uji email backup](08-deployment.md#pemberitahuan) di VPS dan pastikan emailnya sampai.
+- [ ] Pastikan email dari pemantau sampai saat pemeriksaannya gagal.
 
 **Selesai bila:** ketiga kegagalan itu dibuat dengan sengaja, dan pemberitahuannya sampai.
 

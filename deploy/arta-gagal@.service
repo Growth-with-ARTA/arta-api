@@ -1,0 +1,17 @@
+[Unit]
+Description=Email ke admin: %i gagal
+Requires=docker.service
+After=docker.service network-online.target
+# Tanpa koneksi, dicoba lagi sampai lima kali dalam satu jam.
+StartLimitIntervalSec=1h
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arta
+# Container sendiri, jadi tetap jalan saat API mati. Lewat compose, karena
+# nilai .env yang berkutip dibaca lain oleh "docker run --env-file".
+ExecStart=/usr/bin/docker compose run --rm --no-deps -T --entrypoint /usr/local/bin/arta-notify arta-api %i
+Restart=on-failure
+RestartSec=5min
+TimeoutStartSec=5min

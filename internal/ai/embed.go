@@ -107,8 +107,9 @@ func (s *Service) embed(ctx context.Context, userID, day string, texts []string)
 			return nil, ctx.Err()
 		}
 		s.log.Warn("ai embedding failed", "error", failed)
-		return nil, refusal(failed)
+		return nil, s.refusal(failed)
 	}
+	s.refused.Store(false)
 	return vectors, nil
 }
 

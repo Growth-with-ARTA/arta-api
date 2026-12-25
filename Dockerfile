@@ -6,6 +6,7 @@ COPY . .
 ENV CGO_ENABLED=0
 RUN go build -trimpath -ldflags="-s -w" -o /out/arta-api ./cmd/api \
  && go build -trimpath -ldflags="-s -w" -o /out/arta-migrate ./cmd/migrate \
+ && go build -trimpath -ldflags="-s -w" -o /out/arta-notify ./cmd/notify \
  && go build -trimpath -ldflags="-s -w" -o /out/arta-healthcheck ./cmd/healthcheck
 
 FROM gcr.io/distroless/static-debian12:nonroot

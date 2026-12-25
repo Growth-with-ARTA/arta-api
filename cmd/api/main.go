@@ -99,6 +99,19 @@ func run(log *slog.Logger) error {
 	if cfg.AI.Key != "" {
 		go repeat(ctx, 5*time.Second, search.Work)
 		go repeat(ctx, time.Hour, insights.Work)
+		if cfg.AdminEmail != "" {
+			post := smtp(cfg)
+			go repeat(ctx, time.Hour, func(ctx context.Context) {
+				err := model.Watch(ctx, func(ctx context.Context, subject, text string) error {
+					ctx, cancel := context.WithTimeout(ctx, time.Minute)
+					defer cancel()
+					return post.Send(ctx, mail.Message{To: cfg.AdminEmail, Subject: subject, Text: "Halo,\n\n" + text + "\nARTA\n"})
+				})
+				if err != nil && ctx.Err() == nil {
+					log.Warn("could not watch the AI budget", "error", httpx.SafeError(err))
+				}
+			})
+		}
 	}
 	// They change once a day, at no fixed hour.
 	go repeat(ctx, time.Hour, func(ctx context.Context) {
@@ -155,10 +168,14 @@ func newAuth(cfg config.Config, db *sql.DB, log *slog.Logger) (*auth.Service, er
 		AdminEmail:          admin,
 		WebBaseURL:          cfg.WebBaseURL,
 		VerificationsPerDay: cfg.RegistrationEmailsPerDay,
-	}, db, mail.SMTP{
+	}, db, smtp(cfg), log), nil
+}
+
+func smtp(cfg config.Config) mail.SMTP {
+	return mail.SMTP{
 		Host: cfg.SMTPHost, Port: cfg.SMTPPort,
 		Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
-	}, log), nil
+	}
 }
 
 // repeat runs work now and then after every interval until ctx ends.
