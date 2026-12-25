@@ -62,7 +62,7 @@ saldo(dompet) = saldo_awal
 
 Saldo dihitung dari transaksi, tidak disimpan sebagai angka yang diubah-ubah. Transaksi tidak boleh bertanggal sebelum tanggal saldo awal dompet, dan tanggal saldo awal tidak bisa digeser melewati transaksi yang sudah ada.
 
-Pengecualiannya transaksi dengan **Saldo tetap** (`skip_balance`), untuk catatan lama yang sudah termasuk di saldo. Ia tidak masuk hitungan saldo dompet mana pun dan boleh bertanggal sebelum saldo awal, tetapi tetap dihitung di periodenya seperti transaksi lain, termasuk rata-rata kebutuhan untuk dana darurat. Rata-rata itu mulai dari transaksi pertama, jadi satu catatan lama saja bisa menurunkannya. Penyesuaian saldo tidak bisa memakainya.
+Pengecualiannya transaksi dengan **Saldo tetap** (`skip_balance`), untuk catatan lama yang sudah termasuk di saldo. Ia tidak masuk hitungan saldo dompet mana pun dan boleh bertanggal sebelum saldo awal, tetapi tetap dihitung di periodenya seperti transaksi lain. Rata-rata periode (dana darurat, indikator kesehatan, 7 Tangga) mulai dihitung dari transaksi biasa yang pertama, supaya satu catatan lama tidak membuat bulan-bulan sesudahnya terbaca kosong. Penyesuaian saldo tidak bisa memakainya.
 
 **Total uang** = jumlah saldo dompet selain `debt`. **Total utang** = jumlah saldo negatif dompet `debt`. **Posisi bersih** = total uang − total utang. Dompet yang diarsipkan tidak ikut ketiganya, sama seperti di layar; transaksinya tetap dihitung di periode masing-masing.
 

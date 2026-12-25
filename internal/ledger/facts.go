@@ -91,10 +91,11 @@ func (s *Service) FactsOf(ctx context.Context, userID string, kind period.Kind, 
 			out = factsFrom(recorded, before, names, kind, p.Days())
 			return nil
 		}
-		// Someone who began recording halfway would seem to spend far more now.
+		// Someone who began recording halfway would seem to spend far more now,
+		// also when something older was added later.
 		var first time.Time
-		if err := tx.QueryRowContext(ctx, `SELECT (min(occurred_at) AT TIME ZONE $2)::date FROM transactions
-			WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT (coalesce(min(occurred_at) FILTER (WHERE NOT skip_balance), min(occurred_at))
+			AT TIME ZONE $2)::date FROM transactions WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first); err != nil {
 			return err
 		}
 		partly := len(before) > 0 && first.After(earlier.Start.AddDate(0, 0, earlier.Days()/10))

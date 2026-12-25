@@ -194,6 +194,9 @@ func TestEmergencyFund(t *testing.T) {
 		}
 	}
 	want(3, 1500000, 4500000)
+	// One thing from before that does not make September a period of its own.
+	b.post(with(b.expense(1000), object{"occurred_at": "2026-09-20T03:00:00Z", "skip_balance": true}))
+	want(3, 1500000, 4500000)
 	me := func(changes object) object { t.Helper(); return b.do(200, "PATCH", "/me", b.token, changes) }
 	me(object{"marital_status": "married", "has_children": false})
 	want(4, 1500000, 6000000)

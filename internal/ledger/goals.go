@@ -374,11 +374,12 @@ func emergencyTarget(ctx context.Context, q querier, userID string, current peri
 }
 
 // closedPeriods summarizes the last three periods that ended, but none from
-// before the first transaction.
+// before the first transaction. What was added for the past does not count as
+// the first: the periods after it would look empty.
 func closedPeriods(ctx context.Context, q querier, userID string, current period.Period, zone string) ([]analysis.Summary, error) {
 	var first sql.NullTime
 	err := q.QueryRowContext(ctx, `SELECT (min(occurred_at) AT TIME ZONE $2)::date FROM transactions
-		WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first)
+		WHERE user_id = $1 AND deleted_at IS NULL AND NOT skip_balance`, userID, zone).Scan(&first)
 	if err != nil || !first.Valid {
 		return nil, err
 	}
