@@ -57,7 +57,7 @@ var accounts = table[accountInput, account]{
 			END), 0)::bigint
 			FROM transactions t
 			WHERE t.user_id = accounts.user_id AND accounts.id IN (t.account_id, t.to_account_id)
-				AND t.deleted_at IS NULL),
+				AND t.deleted_at IS NULL AND NOT t.skip_balance),
 		-- Not while its adjustment is deleted: then the balances differ again.
 		(SELECT coalesce(to_char(max(r.reconciled_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '')
 			FROM reconciliations r
@@ -172,7 +172,7 @@ func linkAccount(ctx context.Context, tx *sql.Tx, userID, id string, a account, 
 	err := tx.QueryRowContext(ctx, `SELECT EXISTS (
 		SELECT 1 FROM transactions t JOIN users u ON u.id = t.user_id
 		WHERE t.user_id = $1 AND $2 IN (t.account_id, t.to_account_id) AND t.deleted_at IS NULL
-			AND (t.occurred_at AT TIME ZONE u.timezone)::date < $3)`, userID, id, a.OpeningDate).Scan(&earlier)
+			AND NOT t.skip_balance AND (t.occurred_at AT TIME ZONE u.timezone)::date < $3)`, userID, id, a.OpeningDate).Scan(&earlier)
 	if err == nil && earlier {
 		return httpx.Invalid(map[string]string{"opening_date": "Ada transaksi sebelum tanggal ini."})
 	}

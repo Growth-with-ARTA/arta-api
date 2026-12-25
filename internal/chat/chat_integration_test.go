@@ -82,7 +82,7 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	}))
 	t.Cleanup(provider.Close)
 	cfg := config.AI{BaseURL: provider.URL, Key: "test-key", Model: "test/model", Providers: []string{"cohere/fp8"},
-		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, UserDailyMessages: 30, MonthlyBudget: 5}
+		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, MonthlyBudget: 5}
 	if change != nil {
 		change(&cfg)
 	}
@@ -330,8 +330,6 @@ func TestRefused(t *testing.T) {
 	}{
 		{"no key", "ai_unavailable", 503, func(c *config.AI) { c.Key = "" }, ""},
 		{"no consent", "ai_consent_required", 403, nil, `UPDATE users SET ai_enabled = false`},
-		{"quota", "quota_exceeded", 429, func(c *config.AI) { c.UserDailyMessages = 0 }, `INSERT INTO ai_usage (user_id, day, requests)
-			SELECT id, (now() AT TIME ZONE timezone)::date, 1 FROM users`},
 		{"budget", "ai_budget_spent", 503, func(c *config.AI) { c.MonthlyBudget = 0 }, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

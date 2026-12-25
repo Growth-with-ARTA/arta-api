@@ -50,7 +50,7 @@ func newFake(t *testing.T, streams ...string) *fake {
 	}))
 	t.Cleanup(server.Close)
 	f.AI = config.AI{BaseURL: server.URL, Key: "test-key", Model: "test/model", Providers: []string{"cohere/fp8", "cloudflare"},
-		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, UserDailyMessages: 3, MonthlyBudget: 5}
+		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, MonthlyBudget: 5}
 	return f
 }
 

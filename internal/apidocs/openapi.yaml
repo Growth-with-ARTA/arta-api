@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.11.0
+  version: 0.12.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -874,15 +874,18 @@ paths:
         Percakapan dengan `id` baru dibuat bersama pertanyaan pertamanya.
         Mengirim pertanyaan yang sama lagi, setelah jawaban yang hilang atau
         gagal, tidak menggandakannya. Yang sudah terjawab dijawab dengan jawaban
-        yang tersimpan, tanpa memakai jatah.
+        yang tersimpan, tanpa bertanya lagi ke model.
 
 
         Teks di `done` yang berlaku: nomor sumber yang tidak ada dibuang dari
-        sana, jadi bisa berbeda dari gabungan `token`.
+        sana, jadi bisa berbeda dari gabungan `token`. Angka yang tidak ada di
+        data yang dibaca ditulis ulang sekali; yang masih tersisa disebut di
+        catatan di akhir teks.
 
 
         Jawabannya Server-Sent Events dengan `data` berupa JSON. `tool` dengan
-        `name`: ARTA sedang membaca data, dan teks yang sudah tampil bukan bagian
+        `name`: ARTA sedang membaca data, atau memeriksa angkanya
+        (`check_figures`), dan teks yang sudah tampil bukan bagian
         jawaban. `token` dengan `text`: potongan jawaban. `done` dengan
         `message`: jawaban lengkap. `error` dengan `code` dan `message`: gagal
         setelah pertanyaannya tersimpan. Aliran yang berakhir tanpa `done` atau
@@ -950,22 +953,6 @@ paths:
                   message: Pertanyaan ini sudah pernah dikirim dengan isi lain.
         "422":
           $ref: "#/components/responses/Invalid"
-        "429":
-          description: Jatah hari ini habis
-          headers:
-            Retry-After:
-              description: Berapa detik lagi sampai tengah malam di zona waktu pengguna.
-              schema:
-                type: integer
-                examples: [3600]
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-              example:
-                error:
-                  code: quota_exceeded
-                  message: Jatah pertanyaan Anda hari ini sudah habis. Coba lagi besok.
         "500":
           $ref: "#/components/responses/Error"
         "503":
@@ -3388,6 +3375,13 @@ components:
           type: string
           maxLength: 500
           examples: [isi saldo]
+        skip_balance:
+          type: boolean
+          description: >-
+            Saldo dompet sudah termasuk transaksi ini. Ia hanya dihitung di
+            periodenya, dan boleh bertanggal sebelum saldo awal. Bawaannya
+            `false`.
+          examples: [false]
         deleted:
           type: boolean
           examples: [false]
@@ -3418,6 +3412,7 @@ components:
             - occurred_at
             - merchant
             - note
+            - skip_balance
             - deleted
             - recurring_id
           properties:

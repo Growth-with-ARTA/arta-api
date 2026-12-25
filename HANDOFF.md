@@ -5,7 +5,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 ## Ringkas
 
 - Produksi menjalankan F1.0 sampai F5.4: API `v0.8.1`, web dan APK `v0.8.2`.
-- MVP selesai. **F6.0 Uji jawaban** selesai 2026-12-25, dan **F6.1** tinggal pencocokan angka di server ([roadmap](docs/10-roadmap.md#f61-perbaiki-yang-meleset)). Perubahannya belum dirilis: produksi masih memakai instruksi dan materi `v0.8.1`.
+- MVP selesai. **F6.0 sampai F6.3** selesai dibuat 2026-12-25 ([roadmap](docs/10-roadmap.md#m6-jawaban-yang-bisa-dipercaya)) dan **belum dirilis**: produksi masih `v0.8.1` dengan skema 15. Fase berikutnya **F7.0** (catat lewat chat).
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
@@ -41,6 +41,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 - F5.4 **selesai dibuat** (2026-12-25): insight otomatis per minggu, periode, dan tahun serta rentang pilihan (`kind`, migrasi 15), `PATCH /conversations/{id}`, dan `GET /recurring/calendar`. Aplikasi `v0.7.0` tetap bisa memakai API ini, karena `GET /insights` tanpa `kind` berarti bulanan. Diuji dengan tes otomatis dan di Chrome terhadap penyedia AI tiruan; jenis insight yang baru belum dicoba dengan model sungguhan. Migrasi 15 tidak menyentuh persetujuan AI: angka mingguan dan tahunan juga terkirim atas persetujuan yang sudah ada.
 - `v0.8.0` (F5.4) **terpasang 2026-12-25**: API dengan skema 15, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.8.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, dan persetujuan AI tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token di alamat baru, CORS, container layanan lain, dan web sampai layar masuk. Persetujuan AI lama juga berlaku untuk angka mingguan dan tahunan, atas keputusan pengelola. Insight di produksi belum dicoba.
 - `v0.8.1` **terpasang 2026-12-25**: pesan khusus saat kredit OpenRouter habis, tanpa migrasi. Backup dan pemulihannya diperiksa lebih dulu; sesudahnya jumlah data dan persetujuan AI tetap, `/health/ready`, `/docs`, penolakan tanpa token, dan container layanan lain diperiksa.
+- F6.1 sampai F6.3 **selesai dibuat** (2026-12-25): angka jawaban dicocokkan di server, jatah harian pertanyaan dihapus (`AI_USER_DAILY_MESSAGES` diabaikan), dan `skip_balance` (migrasi 16, satu kolom baru). Diuji dengan tes otomatis, tiga putaran model sungguhan atas data fiktif (54 dari 54), dan di browser bersama API lokal: transaksi bertanggal sebelum saldo awal tercatat, saldo tetap, laporan bertambah.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -52,18 +53,14 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` pengguna lalu mendapat pesan bahwa jatah AI habis. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
-2. Rilis API berikutnya membawa perbaikan F6.1. Aplikasi tidak perlu dirilis untuk itu. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
+2. **[P]** Izinkan rilis F6.0 sampai F6.3. API lebih dulu (migrasi 16), lalu web dan APK: aplikasi baru mengirim `skip_balance`, yang ditolak API lama. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
 3. **[P]** Pakai `v0.8.0` beberapa hari dengan catatan sungguhan: coba Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Pengingat jatuh tempo di Android sudah dinyatakan selesai oleh pengelola (2026-12-25).
 
-Urutan yang disepakati 2026-12-25: F6.0 (uji jawaban), F6.1 (perbaiki yang meleset), F6.2 (persetujuan dan jatah), lalu M7 (catat lewat chat). F8.0 (pemberitahuan) boleh disisipkan, asal selesai sebelum mengundang lebih banyak orang. Diminta pengguna, belum dibuat: mencatat transaksi lama yang tidak ikut dihitung ke saldo. Sekarang caranya memundurkan "Dicatat mulai" dan menyesuaikan "Saldo awal" dompet.
-
-Yang menunggu pengelola untuk M6:
-
-- **[P]** F6.2: jatah harian diturunkan atau batas kunci dinaikkan. Persetujuan ulang tidak perlu (diputuskan 2026-12-25).
+Urutan yang disepakati 2026-12-25: F6.0 (uji jawaban), F6.1 (perbaiki yang meleset), F6.2 (persetujuan dan jatah), F6.3 (catatan lama dan pengingat), lalu M7 (catat lewat chat). F8.0 (pemberitahuan) boleh disisipkan, asal selesai sebelum mengundang lebih banyak orang.
 
 ### Sisa dari F1.4
 
@@ -100,7 +97,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 ## Belum diverifikasi
 
 - SQLite aplikasi di Safari iOS.
-- Kepatuhan model sungguhan pada instruksi Tanya ARTA, di luar satu pertanyaan yang sudah dicoba.
+- Kepatuhan model sungguhan pada pertanyaan di luar 54 soal uji.
 - Tulisan insight pada catatan yang beragam. Tes model sungguhan baru memakai satu kategori pengeluaran.
 - Kualitas pencarian pada catatan sungguhan. Evaluasinya memakai catatan fiktif yang dibuat orang yang sama dengan mesinnya.
 - Grafik harga di produksi dengan akun yang masuk. Yahoo Finance menjawab 200 dari VPS (2026-12-24).
@@ -116,7 +113,7 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 - Dana darurat dihitung setelah Rp10 juta pertama, yang dipakai tangga 1.
 - Kriteria lulus tiap tangga adalah interpretasi ARTA.
 - Tiga tingkat prioritas tujuan: Keamanan, Penting, Keinginan.
-- Batas AI: 30 pesan per pengguna per hari, USD 5 per bulan.
+- Batas AI: USD 5 per bulan, tanpa jatah harian pertanyaan (diubah 2026-12-25).
 
 ## Diminta pengelola (2026-12-24)
 

@@ -222,7 +222,6 @@ Tanpa awalan `/api/v1`: `GET /health/live`, `GET /health/ready` (cek database), 
 | verify-email, reset-password | berbagi batas per IP dengan login; verify-email juga 10 per 15 menit per akun |
 | register, resend-verification, forgot-password | bersama-sama 20 per jam per IP dan 5 per jam per email |
 | email verifikasi | 30 per 24 jam untuk semua pendaftar (`REGISTRATION_EMAILS_PER_DAY`) |
-| chat | 30 pesan per pengguna per hari |
 | insight manual | 3 per pengguna per hari |
 
 Yang melewati batas dijawab `429` dengan `Retry-After`. Batas per IP dan per email dihitung di memori proses. IPv6 dihitung per /64.

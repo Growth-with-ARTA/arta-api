@@ -72,7 +72,7 @@ ARTA tidak memberi satu skor. Kondisi dibaca dari empat indikator (rumus di [02-
 | WAW-4 | Simulator compounding | Total setoran dan hasil dipisah, asumsi terlihat |
 | WAW-5 | Insight AI berkala per periode | Menyebut periode, temuan, saran, dan batasan |
 | AI-1 | Tanya ARTA: percakapan baru atau lanjutan | Angka berasal dari sistem; sumber teks disitasi |
-| AI-2 | Persetujuan AI, kuota harian, batas biaya | Tanpa persetujuan, tidak ada data yang dikirim ke model |
+| AI-2 | Persetujuan AI, batas biaya | Tanpa persetujuan, tidak ada data yang dikirim ke model |
 
 ## 7. Di luar MVP
 

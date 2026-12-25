@@ -92,10 +92,9 @@ func TestNothingLeaves(t *testing.T) {
 	}
 	exec(t, db, `UPDATE users SET ai_enabled = true WHERE id = $1`, budi)
 
-	exec(t, db, `UPDATE ai_usage SET requests = 3 WHERE user_id = $1`, budi)
-	refused("quota", "quota_exceeded", s, budi)
+	exec(t, db, `UPDATE ai_usage SET insights = 3 WHERE user_id = $1`, budi)
 	var limit *httpx.Error
-	if _, err := s.Begin(context.Background(), budi); !errors.As(err, &limit) || limit.RetryAfter != time.Minute {
+	if _, err := s.BeginInsight(context.Background(), budi); !errors.As(err, &limit) || limit.Code != "quota_exceeded" || limit.RetryAfter != time.Minute {
 		t.Errorf("wait = %v, want a minute until midnight in Jakarta", limit)
 	}
 
@@ -173,7 +172,7 @@ func TestLastPlace(t *testing.T) {
 	passed := 0
 	for range 12 {
 		wg.Go(func() {
-			if _, err := s.Begin(context.Background(), budi); err == nil {
+			if _, err := s.BeginInsight(context.Background(), budi); err == nil {
 				mu.Lock()
 				passed++
 				mu.Unlock()
@@ -183,7 +182,7 @@ func TestLastPlace(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if passed != f.UserDailyMessages {
-		t.Fatalf("%d got through, want %d", passed, f.UserDailyMessages)
+	if passed != dailyInsights {
+		t.Fatalf("%d got through, want %d", passed, dailyInsights)
 	}
 }

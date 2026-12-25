@@ -31,6 +31,7 @@ type transactionInput struct {
 	OccurredAt  *string `json:"occurred_at"`
 	Merchant    *string `json:"merchant"`
 	Note        *string `json:"note"`
+	SkipBalance *bool   `json:"skip_balance"`
 	Deleted     *bool   `json:"deleted"`
 }
 
@@ -41,6 +42,7 @@ type transaction struct {
 	CategoryID      string // "" for a transfer or an adjustment
 	OccurredAt      string // UTC in whole seconds, so that equal moments are equal
 	Merchant, Note  string
+	SkipBalance     bool // the balance already includes it
 	Deleted         bool
 	RecurringID     string // "" unless it confirms a rule; the client cannot set it
 }
@@ -51,11 +53,11 @@ var transactions = table[transactionInput, transaction]{
 	name:     "transactions",
 	unsorted: true,
 	columns: `type, account_id, coalesce(to_account_id::text, ''), amount, fee, coalesce(category_id::text, ''),
-		to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), merchant, note, deleted_at IS NOT NULL,
-		coalesce(recurring_id::text, '')`,
+		to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), merchant, note, skip_balance,
+		deleted_at IS NOT NULL, coalesce(recurring_id::text, '')`,
 	scan: func(t *transaction) []any {
 		return []any{&t.Type, &t.AccountID, &t.ToAccountID, &t.Amount, &t.Fee, &t.CategoryID,
-			&t.OccurredAt, &t.Merchant, &t.Note, &t.Deleted, &t.RecurringID}
+			&t.OccurredAt, &t.Merchant, &t.Note, &t.SkipBalance, &t.Deleted, &t.RecurringID}
 	},
 	apply: func(in transactionInput, t *transaction, _ bool) {
 		put(&t.Type, in.Type)
@@ -70,15 +72,16 @@ var transactions = table[transactionInput, transaction]{
 		}
 		putTrimmed(&t.Merchant, in.Merchant)
 		putTrimmed(&t.Note, in.Note)
+		put(&t.SkipBalance, in.SkipBalance)
 		put(&t.Deleted, in.Deleted)
 	},
 	check: checkTransaction,
 	link:  linkTransaction,
 	values: func(t transaction) ([]string, []any) {
 		return []string{"type", "account_id", "to_account_id", "amount", "fee", "category_id", "occurred_at",
-				"merchant", "note", "deleted_at", "recurring_id"},
+				"merchant", "note", "skip_balance", "deleted_at", "recurring_id"},
 			[]any{t.Type, t.AccountID, orNull(t.ToAccountID), t.Amount, t.Fee, orNull(t.CategoryID), t.OccurredAt,
-				t.Merchant, t.Note, nowIf(t.Deleted), orNull(t.RecurringID)}
+				t.Merchant, t.Note, t.SkipBalance, nowIf(t.Deleted), orNull(t.RecurringID)}
 	},
 	render: func(r row[transaction]) any {
 		t := r.Fields
@@ -86,7 +89,8 @@ var transactions = table[transactionInput, transaction]{
 			"id": r.ID, "version": r.Version,
 			"type": t.Type, "account_id": t.AccountID, "to_account_id": orNull(t.ToAccountID),
 			"amount": t.Amount, "fee": t.Fee, "category_id": orNull(t.CategoryID),
-			"occurred_at": t.OccurredAt, "merchant": t.Merchant, "note": t.Note, "deleted": t.Deleted,
+			"occurred_at": t.OccurredAt, "merchant": t.Merchant, "note": t.Note,
+			"skip_balance": t.SkipBalance, "deleted": t.Deleted,
 			"recurring_id": orNull(t.RecurringID),
 		}
 	},
@@ -241,7 +245,7 @@ func checkReferences(ctx context.Context, tx *sql.Tx, userID string, t transacti
 			fields[field] = "Dompet ini tidak ditemukan."
 		case err != nil:
 			return nil, err
-		case day.Before(opened):
+		case day.Before(opened) && !t.SkipBalance:
 			fields["occurred_at"] = "Tanggalnya sebelum dompet ini mulai dicatat."
 		}
 	}

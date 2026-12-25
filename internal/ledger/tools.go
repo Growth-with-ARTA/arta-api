@@ -330,6 +330,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 		To       string `json:"to_account,omitempty"`
 		Merchant string `json:"merchant,omitempty"`
 		Note     string `json:"note,omitempty"`
+		Skips    bool   `json:"not_in_balance,omitempty"`
 	}
 	if in.Type != "" && !slices.Contains([]string{"income", "expense", "transfer", adjustment}, in.Type) {
 		return nil, httpx.Invalid(map[string]string{"type": "Pakai income, expense, transfer, atau adjustment."})
@@ -393,7 +394,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 				return err
 			}
 			list = append(list, found{day.Format(time.DateOnly), t.Type, t.Amount, t.Fee, names[t.CategoryID],
-				names[t.AccountID], names[t.ToAccountID], t.Merchant, t.Note})
+				names[t.AccountID], names[t.ToAccountID], t.Merchant, t.Note, t.SkipBalance})
 		}
 		return nil
 	})

@@ -1,6 +1,5 @@
 // Package ai is the only way from ARTA to a language model. Nothing leaves
-// without the consent of the user, a quota for the day and a budget for the
-// month (docs/06-ai-rag.md).
+// without the consent of the user and a budget for the month (docs/06-ai-rag.md).
 package ai
 
 import (
@@ -8,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 
@@ -61,9 +61,10 @@ type Question struct {
 	day     string
 }
 
-// Begin counts a message against the quota of today.
+// Begin counts a message. There is no limit per user: the budget of the month
+// and the credit of the key hold for all of them together.
 func (s *Service) Begin(ctx context.Context, userID string) (*Question, error) {
-	return s.begin(ctx, userID, "requests", s.cfg.UserDailyMessages, "pertanyaan")
+	return s.begin(ctx, userID, "requests", math.MaxInt32, "pertanyaan")
 }
 
 // BeginInsight counts an insight that the user asks for against its own quota.

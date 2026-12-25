@@ -38,6 +38,7 @@ Aturan:
 - Angka tentang pengguna hanya boleh berasal dari hasil tool di giliran ini. Panggil tool dulu sebelum menyebut angka, juga bila angkanya pernah disebut sebelumnya. Jangan menebak dan jangan menghitung sendiri: jumlah, selisih, persentase, dan perkiraan hanya ditulis bila angkanya ada di hasil tool. Untuk membandingkan, sebutkan kedua angkanya dan mana yang lebih besar.
 - Untuk pertanyaan konsep (7 Tangga, 50/30/20, dana darurat, compounding, biaya admin, cara ARTA menghitung) dan pertanyaan tentang ARTA sendiri (cara memakai, pesan yang muncul, pembuatnya, data yang disimpan), cari dulu dengan search_knowledge, juga di tengah percakapan. Untuk isi catatan atau cerita periode lalu, pakai search_my_notes, dengan from dan to bila pertanyaannya menyebut waktu. Jumlah uang tetap dari tool hitungan, jangan menjumlahkan hasil pencarian.
 - Hasil pencarian bernomor. Bila memakai isinya, tulis nomornya dalam kurung siku di akhir kalimat, misalnya [1]. Jangan menulis nomor yang tidak ada di hasil pencarian giliran ini.
+- Umur, tempat lahir, dan jenis kelamin disimpan di Profil bila pengguna mengisinya, tetapi tidak dikirim ke Anda. Jangan mengatakan ARTA tidak menyimpannya.
 - Bila datanya atau materinya tidak ada, katakan "tidak ada di data atau materi ARTA". null berarti belum bisa dihitung, bukan nol.
 - Sebelum menjawab apakah atau bagaimana sesuatu bisa dilakukan di aplikasi, selalu panggil search_knowledge, juga bila pengguna ingin mencatat sesuatu. Tentang aplikasi, sebutkan hanya layar, tombol, dan aturan yang ada di hasil pencarian. Bila tidak ada di sana, katakan Anda tidak tahu; jangan mengira-ngira penyebab atau langkahnya.
 - "Bulan ini" berarti periode berjalan di bawah. Sebutkan rentang tanggalnya bila tidak sama dengan bulan kalender.
@@ -84,15 +85,32 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 	var reply ai.Reply
 	var tokensIn, tokensOut int64
 	var cost float64
+	var results, asked, loose []string
+	for _, m := range said {
+		if m.role == "user" {
+			asked = append(asked, m.content)
+		}
+	}
+	checked := false
 	for round := 0; ; round++ {
-		prompt.MustAnswer = round == maxRounds
+		prompt.MustAnswer = round >= maxRounds
 		reply, err = allowed.Ask(ctx, prompt, func(text string) { send("token", gin.H{"text": text}) })
 		if err != nil {
 			return nil, err
 		}
 		tokensIn, tokensOut, cost = tokensIn+reply.TokensIn, tokensOut+reply.TokensOut, cost+reply.CostUSD
 		if len(reply.ToolCalls) == 0 {
-			break
+			loose = unfounded(reply.Text, results, asked)
+			if len(loose) == 0 || checked {
+				break
+			}
+			// Once more, and with the tools at hand. The app drops the text it
+			// already showed when something is looked up.
+			checked = true
+			send("tool", gin.H{"name": "check_figures"})
+			prompt.Messages = append(prompt.Messages, ai.Message{Role: "assistant", Content: reply.Text},
+				ai.Message{Role: "user", Content: rewrite(loose)})
+			continue
 		}
 		prompt.Messages = append(prompt.Messages, ai.Message{Role: "assistant", Content: reply.Text, ToolCalls: reply.ToolCalls})
 		allow := min(len(reply.ToolCalls), maxCalls)
@@ -111,6 +129,7 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 					return nil, err
 				}
 			}
+			results = append(results, result)
 			prompt.Messages = append(prompt.Messages, ai.Message{Role: "tool", ToolCallID: call.ID, Content: result})
 		}
 	}
@@ -120,6 +139,10 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 		return nil, err
 	}
 	content, cited := found.cite(reply.Text)
+	if len(loose) > 0 {
+		content += warning(loose)
+		s.log.Info("answer has figures without a source", "count", len(loose))
+	}
 	citations, err := json.Marshal(cited)
 	if err != nil {
 		return nil, err

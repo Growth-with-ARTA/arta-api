@@ -118,7 +118,9 @@ func (e *env) take(token string, x exam) (given, error) {
 		for _, m := range in.Messages {
 			switch m.Role {
 			case "user":
-				question, results = m.Content, nil
+				if !strings.HasPrefix(m.Content, checking) {
+					question, results = m.Content, nil
+				}
 			case "tool":
 				results = append(results, m.Content)
 			}
@@ -183,5 +185,41 @@ func TestAnswersAreChecked(t *testing.T) {
 	today, _ := period.DateIn(time.Now(), "Asia/Jakarta")
 	if sent := e.sent()[0]; !strings.Contains(sent, today.Format(time.DateOnly)) {
 		t.Errorf("sent = %s", sent)
+	}
+}
+
+// A figure without a source is written once more. What stays wrong is marked.
+func TestFiguresAreChecked(t *testing.T) {
+	e := setup(t, nil)
+	budi := e.user("budi")
+	const warned = "Catatan: angka ini tidak ada di data yang dibaca ARTA, jadi periksa lagi: Rp19.000."
+	for _, tt := range []struct {
+		name, question string
+		answers        []string // after the tool
+		events, stored string
+	}{
+		{"right", "Makan berapa?", []string{"Rp18.000."}, "tool token done", "Rp18.000."},
+		{"put right", "Makan berapa?", []string{"Rp19.000.", "Rp18.000."}, "tool token tool token done", "Rp18.000."},
+		{"wrong twice", "Makan berapa?", []string{"Rp19.000.", "Rp19.000."}, "tool token tool token done", "Rp19.000.\n\n" + warned},
+		{"said by the user", "Apa Rp19.000 cukup?", []string{"Rp19.000 cukup."}, "tool token done", "Rp19.000 cukup."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			before := len(e.sent())
+			e.respond = func(n int, w http.ResponseWriter, _ *http.Request) {
+				if n -= before; n == 1 {
+					write(w, call("get_spending_by_category", "{}"))
+					return
+				}
+				write(w, text(tt.answers[n-2]), end)
+			}
+			events := e.ask(budi, uuid.NewString(), uuid.NewString(), tt.question)
+			answer := events[len(events)-1].data["message"].(object)
+			if names(events) != tt.events || answer["content"] != tt.stored || fmt.Sprint(answer["tools"]) != "[get_spending_by_category]" {
+				t.Fatalf("%s: %v", names(events), answer)
+			}
+			if sent := e.sent(); len(tt.answers) == 2 && !strings.Contains(sent[len(sent)-1], "Rp19.000. Tulis ulang") {
+				t.Errorf("sent = %s", sent[len(sent)-1])
+			}
+		})
 	}
 }

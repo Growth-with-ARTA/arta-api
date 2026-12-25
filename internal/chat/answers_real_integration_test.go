@@ -26,7 +26,7 @@ func TestRealAnswers(t *testing.T) {
 		t.Skip("RAG_EVAL_API_KEY is not set")
 	}
 	real, err := config.Load(func(name string) string {
-		return map[string]string{"DATABASE_URL": "-", "AI_API_KEY": key, "AI_USER_DAILY_MESSAGES": "1000"}[name]
+		return map[string]string{"DATABASE_URL": "-", "AI_API_KEY": key}[name]
 	})
 	if err != nil {
 		t.Fatal(err)

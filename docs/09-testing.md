@@ -9,7 +9,7 @@
 | 50/30/20 | properti | `belum_dialokasikan` = perubahan dompet `daily` tanpa saldo awal dan penyesuaian (utang berpenanda kebutuhan hanya menerima pembayaran); rincian berjumlah sama dengan kebutuhan dan keinginan |
 | Rencana alokasi | properti | kebutuhan + keinginan + tabungan = pendapatan + kekurangan; baris berjumlah sama dengan bagiannya; tidak melebihi sisa utang |
 | Urungkan | integrasi | hapus lalu pulihkan transaksi mengembalikan saldo dan progres tujuan |
-| Persetujuan AI | integrasi | tanpa persetujuan, kunci, kuota, atau anggaran, penyedia tiruan tidak menerima satu permintaan pun; dicabut di antara dua putaran; dua pertanyaan bersamaan tidak berebut jatah terakhir. Sejak F5.2: tidak ada pekerjaan embedding, dan pencabutan menghapus vektor |
+| Persetujuan AI | integrasi | tanpa persetujuan, kunci, atau anggaran, penyedia tiruan tidak menerima satu permintaan pun; dicabut di antara dua putaran; dua insight bersamaan tidak berebut jatah terakhir. Sejak F5.2: tidak ada pekerjaan embedding, dan pencabutan menghapus vektor |
 | Tanya ARTA | integrasi, penyedia tiruan | angka yang dikirim ke model sama dengan layar; `user_id` dari model diabaikan; percakapan A tidak terlihat B; kirim ulang tidak menggandakan; berhenti sampai ke penyedia; ringkasan menggantikan pesan lama |
 | Insight | unit, integrasi, penyedia tiruan | angka atau arah yang tidak ada di datanya ditolak; ditulis ulang sekali; usang saat angkanya berubah; insight A tidak terlihat B; tanpa persetujuan tidak ada yang terkirim; pembuatan otomatis berhenti setelah 3 kali gagal; minggu, periode, tahun, dan rentang pilihan masing-masing punya batas dan pembanding sendiri |
 | Constraint transaksi | integrasi | transfer ke dompet yang sama ditolak |

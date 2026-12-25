@@ -57,6 +57,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 | F6.0 | Uji jawaban | AI-1 |
 | F6.1 | Perbaiki yang meleset | AI-1 |
 | F6.2 | Persetujuan dan jatah | AI-2 |
+| F6.3 | Catatan lama dan pengingat harian | TRX-1 |
 | **M7** | **Catat lewat chat** | |
 | F7.0 | Satu transaksi | |
 | F7.1 | Lebih cepat (bersyarat) | |
@@ -485,7 +486,7 @@ M6 sampai M8 disepakati pengelola 2026-12-25. Pencarian sudah diukur di F5.2, se
 
 - [x] Perbaiki instruksi, tool, dan materi menurut hasil F6.0 dan temuan dari percakapan pengelola.
 - [x] Setiap pertanyaan nyata yang gagal ditulis ulang dengan data fiktif, lalu masuk set uji.
-- [ ] Cocokkan angka jawaban dengan hasil tool di server, seperti di insight. Instruksi saja masih menyisakan 0 sampai 8 persen ([sisanya](06-ai-rag.md#jawaban)). Jawaban mengalir kata demi kata, jadi perlu diputuskan apa yang terjadi bila angkanya tidak cocok.
+- [x] Cocokkan angka jawaban dengan hasil tool di server. Yang tidak cocok ditulis ulang sekali, dan yang tetap meleset diberi catatan ([alurnya](06-ai-rag.md#alur-satu-pesan-chat)).
 
 **Dari pengelola**
 
@@ -497,14 +498,33 @@ M6 sampai M8 disepakati pengelola 2026-12-25. Pencarian sudah diukur di F5.2, se
 
 **arta-api**
 
-- [ ] Samakan jatah harian per pengguna, batas biaya bulanan, dan batas kunci OpenRouter. Kunci USD 0,5 per pekan cukup untuk sekitar 4.000 pertanyaan sebulan, sedangkan lima pengguna yang menghabiskan 30 pesan per hari memakai 4.500.
+- [x] Hapus jatah harian pertanyaan. Insight yang diminta sendiri tetap 3 per hari.
 
 **Dari pengelola**
 
 - [x] Persetujuan ulang tidak perlu, karena belum ada pengguna lain (2026-12-25).
-- [ ] Pilih: turunkan jatah harian atau naikkan batas kunci.
+- [x] Batas kunci tetap USD 0,5 per pekan dan tanpa jatah harian, karena penggunanya baru pengelola, keluarga, dan teman (2026-12-25). Tinjau lagi sebelum mengundang lebih banyak orang: satu pengguna bisa menghabiskan anggaran bersama.
 
-**Selesai bila:** satu pengguna tidak bisa menghabiskan jatah semua orang.
+**Selesai bila:** pertanyaan tidak dibatasi per hari, dan anggaran bulanan tetap menahan biaya.
+
+### F6.3 Catatan lama dan pengingat harian
+
+Diminta pengelola 2026-12-25.
+
+**arta-api**
+
+- [x] `skip_balance` pada transaksi (migrasi 16): dihitung di laporan, tidak mengubah saldo, dan boleh bertanggal sebelum saldo awal.
+
+**arta-app**
+
+- [x] Sakelar "Saldo tetap" di lembar Catat.
+- [x] Pengingat mencatat setiap malam pukul 20.15 di Android, dengan sakelar di Akun.
+
+**Dari pengelola**
+
+- [ ] Setelah APK-nya dirilis: pastikan notifikasi pukul 20.15 muncul di HP.
+
+**Selesai bila:** transaksi lama tercatat tanpa mengubah saldo, dan pengingat muncul di HP sungguhan.
 
 ## M7: Catat lewat chat
 

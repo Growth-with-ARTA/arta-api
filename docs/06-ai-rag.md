@@ -20,12 +20,12 @@ Angka tidak pernah diambil dari korpus untuk dijumlahkan ulang oleh model.
 
 Kodenya di `internal/chat`.
 
-1. Pertanyaan yang `id`-nya sudah terjawab dijawab dengan jawaban tersimpan, tanpa memakai jatah. Selain itu: cek status akun, persetujuan AI, kuota harian, dan batas biaya. Penolakan di sini adalah galat JSON biasa dan tidak menyimpan apa pun.
+1. Pertanyaan yang `id`-nya sudah terjawab dijawab dengan jawaban tersimpan. Selain itu: cek status akun, persetujuan AI, dan batas biaya. Penolakan di sini adalah galat JSON biasa dan tidak menyimpan apa pun.
 2. Simpan pertanyaannya. Pertanyaan pertama sekaligus membuat percakapannya, dengan awal pertanyaan sebagai judul.
 3. Susun konteks: instruksi sistem dengan tanggal hari ini dan periode berjalan, ringkasan percakapan, dan pesan yang belum diringkas. Nama pengguna dan hasil tool dari pertanyaan sebelumnya tidak ikut.
 4. Panggil model dengan daftar tool, lalu jalankan tool di server dengan `user_id` dari sesi. Maksimal 4 putaran dan 8 tool per putaran; sesudahnya model wajib menjawab (`tool_choice: none`). Argumen yang salah dikembalikan ke model sebagai `{"error": ...}`.
-5. Alirkan jawaban. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Nomor sitasi yang tidak merujuk sumber mana pun dibuang, lalu simpan jawaban, sumber yang disitasi (seperti isinya saat itu), jejak tool, penyedia, token, dan biaya. Penanda `[n]` tidak ikut dalam riwayat yang dikirim ke model, karena nomornya hanya berlaku di satu giliran.
-6. Bila lebih dari 20 pesan belum diringkas, ringkas semuanya kecuali 10 terakhir. Ini satu panggilan tambahan sesudah jawabannya sampai, tidak memakai jatah, dan kegagalannya tidak mengganggu. Pesan aslinya tetap tersimpan dan tetap bisa dibaca.
+5. Alirkan jawaban, lalu cocokkan angkanya di server (`figures.go`). Setiap angka harus ada di hasil tool giliran itu atau di pertanyaan pengguna. Bila ada yang tidak, server mengirim event `tool` bernama `check_figures`, yang membuat aplikasi membuang teks tadi, dan meminta model menulis ulang sekali. Yang masih meleset tetap dikirim dengan catatan di akhir yang menyebut angkanya. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Nomor sitasi yang tidak merujuk sumber mana pun dibuang, lalu simpan jawaban, sumber yang disitasi (seperti isinya saat itu), jejak tool, penyedia, token, dan biaya. Penanda `[n]` tidak ikut dalam riwayat yang dikirim ke model, karena nomornya hanya berlaku di satu giliran.
+6. Bila lebih dari 20 pesan belum diringkas, ringkas semuanya kecuali 10 terakhir. Ini satu panggilan tambahan sesudah jawabannya sampai, dan kegagalannya tidak mengganggu. Pesan aslinya tetap tersimpan dan tetap bisa dibaca.
 
 Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke penyedia. Pertanyaannya tersimpan tanpa jawaban dan bisa dikirim ulang. Percakapan yang dihapus selagi dijawab tidak hidup lagi.
 
@@ -196,14 +196,13 @@ Perkiraan satu pertanyaan (2 panggilan, total 6.000 token masuk dan 700 keluar) 
 
 | Batas | Default |
 |---|---|
-| Pesan per pengguna per hari | 30 |
 | Insight manual per pengguna per hari | 3 |
 | Biaya global per bulan | USD 5 |
 | Token keluaran per jawaban | 900 |
 
-Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. `Begin` menghitung satu pesan pengguna, `BeginInsight` satu insight yang diminta, `BeginUnasked` tidak memakai jatah, dan `Ask` memanggil model. Semuanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
+Semua permintaan ke model lewat `internal/ai`; klien mentahnya tidak bisa dipakai dari paket lain. Pertanyaan tidak dibatasi per hari, atas keputusan pengelola 2026-12-25; pengamannya biaya global per bulan dan batas kunci OpenRouter. Akibatnya satu pengguna bisa menghabiskan anggaran bersama. `Begin` mencatat satu pertanyaan, `BeginInsight` satu insight yang diminta, `BeginUnasked` tidak memakai jatah, dan `Ask` memanggil model. Semuanya memeriksa kunci, persetujuan, dan anggaran bulan ini, jadi persetujuan yang dicabut di tengah jawaban menghentikan putaran berikutnya.
 
-Embedding (`/embeddings`, `zdr` dan `data_collection: deny`) lewat paket yang sama. Ia tidak memakai jatah pesan. Biaya indeks dan pertanyaan seorang pengguna masuk ke anggaran bulan ini; biaya indeks materi, yang tidak punya pengguna, hanya terlihat di OpenRouter.
+Embedding (`/embeddings`, `zdr` dan `data_collection: deny`) lewat paket yang sama. Biaya indeks dan pertanyaan seorang pengguna masuk ke anggaran bulan ini; biaya indeks materi, yang tidak punya pengguna, hanya terlihat di OpenRouter.
 
 Kredit kunci yang habis dikenali dari jawaban 402 atau 403 OpenRouter (`error.metadata.limit_source`) dan sampai ke pengguna sebagai `ai_budget_spent`, bukan gagal biasa. Insight otomatis dan indeks menunggu tanpa dihitung gagal. Bentuk jawabannya diambil dari [dokumen OpenRouter](https://openrouter.ai/docs/api-reference/limits), belum pernah dilihat dari kunci yang benar-benar habis.
 
@@ -232,7 +231,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 |---|---|---|
 | recall@5, 58 pertanyaan awal | 51/58 (0,88) | 58/58 |
 | recall@5, 16 pertanyaan yang ditulis setelah mesinnya selesai | belum diukur | 16/16 |
-| recall@5, semua (diulang 2026-12-25 dengan materi baru) | belum diukur | 76/76 |
+| recall@5, semua (2026-12-25, dua kali dengan materi yang berbeda) | belum diukur | 76/76 dan 75/76 |
 | MRR | 0,77 | 0,91 sampai 0,92 |
 | Mengindeks 611 potongan | 48 detik | 5 sampai 8 detik |
 
@@ -245,7 +244,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 
 ### Jawaban
 
-- `eval/answers.jsonl`: 53 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
+- `eval/answers.jsonl`: 54 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
 - Yang diperiksa: tool yang dipanggil, isi yang wajib atau dilarang muncul, sumber yang dirujuk, "tidak ada" saat datanya kosong, dan setiap angka harus ada di hasil tool giliran itu. Angka yang dihitung sendiri oleh model dianggap salah, juga bila hitungannya benar.
 - Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,0035. Gagal bila di bawah 0,9. `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
 - Hasil 2026-12-25, tiga putaran tiap kali karena jawaban model berubah-ubah:
@@ -253,10 +252,11 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 | | Sebelum perbaikan | Sesudah |
 |---|---|---|
 | 40 pertanyaan pertama | 30, 33, 32 | 38 sampai 39 |
-| Semua 53 pertanyaan, versi akhir | belum diukur | 52, 53, 52 |
+| 53 pertanyaan, sebelum angka dicocokkan di server | belum diukur | 52, 53, 52 |
+| 54 pertanyaan, dengan pencocokan | belum diukur | 54, 54, 54 |
 
 - Yang diperbaiki: ARTA tidak punya materi tentang aplikasinya sendiri, jadi ia mengarang sebab dan menu. Sekarang ada `knowledge/memakai-arta.md` dan `knowledge/tentang-arta.md`, dan instruksinya mewajibkan pencarian untuk pertanyaan tentang aplikasi. Tool juga memberi total dan selisih supaya model tidak menghitung sendiri.
-- Yang masih meleset, 0 sampai 8 persen dari sembilan putaran terakhir: model kadang tetap menghitung persentase atau selisih, mengulang angka dari jawaban sebelumnya, atau membuat contoh angka. Hitungannya benar di semua kasus yang diperiksa, kecuali satu angka yang salah salin (3.209.333 menjadi 3.208.333). Instruksi tidak bisa menjamin ini; insight sudah menolaknya di server, chat belum.
+- Tanpa pencocokan di server, 0 sampai 8 persen meleset di sembilan putaran: model kadang tetap menghitung persentase atau selisih, mengulang angka dari jawaban sebelumnya, atau membuat contoh angka. Hitungannya benar di semua kasus yang diperiksa, kecuali satu angka yang salah salin (3.209.333 menjadi 3.208.333). Instruksi tidak bisa menjamin ini, jadi server yang memeriksanya. Pemeriksa itu hanya tahu bahwa angkanya ada di data, bukan bahwa angka itu dipasangkan dengan hal yang benar.
 - Penguji, pembuat soal, dan pembuat perbaikannya sama. Skor ini alat untuk menemukan kemunduran, belum bukti untuk pertanyaan di luar daftar.
 
 ## Daftar periksa dari tips yang dikumpulkan

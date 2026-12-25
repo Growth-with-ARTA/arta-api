@@ -82,6 +82,7 @@ Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = 
 | `category_id` | uuid null | wajib untuk income dan expense |
 | `occurred_at` | timestamptz | |
 | `merchant`, `note` | text | |
+| `skip_balance` | boolean | migrasi 16, default false; saldo dompet sudah termasuk transaksi ini ([aturan](02-domain-rules.md)) |
 | `created_at`, `updated_at`, `deleted_at` | timestamptz | hapus lunak untuk urungkan |
 
 `recurring_id` (null, migrasi 6) menunjuk aturan berulang yang dikonfirmasi; hanya server yang mengisinya. `original_currency` dan `original_amount` menunggu ada layar yang memakainya.
@@ -90,7 +91,7 @@ Constraint (ditegakkan di database, bukan hanya di kode):
 
 - `transfer`: `to_account_id` terisi dan berbeda dari `account_id`, `category_id` kosong.
 - `income` dan `expense`: `category_id` terisi, `to_account_id` kosong. `income` punya `fee = 0`.
-- `adjustment`: `fee = 0`, tanpa kategori dan tanpa tujuan.
+- `adjustment`: `fee = 0`, tanpa kategori, tanpa tujuan, dan tanpa `skip_balance`.
 - Dompet dan kategori dirujuk bersama `user_id`, jadi baris tidak bisa menunjuk data pengguna lain.
 
 Indeks: `(user_id, occurred_at desc, id desc)`, `(user_id, account_id, occurred_at)`, `(user_id, to_account_id, occurred_at)`, semuanya `where deleted_at is null`.

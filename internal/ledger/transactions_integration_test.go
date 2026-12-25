@@ -198,6 +198,36 @@ func TestOlderTransactionsKeepTheBalance(t *testing.T) {
 	b.wantBalance(b.bri, 975000)
 }
 
+// What the balance already includes shows up in its period and nowhere else.
+func TestSkipBalance(t *testing.T) {
+	b := open(setup(t), "budi")
+	salary := with(b.expense(500000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-10-10T05:00:00Z"})
+	if out := b.do(422, "POST", "/transactions", b.token, salary); fieldErrors(out)["occurred_at"] == nil {
+		t.Fatalf("before the wallet = %v", out)
+	}
+	made := b.post(with(salary, object{"skip_balance": true}))
+	if made["skip_balance"] != true {
+		t.Fatalf("made = %v", made)
+	}
+	move := b.transfer(b.bri, b.gopay, 100000, 1000)
+	move["skip_balance"] = true
+	gopay := b.balance(b.gopay)
+	b.post(move)
+	b.wantBalance(b.bri, 1000000)
+	b.wantBalance(b.gopay, gopay)
+	if o := b.at("budi", "2026-10-15T05:00:00Z"); o.Summary.Income != 500000 {
+		t.Errorf("income in October = %d", o.Summary.Income)
+	}
+
+	// It stays that way, unless it is on a day that the wallet knows.
+	path := "/transactions/" + made["id"].(string)
+	if out := b.do(422, "PATCH", path, b.token, object{"version": 1, "skip_balance": false}); fieldErrors(out)["occurred_at"] == nil {
+		t.Fatalf("turned off = %v", out)
+	}
+	b.do(200, "PATCH", path, b.token, object{"version": 1, "skip_balance": false, "occurred_at": "2026-12-20T05:00:00Z"})
+	b.wantBalance(b.bri, 1500000)
+}
+
 // Rows that skip the checks of the code still have to make sense.
 func TestTransactionConstraints(t *testing.T) {
 	b := open(setup(t), "budi")
@@ -207,6 +237,7 @@ func TestTransactionConstraints(t *testing.T) {
 		"to_account_id = '" + b.gopay + "'", "account_id = gen_random_uuid()",
 		"type = 'transfer', category_id = NULL, to_account_id = account_id",
 		"type = 'adjustment', category_id = NULL, fee = 1", "type = 'adjustment', category_id = NULL, amount = 0",
+		"type = 'adjustment', category_id = NULL, skip_balance = true",
 	} {
 		if _, err := b.db.Exec("UPDATE transactions SET "+change+" WHERE id = $1", made["id"]); err == nil {
 			t.Errorf("the database took %s", change)

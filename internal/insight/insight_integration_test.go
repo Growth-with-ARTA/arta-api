@@ -63,7 +63,7 @@ func setup(t *testing.T, change func(*config.AI)) *env {
 	}))
 	t.Cleanup(provider.Close)
 	cfg := config.AI{BaseURL: provider.URL, Key: "test-key", Model: "test/model", Providers: []string{"cohere/fp8"},
-		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, UserDailyMessages: 30, MonthlyBudget: 5}
+		MaxPricePrompt: 0.30, MaxPriceCompletion: 1.20, MonthlyBudget: 5}
 	if change != nil {
 		change(&cfg)
 	}

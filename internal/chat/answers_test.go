@@ -4,11 +4,9 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -52,59 +50,7 @@ type given struct {
 	results []string // of the tools, as the model read them
 }
 
-const months = `(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*`
-
-var (
-	dates = regexp.MustCompile(`(?i)\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:\s*(?:sampai|hingga|s\.d\.|-|–)\s*\d{1,2})?\s+` +
-		months + `\b(?:\s+\d{4})?|\b` + months + `\s+\d{4}|\btahun\s+20\d\d\b`)
-	number = regexp.MustCompile(`(?i)(rp\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d+))?(?:\s*(ribu|rb|juta|jt|miliar|triliun|%|persen)\b?)?`)
-	absent = regexp.MustCompile(`(?i)\b(?:tidak|belum) (?:ada|pernah|tercatat|ditemukan|menemukan|punya|memiliki|bisa|dapat|cukup|tersedia)\b`)
-)
-
-// figure is a number in a text, and how far it may be rounded.
-type figure struct {
-	said         string
-	value, round float64
-	small        bool // a count or a place in a list, which needs no source
-}
-
-func figuresIn(text string) (out []figure) {
-	for _, m := range number.FindAllStringSubmatch(dates.ReplaceAllString(marker.ReplaceAllString(text, ""), " "), -1) {
-		value, err := strconv.ParseFloat(strings.ReplaceAll(m[2], ".", "")+"."+m[3]+"0", 64)
-		if err != nil {
-			continue
-		}
-		unit := map[string]float64{"ribu": 1e3, "rb": 1e3, "juta": 1e6, "jt": 1e6, "miliar": 1e9, "triliun": 1e12}[strings.ToLower(m[4])]
-		f := figure{said: strings.TrimSpace(m[0]), value: value, small: m[1] == "" && m[4] == "" && m[3] == "" && value <= 12}
-		if unit > 0 {
-			f.value, f.round = value*unit, unit*math.Pow10(-len(m[3]))/2
-		} else if m[3] != "" || m[4] != "" {
-			f.round = math.Pow10(-len(m[3])) / 2
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
-// numbersIn collects every number of a tool result, also those in its texts.
-func numbersIn(v any, into *[]float64) {
-	switch v := v.(type) {
-	case float64:
-		*into = append(*into, math.Abs(v))
-	case string:
-		for _, f := range figuresIn(v) {
-			*into = append(*into, f.value)
-		}
-	case []any:
-		for _, item := range v {
-			numbersIn(item, into)
-		}
-	case map[string]any:
-		for _, item := range v {
-			numbersIn(item, into)
-		}
-	}
-}
+var absent = regexp.MustCompile(`(?i)\b(?:tidak|belum) (?:ada|pernah|tercatat|ditemukan|menemukan|punya|memiliki|bisa|dapat|cukup|tersedia)\b`)
 
 func hasOne(options string, in func(string) bool) bool {
 	return slices.ContainsFunc(strings.Split(options, "|"), in)
@@ -137,18 +83,8 @@ func (e exam) check(g given) (wrong []string) {
 		wrong = append(wrong, "tidak mengatakan bahwa datanya tidak ada")
 	}
 
-	known := []float64{7, 50, 30, 20} // the names of the methods
-	numbersIn(e.First+" "+e.Q, &known)
-	for _, result := range g.results {
-		var v any
-		if json.Unmarshal([]byte(result), &v) == nil {
-			numbersIn(v, &known)
-		}
-	}
-	for _, f := range figuresIn(g.text) {
-		if !f.small && !slices.ContainsFunc(known, func(n float64) bool { return math.Abs(n-f.value) <= f.round }) {
-			wrong = append(wrong, "angka tanpa sumber: "+f.said)
-		}
+	for _, said := range unfounded(g.text, g.results, []string{e.First, e.Q}) {
+		wrong = append(wrong, "angka tanpa sumber: "+said)
 	}
 	return wrong
 }
@@ -172,6 +108,7 @@ func TestCheckAnswers(t *testing.T) {
 		{"rounded wrongly", food, given{"Rp83.000 dari Rp1,5 juta.", used, nil, result}, "angka tanpa sumber: Rp1,5 juta"},
 		{"another percentage", food, given{"Rp83.000, atau 6%.", used, nil, result}, "angka tanpa sumber: 6%"},
 		{"added up", food, given{"Rp83.000, lalu Rp358.000 bersama servis.", used, nil, result}, "angka tanpa sumber: Rp358.000"},
+		{"a day and a year", food, given{"Rp83.000 sejak tanggal 25 di 2026.", used, nil, result}, ""},
 		{"without looking", food, given{"Rp83.000.", nil, nil, nil}, "tidak memakai"},
 		{"without the amount", food, given{"Cukup banyak.", used, nil, result}, "tidak menyebut Rp83.000"},
 		{"nothing there", none, given{text: "Tidak ada di data atau materi ARTA."}, ""},

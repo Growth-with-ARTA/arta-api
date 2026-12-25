@@ -54,7 +54,6 @@ type AI struct {
 	MaxPricePrompt     float64
 	MaxPriceCompletion float64
 
-	UserDailyMessages int
 	// MonthlyBudget is in US dollars, for all users together.
 	MonthlyBudget float64
 }
@@ -146,9 +145,6 @@ func (c *Config) loadAI(get func(key, fallback string) string) error {
 			!(*number.into > 0 && *number.into <= 1000) {
 			return fmt.Errorf("%s must be an amount in US dollars like %s", number.key, number.fallback)
 		}
-	}
-	if c.AI.UserDailyMessages, err = strconv.Atoi(get("AI_USER_DAILY_MESSAGES", "30")); err != nil || c.AI.UserDailyMessages < 1 {
-		return errors.New("AI_USER_DAILY_MESSAGES must be a positive integer")
 	}
 	return nil
 }

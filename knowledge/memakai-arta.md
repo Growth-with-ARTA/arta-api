@@ -2,11 +2,11 @@
 
 ## Mencatat transaksi lama dan tanggal Dicatat mulai
 
-Setiap dompet punya tanggal "Dicatat mulai", bawaannya hari dompet itu dibuat. Transaksi tidak bisa bertanggal sebelum tanggal itu. Pesannya "dicatat mulai ... Pilih tanggal itu atau setelahnya". Untuk mencatat transaksi yang lebih lama, buka Dompet, pilih dompetnya, ketuk Ubah, mundurkan "Dicatat mulai", lalu ganti "Saldo awal" dengan saldo dompet itu pada tanggal yang baru. Sesudah itu transaksi lama bisa dicatat dengan tanggal aslinya.
+Setiap dompet punya tanggal "Dicatat mulai", bawaannya hari dompet itu dibuat. Transaksi biasa tidak bisa bertanggal sebelum tanggal itu, karena saldo awalnya sudah termasuk semua yang terjadi sebelumnya. Pesannya "dicatat mulai ... Pilih tanggal itu atau sesudahnya". Untuk mencatat yang lebih lama, nyalakan sakelar "Saldo tetap" di lembar Catat. Transaksi itu masuk laporan bulannya, dan saldo dompet tidak berubah.
 
 ## Mencatat transaksi lama tanpa mengubah saldo sekarang
 
-Bisa, dengan mengubah Saldo awal. Saldo sekarang adalah Saldo awal ditambah semua pemasukan dan dikurangi semua pengeluaran sejak "Dicatat mulai". Jadi mundurkan "Dicatat mulai", lalu ubah "Saldo awal" dari angka yang sekarang tertulis di sana: kurangi dengan pemasukan lama yang akan dicatat, dan tambah dengan pengeluaran lama yang akan dicatat. Hitung dari Saldo awal yang tertulis, bukan dari saldo sekarang, supaya transaksi yang sudah tercatat tidak terhitung dua kali. Bila hasilnya minus, atau Anda tidak ingat jumlah transaksi lamanya, isi Saldo awal dengan 0, catat transaksi lamanya, lalu pakai Cocokkan saldo dengan saldo asli sekarang. Selisihnya menjadi penyesuaian, bukan pengeluaran. Tidak ada sakelar untuk mencatat transaksi yang tidak dihitung: transaksi lama tetap masuk ringkasan periodenya.
+Bisa, dengan sakelar "Saldo tetap". Ketuk Catat di Transaksi, isi nominal, kategori, dan dompet, lalu pilih tanggal lamanya. Sakelar "Saldo tetap" muncul bila tanggalnya sebelum hari ini, atau setelah "Tambah keterangan" dibuka. Nyalakan, lalu Simpan. Saldo dompet tidak berubah, dan tanggalnya boleh sebelum "Dicatat mulai". Transaksinya tetap dihitung di laporan: pemasukan, pengeluaran, anggaran, dan Wawasan pada periode tanggalnya. Sakelar ini juga ada saat mengubah transaksi yang sudah tercatat.
 
 ## Mencatat, mengubah, dan menghapus transaksi
 
@@ -23,3 +23,7 @@ Tambah dompet atau utang di Dompet. Dompet yang tidak dipakai bisa diarsipkan da
 ## Anggaran, tujuan, dan transaksi berulang
 
 Ketiganya ada di Rencana. Untuk mengubahnya, ketuk anggaran, tujuan, atau transaksi berulangnya, lalu ketuk Ubah. Anggaran adalah batas belanja per periode untuk semua pengeluaran atau satu kategori. Tujuan dipakai untuk menabung ke satu target. Transaksi berulang, misalnya gaji dan tagihan, ditulis sekali; saat jatuh tempo ARTA bertanya dulu, dan baru mencatat setelah Anda menjawab ya.
+
+## Pengingat dan notifikasi
+
+Di aplikasi Android, ARTA bisa mengingatkan setiap malam pukul 20.15 untuk mencatat transaksi hari itu. Sakelarnya "Ingatkan mencatat setiap malam" di Akun. Pengingat jatuh tempo transaksi berulang dinyalakan terpisah di Rencana, "Ingatkan di HP ini". Waktunya bisa meleset beberapa menit. Di web tidak ada notifikasi.
