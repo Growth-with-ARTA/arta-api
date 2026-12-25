@@ -130,7 +130,7 @@ func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (R
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return Reply{}, fmt.Errorf("the provider answered %d", res.StatusCode)
+		return Reply{}, refused(res)
 	}
 
 	// The cost comes last. Until then, assume the most it can be: no token is
@@ -140,6 +140,41 @@ func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (R
 		err = errors.New("the model asked for a tool again")
 	}
 	return reply, err
+}
+
+// errSpent means that the key or the account has no credit left.
+var errSpent = errors.New("the credit is used up")
+
+// refused reads why there is no answer. OpenRouter documents both 402 and 403
+// for a key that reached its limit, and uses both for other things too.
+func refused(res *http.Response) error {
+	var body struct {
+		Error struct {
+			Message  string `json:"message"`
+			Metadata struct {
+				LimitSource string `json:"limit_source"`
+			} `json:"metadata"`
+		} `json:"error"`
+	}
+	// Whatever cannot be read leaves the status to go by.
+	_ = json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&body)
+	spent := false
+	switch source := body.Error.Metadata.LimitSource; res.StatusCode {
+	case http.StatusPaymentRequired:
+		// Calls that still run hold credit back for a moment.
+		spent = source != "openrouter_in_flight_budget"
+	case http.StatusForbidden:
+		switch source {
+		case "openrouter_key_limit", "openrouter_workspace_budget", "openrouter_guardrail_budget":
+			spent = true
+		case "":
+			spent = strings.Contains(strings.ToLower(body.Error.Message), "limit exceeded")
+		}
+	}
+	if spent {
+		return fmt.Errorf("the provider answered %d: %w", res.StatusCode, errSpent)
+	}
+	return fmt.Errorf("the provider answered %d", res.StatusCode)
 }
 
 func (c *client) request(p Prompt) map[string]any {

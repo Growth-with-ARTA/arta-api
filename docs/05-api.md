@@ -207,7 +207,7 @@ Kode galat AI, sama untuk semua fitur yang memakai model:
 | `ai_unavailable` | 503 | `AI_API_KEY` belum diisi |
 | `ai_consent_required` | 403 | pengguna belum menyetujui AI, atau sudah mencabutnya |
 | `quota_exceeded` | 429 | jatah pengguna hari ini habis; `Retry-After` sampai tengah malam di zona waktunya |
-| `ai_budget_spent` | 503 | anggaran bulan ini habis untuk semua pengguna |
+| `ai_budget_spent` | 503 | anggaran bulan ini, atau kredit kunci OpenRouter, habis untuk semua pengguna; `message` membedakannya |
 | `ai_failed` | 502 | penyedia gagal menjawab |
 
 ## Lainnya

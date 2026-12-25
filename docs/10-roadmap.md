@@ -453,7 +453,7 @@ Diminta pengelola 2026-12-25.
 
 Disepakati 2026-12-25, setelah `v0.8.0` dipakai beberapa hari:
 
-- Perbaiki jawaban AI yang meleset, dan pesan khusus saat kredit kunci OpenRouter habis.
+- Perbaiki jawaban AI yang meleset.
 - Catat lewat chat ("kopi 18rb pakai GoPay") dengan layar konfirmasi.
 
 Usulan, belum disepakati:

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -30,7 +29,8 @@ const (
 // NotNow reports a refusal that trying again at once cannot help: no key, no
 // consent, or no budget left.
 func NotNow(err error) bool {
-	return errors.Is(err, errOff) || errors.Is(err, errConsent) || errors.Is(err, errBudget)
+	return errors.Is(err, errOff) || errors.Is(err, errConsent) || errors.Is(err, errBudget) ||
+		errors.Is(err, errCredit)
 }
 
 // Failed reports that the provider did not answer as it should.
@@ -107,7 +107,7 @@ func (s *Service) embed(ctx context.Context, userID, day string, texts []string)
 			return nil, ctx.Err()
 		}
 		s.log.Warn("ai embedding failed", "error", failed)
-		return nil, errProvider
+		return nil, refusal(failed)
 	}
 	return vectors, nil
 }
@@ -136,7 +136,7 @@ func (c *client) embed(ctx context.Context, texts []string) (vectors [][]float32
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return nil, 0, 0, fmt.Errorf("the provider answered %d", res.StatusCode)
+		return nil, 0, 0, refused(res)
 	}
 	// From here on the call may have cost money. No token is shorter than a byte.
 	cost = float64(len(body)) * embedPrice / 1e6

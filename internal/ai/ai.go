@@ -23,6 +23,10 @@ var (
 		Message: "Setujui dulu pemakaian AI di Akun, Privasi dan AI."}
 	errBudget = &httpx.Error{Status: http.StatusServiceUnavailable, Code: "ai_budget_spent",
 		Message: "Jatah AI bulan ini sudah habis untuk semua pengguna. Coba lagi bulan depan."}
+	// The credit of the key can run out before the budget does, and comes back
+	// on a day that ARTA does not choose.
+	errCredit = &httpx.Error{Status: http.StatusServiceUnavailable, Code: "ai_budget_spent",
+		Message: "Jatah AI sedang habis untuk semua pengguna. Coba lagi beberapa hari lagi. Fitur lain tetap bisa dipakai."}
 	errProvider = &httpx.Error{Status: http.StatusBadGateway, Code: "ai_failed",
 		Message: "Penyedia AI sedang tidak bisa menjawab. Coba lagi sebentar lagi."}
 )
@@ -138,9 +142,17 @@ func (q *Question) Ask(ctx context.Context, p Prompt, onText func(string)) (Repl
 			return Reply{}, ctx.Err()
 		}
 		s.log.Warn("ai call failed", "error", failed)
-		return Reply{}, errProvider
+		return Reply{}, refusal(failed)
 	}
 	return reply, nil
+}
+
+// refusal is what the user hears about a call that failed.
+func refusal(failed error) error {
+	if errors.Is(failed, errSpent) {
+		return errCredit
+	}
+	return errProvider
 }
 
 // allow returns the time zone of a user whose question may go out now.

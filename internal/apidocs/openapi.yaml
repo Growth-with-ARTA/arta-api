@@ -969,7 +969,7 @@ paths:
         "500":
           $ref: "#/components/responses/Error"
         "503":
-          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini habis (`ai_budget_spent`)"
+          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini atau kredit penyedianya habis (`ai_budget_spent`)"
           content:
             application/json:
               schema:
@@ -1118,7 +1118,7 @@ paths:
                   code: ai_failed
                   message: ARTA belum berhasil menulis insight yang cocok dengan data Anda. Coba lagi.
         "503":
-          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini habis (`ai_budget_spent`)"
+          description: "AI belum tersedia (`ai_unavailable`), atau anggaran bulan ini atau kredit penyedianya habis (`ai_budget_spent`)"
           content:
             application/json:
               schema:

@@ -50,7 +50,7 @@ Terakhir diperbarui: 2026-12-25. Perbarui file ini setiap kali sebuah fase seles
 
 Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, API dikerjakan lebih dulu.
 
-1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu dan pengguna mendapat pesan gagal umum, bukan "anggaran habis". Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
+1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` (selesai dibuat 2026-12-25, belum dirilis) pengguna lalu mendapat pesan bahwa jatah AI habis; di `v0.8.0` masih pesan gagal umum. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
 2. Coba Tanya ARTA dengan akun uji berdata fiktif, bandingkan angkanya dengan Beranda dan Wawasan, dan sesuaikan `instructions` di `internal/chat/answer.go` bila perlu.
 3. **[P]** Pakai `v0.8.0` beberapa hari dengan catatan sungguhan: coba Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
@@ -58,7 +58,7 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
 7. Pengingat jatuh tempo di Android sudah dinyatakan selesai oleh pengelola (2026-12-25).
 
-Disepakati 2026-12-25 untuk sesudah pemakaian itu: perbaiki yang meleset, bedakan pesan saat kredit kunci OpenRouter habis dari gagal biasa, lalu catat lewat chat dengan layar konfirmasi.
+Disepakati 2026-12-25 untuk sesudah pemakaian itu: perbaiki yang meleset, lalu catat lewat chat dengan layar konfirmasi.
 
 ### Sisa dari F1.4
 

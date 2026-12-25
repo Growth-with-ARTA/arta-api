@@ -110,6 +110,19 @@ func TestNothingLeaves(t *testing.T) {
 	}
 }
 
+func TestCreditSpent(t *testing.T) {
+	db := testdb.New(t)
+	f := newFake(t, `status 403 {"error":{"metadata":{"limit_source":"openrouter_key_limit"}}}`)
+	s := NewService(f.AI, db, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	budi := addUser(t, db, "budi", true)
+	if _, err := ask(s, budi); code(err) != "ai_budget_spent" || !NotNow(err) {
+		t.Errorf("question: %v", err)
+	}
+	if _, err := s.EmbedFor(context.Background(), budi, []string{"kopi"}); code(err) != "ai_budget_spent" || !NotNow(err) {
+		t.Errorf("records: %v", err)
+	}
+}
+
 func TestUsage(t *testing.T) {
 	db := testdb.New(t)
 	f := newFake(t, delta("Halo", "stop")+usage+done, "status 503", delta("Ha", ""))

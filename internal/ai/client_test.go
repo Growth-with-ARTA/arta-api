@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -36,8 +37,12 @@ func newFake(t *testing.T, streams ...string) *fake {
 		if code, found := strings.CutPrefix(stream, "status "); found {
 			var status int
 			_, _ = fmt.Sscan(code, &status)
+			_, body, given := strings.Cut(code, " ")
+			if !given {
+				body = `{"error": {"message": "the question was: rahasia"}}`
+			}
 			w.WriteHeader(status)
-			_, _ = io.WriteString(w, `{"error": {"message": "the question was: rahasia"}}`)
+			_, _ = io.WriteString(w, body)
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -117,6 +122,33 @@ func TestComplete(t *testing.T) {
 				t.Fatalf("tool calls = %+v", reply.ToolCalls)
 			}
 		})
+	}
+}
+
+func TestSpent(t *testing.T) {
+	source := func(name string) string {
+		return `{"error":{"message":"rahasia","metadata":{"limit_source":"` + name + `"}}}`
+	}
+	for answer, want := range map[string]bool{
+		"402":                                   true,
+		"402 " + source("openrouter_key_limit"): true,
+		"402 " + source("openrouter_in_flight_budget"):                   false,
+		"403 " + source("openrouter_key_limit"):                          true,
+		"403 " + source("openrouter_guardrail_budget"):                   true,
+		`403 {"error":{"message":"Key limit exceeded (weekly limit)."}}`: true,
+		`403 {"error":{"message":"Request blocked"}}`:                    false,
+		"403 <html>":                            false,
+		"429 " + source("openrouter_key_limit"): false,
+		"500":                                   false,
+	} {
+		c := newClient(newFake(t, "status "+answer).AI)
+		_, asked := c.complete(context.Background(), halo, nil)
+		_, _, _, embedded := c.embed(context.Background(), []string{"Halo"})
+		for _, err := range []error{asked, embedded} {
+			if err == nil || errors.Is(err, errSpent) != want || strings.Contains(err.Error(), "rahasia") {
+				t.Errorf("%s: %v, want spent = %v", answer, err, want)
+			}
+		}
 	}
 }
 
