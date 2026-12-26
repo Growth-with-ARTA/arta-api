@@ -82,7 +82,7 @@ ARTA tidak memberi satu skor. Kondisi dibaca dari empat indikator (rumus di [02-
 - Aplikasi iOS native. Pengguna iOS memakai web yang dipasang ke layar utama.
 - Akuntansi multi-mata uang. Nilai asli dalam mata uang lain hanya disimpan sebagai keterangan.
 
-Sesudah MVP, yang disepakati adalah M6 sampai M8 di [roadmap](10-roadmap.md), termasuk catat lewat chat dengan konfirmasi. Impor CSV dan dompet bersama keluarga masih usulan.
+Sesudah MVP, M6 sampai M8 di [roadmap](10-roadmap.md) sudah dirilis, termasuk catat lewat chat dengan konfirmasi. Arah berikutnya adalah [M9: Kebiasaan](11-kebiasaan.md), yang membantu sebelum uang keluar, bukan hanya sesudahnya. Impor mutasi dan dompet bersama keluarga masih usulan.
 
 ## 8. Platform
 

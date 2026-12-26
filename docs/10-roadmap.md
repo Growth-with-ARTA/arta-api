@@ -1,6 +1,6 @@
 # Roadmap
 
-MVP adalah M1 sampai M5, dan semuanya sudah dirilis. M6 sampai M8 adalah lanjutannya. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
+MVP adalah M1 sampai M5. M6 sampai M8 adalah lanjutannya. Semuanya sudah dirilis. M9 adalah [rancangan terbaru](11-kebiasaan.md) dan belum dikerjakan. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
 
 ## Urutan bangun
 
@@ -23,48 +23,61 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 ## Ringkasan
 
-| Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
-|---|---|---|
-| **M1** | **Fondasi dan akun** | |
-| F1.0 | Persiapan | |
-| F1.1 | Kerangka kedua repo | |
-| F1.2 | Daftar dan masuk | AKUN-1 |
-| F1.3 | Persetujuan pendaftaran | AKUN-3 |
-| F1.4 | Rilis pertama | |
-| **M2** | **Uang masuk dan keluar** | |
-| F2.0 | Dompet, utang, kategori | DMP-1, DMP-3, TRX-2 |
-| F2.1 | Transaksi | TRX-1, TRX-3, TRX-4 |
-| F2.2 | Cocokkan saldo | DMP-2 |
-| F2.3 | Beranda | |
-| F2.4 | Siap dibagikan | AKUN-2 |
-| **M3** | **Rencana** | |
-| F3.0 | Transaksi berulang | RUT-1 |
-| F3.1 | Anggaran | ANG-1 |
-| F3.2 | Tujuan dan dana darurat | TUJ-1 |
-| **M4** | **Wawasan** | |
-| F4.0 | Indikator kesehatan | WAW-1 |
-| F4.1 | 50/30/20 | WAW-2 |
-| F4.2 | 7 Tangga | WAW-3 |
-| F4.3 | Rencana alokasi | WAW-2 |
-| F4.4 | Compounding | WAW-4 |
-| **M5** | **Tanya ARTA** | |
-| F5.0 | Uji risiko dan pagar AI | AI-2 |
-| F5.1 | Chat dengan data | AI-1 |
-| F5.2 | RAG | AI-1 |
-| F5.3 | Insight berkala | WAW-5 |
-| F5.4 | Insight per rentang, kalender, dan layar lebar | WAW-5, RUT-1, AI-1 |
-| **M6** | **Jawaban yang bisa dipercaya** | |
-| F6.0 | Uji jawaban | AI-1 |
-| F6.1 | Perbaiki yang meleset | AI-1 |
-| F6.2 | Persetujuan dan jatah | AI-2 |
-| F6.3 | Catatan lama dan pengingat harian | TRX-1 |
-| **M7** | **Catat lewat chat** | |
-| F7.0 | Satu transaksi | |
-| F7.1 | Lebih cepat | |
-| **M8** | **Ketahanan** | |
-| F8.0 | Pemberitahuan | |
-| F8.1 | Uji beban | |
-| F8.2 | Dua salinan API | |
+Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.9.0`.
+
+| Status | Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
+|---|---|---|---|
+| | **M1** | **Fondasi dan akun** | |
+| 🟢 Selesai | F1.0 | Persiapan | |
+| 🟢 Selesai | F1.1 | Kerangka kedua repo | |
+| 🟢 Selesai | F1.2 | Daftar dan masuk | AKUN-1 |
+| 🟢 Selesai | F1.3 | Persetujuan pendaftaran | AKUN-3 |
+| 🟢 Selesai | F1.4 | Rilis pertama | |
+| | **M2** | **Uang masuk dan keluar** | |
+| 🟢 Selesai | F2.0 | Dompet, utang, kategori | DMP-1, DMP-3, TRX-2 |
+| 🟢 Selesai | F2.1 | Transaksi | TRX-1, TRX-3, TRX-4 |
+| 🟢 Selesai | F2.2 | Cocokkan saldo | DMP-2 |
+| 🟢 Selesai | F2.3 | Beranda | |
+| 🟢 Selesai | F2.4 | Siap dibagikan | AKUN-2 |
+| | **M3** | **Rencana** | |
+| 🟢 Selesai | F3.0 | Transaksi berulang | RUT-1 |
+| 🟢 Selesai | F3.1 | Anggaran | ANG-1 |
+| 🟢 Selesai | F3.2 | Tujuan dan dana darurat | TUJ-1 |
+| | **M4** | **Wawasan** | |
+| 🟢 Selesai | F4.0 | Indikator kesehatan | WAW-1 |
+| 🟢 Selesai | F4.1 | 50/30/20 | WAW-2 |
+| 🟢 Selesai | F4.2 | 7 Tangga | WAW-3 |
+| 🟢 Selesai | F4.3 | Rencana alokasi | WAW-2 |
+| 🟢 Selesai | F4.4 | Compounding | WAW-4 |
+| | **M5** | **Tanya ARTA** | |
+| 🟢 Selesai | F5.0 | Uji risiko dan pagar AI | AI-2 |
+| 🟢 Selesai | F5.1 | Chat dengan data | AI-1 |
+| 🟢 Selesai | F5.2 | RAG | AI-1 |
+| 🟢 Selesai | F5.3 | Insight berkala | WAW-5 |
+| 🟢 Selesai | F5.4 | Insight per rentang, kalender, dan layar lebar | WAW-5, RUT-1, AI-1 |
+| | **M6** | **Jawaban yang bisa dipercaya** | |
+| 🟢 Selesai | F6.0 | Uji jawaban | AI-1 |
+| 🟢 Selesai | F6.1 | Perbaiki yang meleset | AI-1 |
+| 🟢 Selesai | F6.2 | Persetujuan dan jatah | AI-2 |
+| 🟢 Selesai | F6.3 | Catatan lama dan pengingat harian | TRX-1 |
+| | **M7** | **Catat lewat chat** | |
+| 🟢 Selesai | F7.0 | Satu transaksi | |
+| 🟢 Selesai | F7.1 | Lebih cepat | |
+| | **M8** | **Ketahanan** | |
+| 🟢 Selesai | F8.0 | Pemberitahuan | |
+| 🟢 Selesai | F8.1 | Uji beban | |
+| 🟢 Selesai | F8.2 | Dua salinan API | |
+| | **M9** | **[Kebiasaan](11-kebiasaan.md)** | |
+| 🔴 Belum | F9.0 | Ke mana uang saya | |
+| 🔴 Belum | F9.1 | Jeda beli | |
+| 🔴 Belum | F9.2 | Hari gajian | |
+| 🔴 Belum | F9.3 | Tombol mata | |
+
+Fase hijau yang masih perlu dicek di keadaan sungguhan:
+
+- F6.3: pengingat pukul 20.15 muncul di HP.
+- F7.0 dan F7.1: draf dari Tanya ARTA di HP.
+- F8.0: email dari pemantau saat pemeriksaannya gagal.
 
 ## M1: Fondasi dan akun
 
@@ -569,7 +582,7 @@ Selesai dibuat 2026-12-25, dirilis di `v0.9.0`. Di laptop, backup yang gagal dan
 
 **Dari pengelola**
 
-- [ ] Pastikan email dari [uji email backup](08-deployment.md#pemberitahuan) (dijalankan di VPS 2026-12-25) sampai.
+- [x] Email dari [uji email backup](08-deployment.md#pemberitahuan) sampai (dijalankan di VPS 2026-12-25).
 - [ ] Pastikan email dari pemantau sampai saat pemeriksaannya gagal.
 
 **Selesai bila:** ketiga kegagalan itu dibuat dengan sengaja, dan pemberitahuannya sampai.
@@ -588,19 +601,74 @@ F8.1 belum menunjukkan perlu; pengelola memintanya langsung 2026-12-25. Produksi
 
 - [x] Kunci di database untuk pengindeksan dan insight otomatis. Tanpa itu, dua salinan API bisa membayar pekerjaan yang sama dua kali.
 - [x] Pindahkan batas permintaan yang sekarang ada di memori proses.
-- [ ] **[P]** Pisahkan database dari server aplikasi. Butuh server atau layanan database baru yang berbayar; belum perlu menurut F8.1.
 
 **Selesai bila:** dua salinan API berjalan bersama tanpa pekerjaan ganda.
 
 Tercapai 2026-12-25 di laptop, dengan dua container pada satu database dan penyedia AI tiruan: tiap insight dan vektor dibuat sekali, satu email jatah, 30 percobaan masuk dihitung bersama, dan salinan kedua mengambil alih 18 detik setelah yang pertama dimatikan ([cara kerjanya](03-architecture.md#pekerjaan-latar-di-dalam-proses-api)).
 
+## M9: Kebiasaan
+
+Rancangan 2026-12-26: [alasan dan rinciannya](11-kebiasaan.md). Urutannya disetujui pengelola di hari yang sama.
+
+### F9.0 Ke mana uang saya
+
+**arta-api**
+
+- [ ] Empat kategori belanja baru untuk akun baru, dan cara menambahkannya ke akun lama atas permintaan pengguna.
+- [ ] Rincian satu periode: per kategori dengan jumlah kali dan perubahan, kecil tetapi sering, dan belum tercatat.
+- [ ] Ukur ulang set uji draf dan jawaban, karena daftar kategorinya bertambah. Memakai model sungguhan, jadi minta izin dulu.
+
+**arta-app**
+
+- [ ] Layar "Ke mana uang saya" dari kartu di Beranda.
+- [ ] Tawaran "Pecah Belanja?" dan memindahkan beberapa transaksi sekaligus.
+- [ ] Kategori yang sering dipakai tampil di depan di lembar Catat.
+
+**Selesai bila:** pengguna bisa menyebut tiga pos pengeluaran terbesarnya dan pengeluaran kecil yang paling sering, dari Beranda, tanpa chat.
+
+### F9.1 Jeda beli
+
+**arta-api**
+
+- [ ] Tabel `wishes` dengan sinkronisasi, ekspor, hapus akun, dan uji pengguna A terhadap B.
+- [ ] Keinginan yang masa tunggunya habis masuk "perhatian" di `/overview`.
+
+**arta-app**
+
+- [ ] Formulir, daftar, dan kartu yang membandingkan barang sekarang dengan yang diinginkan.
+- [ ] Empat keputusan: beli, tabung dulu, tunggu lagi, batal. Pengingatnya di Beranda dan notifikasi Android.
+- [ ] "Batal beli" berlabel perkiraan dan terpisah dari total uang.
+
+**Selesai bila:** satu keinginan bisa dicatat, ditunggu, lalu diputuskan, dan keinginan yang masih menunggu tidak mengubah rencana alokasi.
+
+### F9.2 Hari gajian
+
+**arta-app**
+
+- [ ] Lembar "Sisihkan dulu?" setelah gaji dicatat atau dikonfirmasi, dengan nominal dari `GET /analysis/allocation`, nominal terakhir, atau isian sendiri.
+- [ ] Menawarkan dompet cadangan bila belum ada. Bisa dilewati dan muncul sekali per periode.
+
+**Selesai bila:** mencatat gaji sampai transfer ke cadangan tersimpan butuh paling banyak dua ketukan tambahan, di luar mengetik nominal bila rencana alokasi belum bisa dihitung.
+
+### F9.3 Tombol mata
+
+**arta-app**
+
+- [ ] Penyamaran nominal di satu tempat, berlaku di semua layar, notifikasi, dan pembaca layar.
+- [ ] Tes yang gagal bila ada layar yang masih menampilkan nominal saat disamarkan.
+
+**Selesai bila:** saat mata tertutup, tidak ada nominal milik pengguna yang terlihat atau dibacakan, dan pilihannya bertahan setelah aplikasi ditutup.
+
 ## Usulan, belum disepakati
 
-- Impor CSV atau mutasi.
+- Impor CSV atau mutasi. Usulan terdepan setelah M9; butuh contoh berkas mutasi yang sudah disamarkan dari pengelola.
+- Biaya kepemilikan barang: servis, langganan, dan aksesorinya dijumlahkan.
+- Hari bebas utang. Belum jelas untuk utang yang tidak pernah dicatat, dan hitungan yang kembali ke nol bisa terasa menghukum.
 - Domain sendiri untuk API dan web.
 - Dompet bersama keluarga. Ini mengubah aturan bahwa data hanya milik satu pengguna, jadi butuh ADR.
 
 ## Ditunda sampai ada alasan terukur
 
+- Memisahkan database dari server aplikasi. Semula bagian F8.2. Butuh server atau layanan database berbayar, dan F8.1 belum menunjukkan perlu.
 - Layanan Python atau LangChain: ditinjau lagi bila ARTA harus membaca dokumen rumit atau menjalankan model sendiri.
 - [Rerank](06-ai-rag.md#rerank) dan indeks HNSW.

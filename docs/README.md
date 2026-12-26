@@ -15,7 +15,8 @@ Repo ini adalah **sumber utama** untuk produk, aturan bisnis, data, API, AI, dan
 | 7 | [07-security-privacy.md](07-security-privacy.md) | Keamanan dan privasi |
 | 8 | [08-deployment.md](08-deployment.md) | VPS, Docker, backup |
 | 9 | [09-testing.md](09-testing.md) | Strategi uji dan CI |
-| 10 | [10-roadmap.md](10-roadmap.md) | Milestone, fase, dan tugas per repo |
+| 10 | [10-roadmap.md](10-roadmap.md) | Milestone, fase, status, dan tugas per repo |
+| 11 | [11-kebiasaan.md](11-kebiasaan.md) | Rancangan M9: latar belakang, prinsip, dan fitur berikutnya |
 
 ## Keputusan arsitektur (ADR)
 
