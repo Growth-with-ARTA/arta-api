@@ -132,7 +132,7 @@ Yang diputuskan saat dikerjakan:
 - Di teks bebas, yang disamarkan adalah angkanya: "Rp1.500.000", "18rb", "1,5 juta", "25000". Nominal dengan kata juga, seperti "dua juta lima ratus ribu" dan "sejuta"; tanpa ribu, juta, atau miliar, seperti "lima ratus perak", masih terlihat.
 - Isi notifikasi memang tidak pernah menyebut nominal, jadi tidak ada yang perlu disamarkan.
 - Pilihannya tetap berlaku setelah keluar dari akun.
-- Selain di Beranda, ada tab mata di tepi kanan setiap layar yang memuat nominal (diminta pengelola 2026-12-26). Ia bisa digeser naik turun.
+- Selain di Beranda, ada tab mata di tepi kanan setiap layar yang memuat nominal (diminta pengelola 2026-12-26). Di tepi ia hanya digeser naik turun; ketukan atau tarikan ke tengah mengeluarkannya menjadi tombol melayang, dan hanya tombol itu yang menyamarkan nominal. Dilempar ke tepi, ia menempel lagi (`v0.10.1`).
 
 ## Risiko dan ukuran berhasil
 

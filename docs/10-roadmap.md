@@ -23,7 +23,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 ## Ringkasan
 
-Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.9.0`.
+Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.10.1`.
 
 | Status | Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
 |---|---|---|---|
@@ -79,9 +79,11 @@ Fase hijau yang masih perlu dicek di keadaan sungguhan:
 - F6.3: pengingat pukul 20.15 muncul di HP.
 - F7.0 dan F7.1: draf dari Tanya ARTA di HP.
 - F8.0: email dari pemantau saat pemeriksaannya gagal.
-- F9.0: draf dan jawaban diukur ulang dengan model sungguhan, dan layarnya dicoba di HP.
+- F9.0: layarnya dicoba di HP.
 - F9.0a: pengenalan dan ARTA Maxxing dicoba di HP.
 - F9.1: Jeda beli dan pengingatnya dicoba di HP.
+- F9.2: lembar gajian dicoba di HP.
+- F9.3: tombol mata dicoba di HP, termasuk tarikan dari tepi dan TalkBack.
 - F9.2: lembar "Sisihkan dulu?" setelah gaji sungguhan dicatat di HP.
 - F9.3: tombol mata di HP, juga dengan TalkBack.
 
@@ -622,7 +624,7 @@ Rancangan 2026-12-26: [alasan dan rinciannya](11-kebiasaan.md). Urutannya disetu
 
 - [x] Empat kategori belanja baru untuk akun baru, dan cara menambahkannya ke akun lama atas permintaan pengguna. Akun lama memakai `POST /categories` yang sudah ada.
 - [x] Rincian satu periode: per kategori dengan jumlah kali dan perubahan, kecil tetapi sering, dan belum tercatat (`GET /analysis/spending`).
-- [ ] Ukur ulang set uji draf dan jawaban, karena daftar kategorinya bertambah. Memakai model sungguhan, jadi minta izin dulu.
+- [x] Ukur ulang set uji draf dan jawaban, karena daftar kategorinya bertambah ([hasilnya](06-ai-rag.md#jawaban)).
 
 **arta-app**
 

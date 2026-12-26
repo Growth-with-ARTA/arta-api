@@ -73,7 +73,7 @@ Ditulis oleh `setup.sh`, kecuali bagian `AI_*` (sejak F5.0). Tanpa `AI_API_KEY`,
 
 ```env
 ARTA_IMAGE=ghcr.io/growth-with-arta/arta-api
-ARTA_VERSION=v0.7.0
+ARTA_VERSION=v0.10.0
 APP_ENV=production
 APP_PORT=8080
 APP_BASE_URL=https://arta.191.222.34.92.sslip.io
@@ -217,7 +217,7 @@ Tiga hal dikabarkan tanpa ada yang harus memeriksa server (F8.0):
 |---|---|---|
 | Backup atau pengirimannya ke Google Drive gagal | `arta-gagal@.service`, lewat `OnFailure` di `arta-backup.service` | saat itu juga |
 | Jatah AI tinggal 20% atau kurang, atau OpenRouter menolak karena kredit habis | API, ke `ADMIN_EMAIL` | diperiksa tiap jam |
-| `/health/ready` tidak menjawab dari luar VPS | GitHub Actions, [`uptime.yml`](../.github/workflows/uptime.yml) | diperiksa tiap 30 menit |
+| `/health/ready` tidak menjawab dari luar VPS | GitHub Actions, [`uptime.yml`](../.github/workflows/uptime.yml) | dijadwalkan tiap 30 menit, nyatanya beberapa kali sehari |
 
 **Backup.** Emailnya dikirim `arta-notify`, program kecil di image yang sama, lewat container sendiri, jadi tetap terkirim saat API mati. Image yang berisi `arta-notify` harus terpasang sebelum kedua berkas service disalin. Kalau emailnya gagal terkirim, dicoba lagi tiap lima menit, paling banyak lima kali. Backup yang tidak pernah dimulai, misalnya karena timer dimatikan, tidak dikabarkan.
 
@@ -233,7 +233,7 @@ journalctl -u 'arta-gagal@*' -n 20 --no-pager
 **Pemantau.** Dianggap mati setelah tujuh percobaan selama sekitar empat menit gagal. Selama mati, setiap pemeriksaan yang gagal bisa mengirim email lagi. Batasnya:
 
 - GitHub mengirim emailnya ke [akun yang membuat atau terakhir mengubah jadwalnya](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs), bukan ke `ADMIN_EMAIL`. Pemilik akun itu harus menyalakan email untuk Actions di setelan notifikasi GitHub.
-- Jadwal bisa terlambat atau terlewat saat GitHub sibuk.
+- Jadwal sering terlewat. Pada 25 dan 26 Desember 2026 ia hanya berjalan empat kali dalam sekitar 15 jam, dengan jarak empat sampai tujuh jam. Mati sebentar bisa tidak ketahuan, dan mati lama bisa baru dikabarkan berjam-jam kemudian. Pemantau yang tepat waktu butuh layanan lain dan akun baru; belum diputuskan.
 - Di repo publik, jadwal [dimatikan setelah 60 hari tanpa aktivitas](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Nyalakan lagi di tab Actions.
 
 Mengujinya: tab Actions, Uptime, **Run workflow**, lalu isi alamat yang tidak ada.
