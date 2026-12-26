@@ -4,7 +4,7 @@ Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan F1.0 sampai F9.3: API `v0.10.0` dengan skema 22, web dan APK `v0.10.1`, satu salinan API.
+- Produksi menjalankan F1.0 sampai F9.3: API `v0.10.0` dengan skema 22, web dan APK `v0.10.2`, satu salinan API.
 - M1 sampai M9 selesai dan dirilis; [M9: Kebiasaan](docs/11-kebiasaan.md) pada 2026-12-26. Belum ada milestone berikutnya yang disepakati; usulannya di [roadmap](docs/10-roadmap.md#usulan-belum-disepakati). Memisahkan database ditunda.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
@@ -52,7 +52,7 @@ Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase seles
 - F9.0a **selesai dibuat** (2026-12-26), dirilis di `v0.10.0`: `supports_others` dan `employment` di `/me` (migrasi 21, hanya menambah kolom), yang ikut menentukan [pengali dana darurat](docs/02-domain-rules.md#dana-darurat). Akun yang belum mengisinya mendapat angka yang sama seperti sebelumnya.
 - F9.1 **selesai dibuat** (2026-12-26), dirilis di `v0.10.0`: `/wishes` (migrasi 22, tabel baru), `wishes` di `/sync`, `/me/export`, dan `/overview`, serta jenis `wish` di "perhatian" ([aturannya](docs/02-domain-rules.md#jeda-beli)). Tes memastikan rencana alokasi dan total uang tidak berubah, dan tidak ada tool AI yang membacanya.
 - F9.2 dan F9.3 **selesai dibuat** (2026-12-26), dirilis di `v0.10.0`. Keduanya hanya di aplikasi; API tidak berubah.
-- `v0.10.0` **terpasang 2026-12-26**: API dengan skema 22 dan web, lalu web dan [APK `v0.10.1`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.10.1) di hari yang sama. Sebelum migrasi, backup dibuat, dikirim ke Google Drive, dan pemulihannya diperiksa. Sesudahnya jumlah akun, dompet, transaksi, kategori, persetujuan AI, dan pesan sama; `/health/ready`, `/docs`, penolakan tanpa token, CORS, dan container layanan lain juga diperiksa. Layar M9 di produksi belum dicoba, karena butuh akun yang masuk.
+- `v0.10.0` **terpasang 2026-12-26**: API dengan skema 22 dan web, lalu web dan [APK `v0.10.2`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.10.2) di hari yang sama. Sebelum migrasi, backup dibuat, dikirim ke Google Drive, dan pemulihannya diperiksa. Sesudahnya jumlah akun, dompet, transaksi, kategori, persetujuan AI, dan pesan sama; `/health/ready`, `/docs`, penolakan tanpa token, CORS, dan container layanan lain juga diperiksa. Layar M9 di produksi belum dicoba, karena butuh akun yang masuk.
 - VPS 2026-12-26: 23 paket diperbarui, tanpa memulai ulang container. Kernel `7.0.0-56` baru aktif setelah reboot. Empat paket Docker ditahan, karena memasangnya memulai ulang semua container di VPS, termasuk milik layanan lain. Keduanya menunggu izin pengelola.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
@@ -66,7 +66,7 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` pengguna lalu mendapat pesan bahwa jatah AI habis. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
 2. **[P]** Email uji "backup gagal" dari VPS sudah sampai (2026-12-25). Pemantau dijalankan dengan alamat yang tidak ada pada 2026-12-26 dan gagal seperti seharusnya; pastikan emailnya sampai ([siapa penerimanya](docs/08-deployment.md#pemberitahuan)). GitHub hanya menjalankan jadwalnya beberapa kali sehari, jadi putuskan apakah perlu pemantau lain. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
-3. **[P]** Pakai `v0.10.1` beberapa hari dengan catatan sungguhan: catat beberapa transaksi lewat Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
+3. **[P]** Pakai `v0.10.2` beberapa hari dengan catatan sungguhan: catat beberapa transaksi lewat Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
