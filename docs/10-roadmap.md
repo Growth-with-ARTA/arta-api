@@ -543,7 +543,7 @@ Diminta pengelola 2026-12-25.
 
 **Dari pengelola**
 
-- [ ] Setelah APK-nya dirilis: pastikan notifikasi pukul 20.15 muncul di HP.
+- [x] Setelah APK-nya dirilis: pastikan notifikasi pukul 20.15 muncul di HP (tercatat di riwayat Android, 2026-12-26 pukul 20.15.16).
 
 **Selesai bila:** transaksi lama tercatat tanpa mengubah saldo, dan pengingat muncul di HP sungguhan.
 
@@ -591,7 +591,7 @@ Selesai dibuat 2026-12-25, dirilis di `v0.9.0`. Di laptop, backup yang gagal dan
 **Dari pengelola**
 
 - [x] Email dari [uji email backup](08-deployment.md#pemberitahuan) sampai (dijalankan di VPS 2026-12-25).
-- [ ] Pastikan email dari pemantau sampai saat pemeriksaannya gagal.
+- [x] Pastikan email dari pemantau sampai saat pemeriksaannya gagal (2026-12-27).
 
 **Selesai bila:** ketiga kegagalan itu dibuat dengan sengaja, dan pemberitahuannya sampai.
 

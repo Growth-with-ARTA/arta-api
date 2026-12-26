@@ -233,7 +233,7 @@ journalctl -u 'arta-gagal@*' -n 20 --no-pager
 **Pemantau.** Dianggap mati setelah tujuh percobaan selama sekitar empat menit gagal. Selama mati, setiap pemeriksaan yang gagal bisa mengirim email lagi. Batasnya:
 
 - GitHub mengirim emailnya ke [akun yang membuat atau terakhir mengubah jadwalnya](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs), bukan ke `ADMIN_EMAIL`. Pemilik akun itu harus menyalakan email untuk Actions di setelan notifikasi GitHub.
-- Jadwal sering terlewat. Pada 25 dan 26 Desember 2026 ia hanya berjalan empat kali dalam sekitar 15 jam, dengan jarak empat sampai tujuh jam. Mati sebentar bisa tidak ketahuan, dan mati lama bisa baru dikabarkan berjam-jam kemudian. Pemantau yang tepat waktu butuh layanan lain dan akun baru; belum diputuskan.
+- Jadwal sering terlewat. Pada 25 dan 26 Desember 2026 ia hanya berjalan empat kali dalam sekitar 15 jam, dengan jarak empat sampai tujuh jam. Mati sebentar bisa tidak ketahuan, dan mati lama bisa baru dikabarkan berjam-jam kemudian. Pemantau yang tepat waktu butuh layanan lain dan akun baru; dikesampingkan pengelola 2026-12-27.
 - Di repo publik, jadwal [dimatikan setelah 60 hari tanpa aktivitas](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Nyalakan lagi di tab Actions.
 
 Mengujinya: tab Actions, Uptime, **Run workflow**, lalu isi alamat yang tidak ada.
