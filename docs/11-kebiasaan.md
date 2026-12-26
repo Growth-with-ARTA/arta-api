@@ -112,7 +112,7 @@ Yang diputuskan saat dikerjakan:
 - Rencana tidak dikurangi uang yang sudah dipindahkan, jadi tabungan yang sudah tercatat di periode itu ikut disebutkan.
 - Dompet yang belum ada dibuat bersama transfernya dalam satu ketukan.
 - "Sekali per periode" dihitung per perangkat, juga bila lembarnya dilewati. Gaji dari periode lalu dan yang memakai "Saldo tetap" tidak memunculkannya.
-- Gaji dikenali dari nama kategorinya. Kategori Gaji yang diganti namanya tidak memunculkan lembar ini.
+- Gaji dikenali dari nama kategorinya: yang memuat kata gaji, gajian, upah, honor, honorarium, salary, payroll, atau payday. Nama lain tidak memunculkan lembar ini.
 
 ## F9.3 Tombol mata
 
@@ -129,10 +129,10 @@ Penyamaran dibuat di satu tempat, dan tes menjaga supaya tidak ada layar yang te
 Yang diputuskan saat dikerjakan:
 
 - Isian yang sudah terisi, seperti saat mengubah transaksi, ikut tersamar sampai disentuh untuk diketik.
-- Di teks bebas, yang disamarkan adalah angkanya: "Rp1.500.000", "18rb", "1,5 juta", "25000". Nominal yang ditulis dengan kata, seperti "dua juta", masih terlihat.
+- Di teks bebas, yang disamarkan adalah angkanya: "Rp1.500.000", "18rb", "1,5 juta", "25000". Nominal dengan kata juga, seperti "dua juta lima ratus ribu" dan "sejuta"; tanpa ribu, juta, atau miliar, seperti "lima ratus perak", masih terlihat.
 - Isi notifikasi memang tidak pernah menyebut nominal, jadi tidak ada yang perlu disamarkan.
 - Pilihannya tetap berlaku setelah keluar dari akun.
-- Tombolnya juga ada di kartu judul setiap layar yang memuat nominal (disetujui pengelola 2026-12-26), bukan tombol melayang atau panel tepi.
+- Selain di Beranda, ada tab mata di tepi kanan setiap layar yang memuat nominal (diminta pengelola 2026-12-26). Ia bisa digeser naik turun.
 
 ## Risiko dan ukuran berhasil
 

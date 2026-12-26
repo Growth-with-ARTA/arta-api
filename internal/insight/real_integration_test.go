@@ -33,15 +33,26 @@ func TestRealModel(t *testing.T) {
 	})
 	budi := e.user("budi")
 	// Another shape per run: more food, then a trip, then hardly any income.
-	const runs = 8
-	written := 0
-	for n := range runs {
-		e.record(budi, "expense", budi.food, 137500*(n+1), month(1))
-		if n%3 == 1 {
-			e.record(budi, "income", budi.pay, 1250000, month(2))
+	kinds := []period.Kind{period.Week, period.Month, period.Year, period.Custom}
+	const runs = 6 // of each kind
+	written := map[period.Kind]int{}
+	for i := range runs * len(kinds) {
+		n, kind := i/len(kinds), kinds[i%len(kinds)]
+		if i%len(kinds) == 0 {
+			e.record(budi, "expense", budi.food, 137500*(n+1), month(1))
+			if n%3 == 1 {
+				e.record(budi, "income", budi.pay, 1250000, month(2))
+			}
 		}
-		p := period.Containing(month(1), 1)
-		facts, err := e.insights.books.FactsOf(context.Background(), budi.id, period.Month, p)
+		day, err := period.DateIn(month(1), "Asia/Jakarta")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := kind.Around(day, 1)
+		if kind == period.Custom {
+			p = period.Period{Start: day, End: day.AddDate(0, 0, 9)}
+		}
+		facts, err := e.insights.books.FactsOf(context.Background(), budi.id, kind, p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,17 +61,19 @@ func TestRealModel(t *testing.T) {
 			t.Fatal(err)
 		}
 		start := time.Now()
-		text, reply, err := write(context.Background(), allowed, period.Month, p, facts)
+		text, reply, err := write(context.Background(), allowed, kind, p, facts)
 		if err != nil && !errors.Is(err, errRejected) {
 			t.Fatal(err)
 		}
 		if err == nil {
-			written++
+			written[kind]++
 		}
-		t.Logf("%s, %d tokens in, %d out, USD %.6f, %v\n%+v", time.Since(start).Round(time.Millisecond), reply.TokensIn, reply.TokensOut, reply.CostUSD, err, text)
+		t.Logf("%s: %s, %d tokens in, %d out, USD %.6f, %v\n%+v", kind, time.Since(start).Round(time.Millisecond), reply.TokensIn, reply.TokensOut, reply.CostUSD, err, text)
 	}
-	t.Logf("%d of %d written", written, runs)
-	if written < runs-1 {
-		t.Errorf("only %d of %d pass the check", written, runs)
+	for _, kind := range kinds {
+		t.Logf("SKOR %s %d/%d", kind, written[kind], runs)
+		if written[kind] < runs-1 {
+			t.Errorf("%s: only %d of %d pass the check", kind, written[kind], runs)
+		}
 	}
 }

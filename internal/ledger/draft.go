@@ -294,6 +294,9 @@ func (n names) draft(u understood, old *Draft, said string, alone bool, today ti
 		from, to := sides(part)
 		d.AccountID = n.side(d.AccountID, u.Account, from, part)
 		d.ToAccountID = n.side(d.ToAccountID, u.ToAccount, to, part)
+		if d.ToAccountID == nil && d.AccountID != nil && from != "" && to == "" {
+			d.ToAccountID = n.paid(part)
+		}
 		if d.AccountID != nil && d.ToAccountID != nil && *d.AccountID == *d.ToAccountID {
 			d.ToAccountID = nil
 		}
@@ -475,6 +478,20 @@ func (n names) side(before *string, account, segment, part string) *string {
 		}
 	}
 	return before
+}
+
+// paid returns the wallet in "bayar kartu kredit 500rb dari mandiri", which the
+// model sometimes leaves out: the one named in full before "dari".
+func (n names) paid(part string) *string {
+	before := part[:direction.FindStringIndex(part)[0]]
+	i, _ := n.meant(before, before)
+	if i < 0 {
+		return nil
+	}
+	if _, whole := overlap(n.wallets[i].Fields.Name, spansOf(before)); !whole {
+		return nil
+	}
+	return &n.wallets[i].ID
 }
 
 // only tells whether a text names no wallet but wallet i.
