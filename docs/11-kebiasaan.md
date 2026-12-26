@@ -53,7 +53,7 @@ Rujukan di atas adalah ringkasan pihak lain, bukan teks bukunya. ARTA mengambil 
 **Layar "Ke mana uang saya"**, dibuka dari kartu di Beranda. Isinya, untuk satu periode:
 
 1. Pengeluaran per kategori: jumlah uang, berapa kali, dan perubahan dari periode sebelumnya.
-2. **Kecil tetapi sering:** pengeluaran di bawah batas kecil yang muncul minimal 3 kali, dikelompokkan menurut merchant, atau kategori bila merchant kosong. Batas kecil adalah 1% rata-rata pendapatan, atau Rp50.000 bila rata-ratanya belum ada.
+2. **Kecil tetapi sering:** pengeluaran paling besar sebatas "kecil" yang muncul minimal 3 kali, dikelompokkan menurut merchant, atau kategori bila merchant kosong. Batas kecil adalah 1% rata-rata pendapatan, dan minimal Rp50.000 ([aturannya](02-domain-rules.md#ke-mana-uang-pergi)). Batas bawahnya ditambahkan saat dikerjakan: dengan pendapatan Rp3.000.000, 1% hanya Rp30.000 dan banyak jajan akan terlewat.
 3. **Belum tercatat:** selisih dari cocokkan saldo, supaya pengguna tahu seberapa lengkap jawabannya.
 
 Contoh fiktif: "Kopi, 14 kali, Rp310.000".

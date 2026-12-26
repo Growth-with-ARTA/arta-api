@@ -210,6 +210,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 		"GET /overview":              {{status: 200}},
 		"GET /analysis/health":       {{status: 200}},
 		"GET /analysis/benchmark":    {{status: 200}},
+		"GET /analysis/spending":     {{status: 200}},
 		"GET /analysis/ladder":       {{status: 200}},
 		"GET /analysis/allocation":   {{status: 200}},
 		"POST /analysis/compounding": {{status: 200, body: object{"user_id": id}}},

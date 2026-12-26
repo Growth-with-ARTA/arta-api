@@ -6,7 +6,7 @@ Dana darurat adalah uang yang disimpan khusus untuk hal tidak terduga, misalnya 
 
 ## Berapa targetnya
 
-Target dana darurat di ARTA adalah pengali dikali basis. Pengali 3 sampai 6: bawaan lajang 3, menikah 4, punya anak 6, dan bisa Anda ubah. Basis bawaan rata-rata kebutuhan per periode dari paling banyak tiga periode yang sudah berakhir; bisa diganti rata-rata pendapatan.
+Target dana darurat di ARTA adalah pengali dikali basis. Pengali 3 sampai 6 dan bisa Anda ubah. Bawaannya 3; menjadi 4 bila menikah, menanggung orang lain seperti orang tua, atau karyawan kontrak; menjadi 6 bila punya anak, pekerja lepas, atau punya usaha. Basis bawaan rata-rata kebutuhan per periode dari paling banyak tiga periode yang sudah berakhir; bisa diganti rata-rata pendapatan.
 
 ## Rp10 juta pertama
 

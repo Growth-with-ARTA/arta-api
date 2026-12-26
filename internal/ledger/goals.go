@@ -340,15 +340,16 @@ func savedPerGoal(ctx context.Context, q querier, userID string) (map[string]int
 
 func emergencyTarget(ctx context.Context, q querier, userID string, current period.Period, zone string) (*emergencyFigures, error) {
 	var out emergencyFigures
-	var married, children bool
+	var married, children, supports bool
+	var employment string
 	var chosen sql.NullInt64
 	err := q.QueryRowContext(ctx, `SELECT coalesce(marital_status = 'married', false), coalesce(has_children, false),
-			emergency_multiplier, emergency_basis FROM users WHERE id = $1`, userID).
-		Scan(&married, &children, &chosen, &out.Basis)
+			coalesce(supports_others, false), coalesce(employment, ''), emergency_multiplier, emergency_basis FROM users WHERE id = $1`, userID).
+		Scan(&married, &children, &supports, &employment, &chosen, &out.Basis)
 	if err != nil {
 		return nil, err
 	}
-	out.Multiplier = analysis.EmergencyMultiplier(married, children)
+	out.Multiplier = analysis.EmergencyMultiplier(married, children, supports, employment)
 	if chosen.Valid {
 		out.Multiplier = int(chosen.Int64)
 	}

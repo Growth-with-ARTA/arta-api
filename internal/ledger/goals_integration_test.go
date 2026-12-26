@@ -198,6 +198,12 @@ func TestEmergencyFund(t *testing.T) {
 	b.post(with(b.expense(1000), object{"occurred_at": "2026-09-20T03:00:00Z", "skip_balance": true}))
 	want(3, 1500000, 4500000)
 	me := func(changes object) object { t.Helper(); return b.do(200, "PATCH", "/me", b.token, changes) }
+	me(object{"supports_others": true})
+	want(4, 1500000, 6000000)
+	me(object{"supports_others": false, "employment": "freelance"})
+	want(6, 1500000, 9000000)
+	me(object{"employment": ""})
+	want(3, 1500000, 4500000)
 	me(object{"marital_status": "married", "has_children": false})
 	want(4, 1500000, 6000000)
 	me(object{"has_children": true, "plans_children": false})

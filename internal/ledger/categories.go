@@ -22,7 +22,8 @@ var defaultCategories = func() []category {
 	}{
 		{"expense", "needs", []string{"Makan & Minum", "Transportasi", "Tempat Tinggal", "Tagihan & Langganan",
 			"Kesehatan", "Pendidikan", "Keluarga", "Sedekah & Donasi"}},
-		{"expense", "wants", []string{"Belanja", "Hiburan", "Hobi", "Lainnya"}},
+		{"expense", "wants", []string{"Pakaian & Aksesori", "Gadget & Elektronik", "Perawatan Diri",
+			"Rumah & Perabot", "Belanja", "Hiburan", "Hobi", "Lainnya"}},
 		{"income", "", []string{"Gaji", "Bonus/THR", "Freelance", "Lainnya"}},
 	} {
 		for _, name := range group.names {

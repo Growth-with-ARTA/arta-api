@@ -29,9 +29,20 @@ func TestEmergencyFund(t *testing.T) {
 			t.Errorf("%d and %d = %d, want %d", c.emergency, c.buffer, got, c.want)
 		}
 	}
-	if EmergencyMultiplier(false, false) != 3 || EmergencyMultiplier(true, false) != 4 ||
-		EmergencyMultiplier(true, true) != 6 || EmergencyMultiplier(false, true) != 6 {
-		t.Error("multipliers")
+	for _, c := range []struct {
+		married, children, supports bool
+		employment                  string
+		want                        int
+	}{
+		{want: 3}, {married: true, want: 4}, {married: true, children: true, want: 6}, {children: true, want: 6},
+		{supports: true, want: 4}, {employment: "employee", want: 3}, {employment: "contract", want: 4},
+		{employment: "freelance", want: 6}, {employment: "business", want: 6}, {employment: "student", want: 3},
+		{employment: "none", want: 3}, {married: true, employment: "business", want: 6},
+		{children: true, employment: "contract", want: 6},
+	} {
+		if got := EmergencyMultiplier(c.married, c.children, c.supports, c.employment); got != c.want {
+			t.Errorf("%+v = %d", c, got)
+		}
 	}
 }
 

@@ -35,6 +35,7 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'email', email, 'display_name', display_name, 'registered_at', created_at,
 				'email_verified_at', email_verified_at, 'timezone', timezone, 'period_start_day', period_start_day,
 				'marital_status', marital_status, 'has_children', has_children, 'plans_children', plans_children,
+				'supports_others', supports_others, 'employment', employment,
 				'emergency_basis', emergency_basis, 'emergency_multiplier', emergency_multiplier,
 				'gender', gender, 'birth_place', birth_place, 'birth_date', birth_date,
 				'ai_enabled', ai_enabled, 'ai_consent_at', ai_consent_at)

@@ -234,14 +234,14 @@ func TestCategories(t *testing.T) {
 	budi := e.user("budi") // Made without any category, like the accounts from before.
 	list := func() []any { return e.do(200, "GET", "/categories", budi, nil)["items"].([]any) }
 	items := list()
-	if len(items) != 16 || len(list()) != 16 {
+	if len(items) != 20 || len(list()) != 20 {
 		t.Fatalf("%d default categories", len(items))
 	}
 	food := items[0].(object)
 	if food["name"] != "Makan & Minum" || food["type"] != "expense" || food["bucket"] != "needs" {
 		t.Fatalf("first = %v", food)
 	}
-	if salary := items[12].(object); salary["name"] != "Gaji" || salary["bucket"] != nil {
+	if salary := items[16].(object); salary["name"] != "Gaji" || salary["bucket"] != nil {
 		t.Fatalf("salary = %v", salary)
 	}
 	path := "/categories/" + food["id"].(string)
@@ -268,7 +268,7 @@ func TestCategories(t *testing.T) {
 	if _, err := e.db.Exec(`UPDATE categories SET archived_at = now()`); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(list()); n != 19 {
+	if n := len(list()); n != 23 {
 		t.Fatalf("%d categories after archiving all", n)
 	}
 }
@@ -278,7 +278,7 @@ func TestSync(t *testing.T) {
 	budi := e.user("budi")
 
 	first := e.sync(budi, "0")
-	if len(rows(first, "categories")) != 16 || len(rows(first, "accounts")) != 0 || first["has_more"] != false ||
+	if len(rows(first, "categories")) != 20 || len(rows(first, "accounts")) != 0 || first["has_more"] != false ||
 		first["reset"] != false || first["me"].(object)["display_name"] != "budi" {
 		t.Fatalf("first = %v", first)
 	}
@@ -302,7 +302,7 @@ func TestSync(t *testing.T) {
 	}
 
 	// Small pages bring every row exactly once.
-	for _, limit := range []int{1, 3, 16, 17} {
+	for _, limit := range []int{1, 3, 20, 21} {
 		seen, cursor, more := map[string]int{}, "0", true
 		for more {
 			page := e.do(200, "GET", fmt.Sprintf("/sync?cursor=%s&limit=%d", cursor, limit), budi, nil)
@@ -318,13 +318,13 @@ func TestSync(t *testing.T) {
 				t.Errorf("limit %d brought %s %d times", limit, id, n)
 			}
 		}
-		if len(seen) != 17 || cursor != next["cursor"] {
+		if len(seen) != 21 || cursor != next["cursor"] {
 			t.Errorf("limit %d: %d rows, cursor %s", limit, len(seen), cursor)
 		}
 	}
 
 	// A device that is ahead of a restored database starts over.
-	if ahead := e.sync(budi, "9999"); ahead["reset"] != true || len(rows(ahead, "categories")) != 16 {
+	if ahead := e.sync(budi, "9999"); ahead["reset"] != true || len(rows(ahead, "categories")) != 20 {
 		t.Fatalf("ahead = %v", ahead)
 	}
 	for _, query := range []string{"cursor=-1", "cursor=x", "limit=0", "limit=1001"} {
@@ -372,7 +372,7 @@ func TestSyncDuringWrites(t *testing.T) {
 		}
 		pull()
 	}
-	if want := writers*each + 16; len(seen) != want {
+	if want := writers*each + 20; len(seen) != want {
 		t.Fatalf("the device has %d of %d rows", len(seen), want)
 	}
 }

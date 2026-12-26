@@ -68,7 +68,8 @@ Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.9.0`.
 | 🟢 Selesai | F8.1 | Uji beban | |
 | 🟢 Selesai | F8.2 | Dua salinan API | |
 | | **M9** | **[Kebiasaan](11-kebiasaan.md)** | |
-| 🔴 Belum | F9.0 | Ke mana uang saya | |
+| 🟢 Selesai | F9.0 | Ke mana uang saya | |
+| 🟢 Selesai | F9.0a | Pengenalan dan ARTA Maxxing | |
 | 🔴 Belum | F9.1 | Jeda beli | |
 | 🔴 Belum | F9.2 | Hari gajian | |
 | 🔴 Belum | F9.3 | Tombol mata | |
@@ -78,6 +79,8 @@ Fase hijau yang masih perlu dicek di keadaan sungguhan:
 - F6.3: pengingat pukul 20.15 muncul di HP.
 - F7.0 dan F7.1: draf dari Tanya ARTA di HP.
 - F8.0: email dari pemantau saat pemeriksaannya gagal.
+- F9.0: draf dan jawaban diukur ulang dengan model sungguhan, dan layarnya dicoba di HP.
+- F9.0a: pengenalan dan ARTA Maxxing dicoba di HP.
 
 ## M1: Fondasi dan akun
 
@@ -614,17 +617,26 @@ Rancangan 2026-12-26: [alasan dan rinciannya](11-kebiasaan.md). Urutannya disetu
 
 **arta-api**
 
-- [ ] Empat kategori belanja baru untuk akun baru, dan cara menambahkannya ke akun lama atas permintaan pengguna.
-- [ ] Rincian satu periode: per kategori dengan jumlah kali dan perubahan, kecil tetapi sering, dan belum tercatat.
+- [x] Empat kategori belanja baru untuk akun baru, dan cara menambahkannya ke akun lama atas permintaan pengguna. Akun lama memakai `POST /categories` yang sudah ada.
+- [x] Rincian satu periode: per kategori dengan jumlah kali dan perubahan, kecil tetapi sering, dan belum tercatat (`GET /analysis/spending`).
 - [ ] Ukur ulang set uji draf dan jawaban, karena daftar kategorinya bertambah. Memakai model sungguhan, jadi minta izin dulu.
 
 **arta-app**
 
-- [ ] Layar "Ke mana uang saya" dari kartu di Beranda.
-- [ ] Tawaran "Pecah Belanja?" dan memindahkan beberapa transaksi sekaligus.
-- [ ] Kategori yang sering dipakai tampil di depan di lembar Catat.
+- [x] Layar "Ke mana uang saya" dari kartu di Beranda.
+- [x] Tawaran "Pecah Belanja?" dan memindahkan beberapa transaksi sekaligus.
+- [x] Kategori yang sering dipakai tampil di depan di lembar Catat.
 
 **Selesai bila:** pengguna bisa menyebut tiga pos pengeluaran terbesarnya dan pengeluaran kecil yang paling sering, dari Beranda, tanpa chat.
+
+### F9.0a Pengenalan dan ARTA Maxxing
+
+Diminta pengelola 2026-12-26, sebelum F9.1. Alurnya ada di [arta-app](https://github.com/Growth-with-ARTA/arta-app/blob/main/docs/02-user-flows.md#p-pengenalan-dan-arta-maxxing).
+
+- [x] Pengenalan sebelum masuk, sekali per perangkat, bisa dilewati dan dibuka lagi dari Akun.
+- [x] ARTA Maxxing di Akun: yang sudah dan belum terisi, beserta alasannya.
+- [x] Tanggungan lain dan pekerjaan di `/me` (migrasi 21), dipakai pengali dana darurat.
+- [x] Umur disebut di hasil Simulator.
 
 ### F9.1 Jeda beli
 

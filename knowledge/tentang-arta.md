@@ -6,11 +6,11 @@ ARTA adalah aplikasi pencatat keuangan pribadi untuk Android dan web, dibuat dan
 
 ## Menghubungi ARTA dan melaporkan masalah
 
-Alamat emailnya ada di Akun, "Kebijakan privasi", bagian "Hubungi ARTA". Belum ada menu bantuan atau obrolan dengan petugas di aplikasi.
+Alamat emailnya ada di Akun, "Kebijakan privasi", bagian "Hubungi ARTA". Cara memakai aplikasi bisa dibaca di Akun, "Cara memakai ARTA". Belum ada obrolan dengan petugas di aplikasi.
 
 ## Data profil: umur, jenis kelamin, dan keluarga
 
-Tanggal lahir, tempat lahir, dan jenis kelamin opsional, disimpan hanya bila Anda mengisinya di Akun, "Profil dan periode". Gunanya untuk sapaan dan menampilkan umur di Akun. Data itu tidak dikirim ke Tanya ARTA, jadi jawabannya tidak berbeda menurut umur atau jenis kelamin. Status keluarga dipakai untuk menentukan pengali dana darurat.
+Tanggal lahir, tempat lahir, dan jenis kelamin opsional, disimpan hanya bila Anda mengisinya di Akun, "Profil dan periode". Gunanya untuk sapaan dan menampilkan umur di Akun. Data itu tidak dikirim ke Tanya ARTA, jadi jawabannya tidak berbeda menurut umur atau jenis kelamin. Status keluarga, tanggungan lain, dan status pekerjaan juga opsional, dan dipakai untuk menentukan pengali dana darurat. Yang belum diisi terlihat di Akun, "ARTA Maxxing", bersama alasannya.
 
 ## Data yang dikirim ke AI
 

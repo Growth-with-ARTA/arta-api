@@ -42,6 +42,7 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g.GET("/overview", s.overview)
 	g.GET("/analysis/health", s.health)
 	g.GET("/analysis/benchmark", s.benchmark)
+	g.GET("/analysis/spending", s.spending)
 	g.GET("/analysis/ladder", s.ladder)
 	g.GET("/analysis/allocation", s.allocation)
 	g.POST("/analysis/compounding", httpx.Handle(s.log, s.compounding))

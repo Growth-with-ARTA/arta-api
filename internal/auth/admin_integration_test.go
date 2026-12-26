@@ -154,12 +154,19 @@ func TestProfile(t *testing.T) {
 	if acc["gender"] != "male" || acc["birth_place"] != "Bandung" || acc["birth_date"] != "1998-02-28" || acc["age"].(float64) < 28 {
 		t.Fatalf("after the person = %v", acc)
 	}
-	for _, bad := range []string{`"gender": "x"`, `"birth_date": "3000-01-01"`, `"birth_date": "1998-02-30"`, `"birth_place": "a\nb"`} {
+	for _, bad := range []string{`"gender": "x"`, `"birth_date": "3000-01-01"`, `"birth_date": "1998-02-30"`, `"birth_place": "a\nb"`, `"employment": "x"`} {
 		patch(`{`+bad+`}`, 422, "validation_failed")
 	}
 	acc = patch(`{"gender": "", "birth_place": "", "birth_date": ""}`, 200, "")
 	if acc["gender"] != nil || acc["birth_place"] != nil || acc["birth_date"] != nil || acc["age"] != nil {
 		t.Fatalf("after clearing = %v", acc)
+	}
+	acc = patch(`{"employment": "freelance", "supports_others": false}`, 200, "")
+	if acc["employment"] != "freelance" || acc["supports_others"] != false {
+		t.Fatalf("after the situation = %v", acc)
+	}
+	if acc = patch(`{"employment": ""}`, 200, ""); acc["employment"] != nil || acc["supports_others"] != false {
+		t.Fatalf("after clearing the employment = %v", acc)
 	}
 	patch(`{"period_start_day": "25"}`, 400, "invalid_json")
 	e.send("PATCH", "/me", "", `{}`, 401, "invalid_session", nil)

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -33,6 +34,8 @@ type account struct {
 	MaritalStatus       *string `json:"marital_status"`
 	HasChildren         *bool   `json:"has_children"`
 	PlansChildren       *bool   `json:"plans_children"`
+	SupportsOthers      *bool   `json:"supports_others"` // parents, siblings and so on
+	Employment          *string `json:"employment"`
 	EmergencyBasis      string  `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // null: ARTA chooses
 
@@ -48,14 +51,15 @@ type account struct {
 
 const accountColumns = `id, email, display_name, period_start_day, timezone,
 	marital_status, has_children, plans_children, emergency_basis, emergency_multiplier,
-	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled`
+	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled, supports_others, employment`
 
 func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	var acc account
 	var zone string
 	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone,
 		&acc.MaritalStatus, &acc.HasChildren, &acc.PlansChildren, &acc.EmergencyBasis, &acc.EmergencyMultiplier,
-		&acc.Gender, &acc.BirthPlace, &acc.BirthDate, &acc.AIEnabled); err != nil {
+		&acc.Gender, &acc.BirthPlace, &acc.BirthDate, &acc.AIEnabled,
+		&acc.SupportsOthers, &acc.Employment); err != nil {
 		return account{}, err
 	}
 	today, err := period.DateIn(time.Now(), zone)
@@ -135,6 +139,8 @@ func Me(c *gin.Context) any { return current(c) }
 
 func me(c *gin.Context) { c.JSON(http.StatusOK, current(c)) }
 
+var employments = []string{"employee", "contract", "freelance", "business", "student", "none"}
+
 // profile holds the fields to change; the others stay as they are.
 type profile struct {
 	DisplayName         *string `json:"display_name"`
@@ -142,6 +148,8 @@ type profile struct {
 	MaritalStatus       *string `json:"marital_status"`
 	HasChildren         *bool   `json:"has_children"`
 	PlansChildren       *bool   `json:"plans_children"`
+	SupportsOthers      *bool   `json:"supports_others"`
+	Employment          *string `json:"employment"` // an empty text clears it
 	EmergencyBasis      *string `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // 0: let ARTA choose
 	// An empty text clears these three.
@@ -160,6 +168,9 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 	}
 	if m := in.MaritalStatus; m != nil && *m != "single" && *m != "married" {
 		fields["marital_status"] = "Pilih lajang atau menikah."
+	}
+	if e := in.Employment; e != nil && *e != "" && !slices.Contains(employments, *e) {
+		fields["employment"] = "Pilih salah satu pekerjaan."
 	}
 	if b := in.EmergencyBasis; b != nil && *b != "expense" && *b != "income" {
 		fields["emergency_basis"] = "Pilih kebutuhan atau pendapatan."
@@ -191,10 +202,12 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 			plans_children = coalesce($6, plans_children), emergency_basis = coalesce($7, emergency_basis),
 			emergency_multiplier = nullif(coalesce($8, emergency_multiplier), 0),
 			gender = nullif(coalesce($9, gender), ''), birth_place = nullif(coalesce($10, birth_place), ''),
-			birth_date = nullif(coalesce($11, birth_date::text), '')::date, updated_at = now()
+			birth_date = nullif(coalesce($11, birth_date::text), '')::date,
+			supports_others = coalesce($12, supports_others),
+			employment = nullif(coalesce($13, employment), ''), updated_at = now()
 		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay,
 		in.MaritalStatus, in.HasChildren, in.PlansChildren, in.EmergencyBasis, in.EmergencyMultiplier,
-		in.Gender, in.BirthPlace, in.BirthDate))
+		in.Gender, in.BirthPlace, in.BirthDate, in.SupportsOthers, in.Employment))
 }
 
 // setAIConsent keeps the moment of the last agreement, also after it is

@@ -36,6 +36,7 @@ type Transaction struct {
 	Amount, Fee int64
 	Bucket      string // of an expense: "needs" or "wants"
 	CategoryID  string // "" for a transfer or an adjustment
+	Merchant    string
 	From, To    Wallet // To is empty unless it is a transfer
 }
 

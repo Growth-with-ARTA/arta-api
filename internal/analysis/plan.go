@@ -29,12 +29,13 @@ func EmergencyFund(emergency, buffer int64) int64 {
 }
 
 // EmergencyMultiplier is how many periods the fund should last when the user
-// did not choose a number.
-func EmergencyMultiplier(married, children bool) int {
+// did not choose a number: more when others depend on them, or when their
+// income may stop or go up and down. What the user did not say counts as no.
+func EmergencyMultiplier(married, children, supportsOthers bool, employment string) int {
 	switch {
-	case children:
+	case children, employment == "freelance", employment == "business":
 		return 6
-	case married:
+	case married, supportsOthers, employment == "contract":
 		return 4
 	}
 	return 3

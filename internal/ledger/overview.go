@@ -148,9 +148,10 @@ func (a account) lastKnown(zone string) (time.Time, error) {
 	return compared, err
 }
 
+// within returns the transactions of a period, the newest first.
 func within(ctx context.Context, q querier, userID string, p period.Period, zone string) ([]analysis.Transaction, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), coalesce(t.category_id::text, ''), a.role, a.counts_as_need,
+		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), coalesce(t.category_id::text, ''), t.merchant, a.role, a.counts_as_need,
 			coalesce(b.role, ''), coalesce(b.counts_as_need, false)
 		FROM transactions t
 		JOIN accounts a ON a.user_id = t.user_id AND a.id = t.account_id
@@ -158,7 +159,8 @@ func within(ctx context.Context, q querier, userID string, p period.Period, zone
 		LEFT JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id
 		WHERE t.user_id = $1 AND t.deleted_at IS NULL
 			AND t.occurred_at >= $2::date::timestamp AT TIME ZONE $4
-			AND t.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE $4`,
+			AND t.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE $4
+		ORDER BY t.occurred_at DESC, t.id`,
 		userID, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly), zone)
 	if err != nil {
 		return nil, err
@@ -167,7 +169,7 @@ func within(ctx context.Context, q querier, userID string, p period.Period, zone
 	var out []analysis.Transaction
 	for rows.Next() {
 		var t analysis.Transaction
-		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.CategoryID, &t.From.Role, &t.From.CountsAsNeed,
+		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.CategoryID, &t.Merchant, &t.From.Role, &t.From.CountsAsNeed,
 			&t.To.Role, &t.To.CountsAsNeed); err != nil {
 			return nil, err
 		}

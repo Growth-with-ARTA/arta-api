@@ -108,8 +108,10 @@ Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28.
 Kategori pengeluaran punya kelompok `needs` (kebutuhan) atau `wants` (keinginan). Kelompok bisa diubah pengguna.
 
 Bawaan kebutuhan: Makan & Minum, Transportasi, Tempat Tinggal, Tagihan & Langganan, Kesehatan, Pendidikan, Keluarga, Sedekah & Donasi.
-Bawaan keinginan: Belanja, Hiburan, Hobi, Lainnya.
+Bawaan keinginan: Pakaian & Aksesori, Gadget & Elektronik, Perawatan Diri, Rumah & Perabot, Belanja, Hiburan, Hobi, Lainnya.
 Bawaan pemasukan: Gaji, Bonus/THR, Freelance, Lainnya.
+
+Akun dari sebelum F9.0 tidak mendapat empat kategori belanja yang pertama dengan sendirinya. Aplikasi menawarkannya sekali, dan transaksi lama tetap di Belanja sampai pengguna memindahkannya.
 
 Tabungan bukan kategori. Tabungan dihitung dari pergerakan dompet.
 
@@ -142,6 +144,16 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
 - Nominal pembanding adalah 50%, 30%, dan 20% dari pendapatan periode itu, dibulatkan ke rupiah; tabungan mendapat sisa pembulatannya supaya ketiganya berjumlah sama dengan pendapatan.
 - Rincian memuat pengeluaran per kategori, semua biaya admin dan bunga sebagai satu baris kebutuhan, dan pembayaran utang yang dihitung sebagai kebutuhan. Jumlahnya selalu sama dengan kebutuhan dan keinginan di atas.
 - Periode sebelumnya ditampilkan sebagai banding bila ada catatan di sana. Yang hanya ada di periode sebelumnya ikut di rincian dengan nominal 0. Kelompok kategori yang dipakai adalah kelompoknya sekarang, juga untuk periode lalu.
+
+## Ke mana uang pergi
+
+Untuk periode berjalan, dan periode sebelumnya bila ada catatan di sana:
+
+- **Total** = kebutuhan + keinginan dari [50/30/20](#503020). Rinciannya sama, ditambah jumlah transaksi, dan persentasenya terhadap total ini.
+- **Kecil** adalah pengeluaran yang nominalnya, tanpa biaya admin, paling besar 1% rata-rata pendapatan tiga periode tertutup terakhir. Batasnya tidak pernah di bawah Rp50.000, juga saat rata-ratanya belum ada.
+- **Kecil tetapi sering** adalah yang muncul minimal 3 kali dalam periode itu, dikelompokkan menurut merchant tanpa membedakan huruf besar dan spasi. Yang merchant-nya kosong dikelompokkan menurut kategori. Tampil paling banyak 10, dari yang paling sering, lalu yang jumlah uangnya terbesar.
+- **Belum tercatat** sama dengan uang keluar dari penyesuaian saldo di 50/30/20. Ia tidak masuk total.
+- Periode sebelumnya dihitung penuh, bukan sampai tanggal yang sama, dan layarnya mengatakannya.
 
 ## Indikator kesehatan
 
@@ -215,7 +227,15 @@ target           = pengali × basis
 
 `darurat_dihitung` dipakai sama di indikator, tujuan dana darurat, dan tangga 3, sehingga Rp10 juta dari tangga 1 tidak dihitung dua kali. Layar menjelaskannya dalam satu baris: "Rp10 juta pertama dihitung untuk tangga 1; sisanya dana darurat."
 
-- `pengali` 3 sampai 6, disimpan per pengguna. Default: lajang 3, menikah 4, punya anak 6.
+- `pengali` 3 sampai 6, disimpan per pengguna. Default-nya yang terbesar dari yang berlaku; yang belum diisi dianggap tidak berlaku:
+
+  | Keadaan | Pengali |
+  |---|---|
+  | lajang, karyawan tetap, pelajar, tidak bekerja | 3 |
+  | menikah, menanggung orang lain (misalnya orang tua), karyawan kontrak | 4 |
+  | punya anak, pekerja lepas, punya usaha | 6 |
+
+  Status keluarga berasal dari 7 Tangga. Tanggungan lain dan pekerjaan adalah tambahan ARTA (2026-12-26), karena pendapatannya bisa berhenti atau naik turun.
 - `basis` default: rata-rata kebutuhan per periode. Pilihan lain: rata-rata pendapatan (lihat catatan di 7 Tangga).
 - Rata-ratanya dari paling banyak tiga periode terakhir yang sudah berakhir, tidak lebih awal dari transaksi pertama. Kurang dari tiga: target tetap tampil dengan keterangan "data belum lengkap".
 - Belum ada periode tertutup, atau jumlahnya nol: tampilkan "belum bisa dihitung".

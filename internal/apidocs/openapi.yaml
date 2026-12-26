@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.14.0
+  version: 0.16.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -615,6 +615,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Benchmark"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/analysis/spending:
+    get:
+      tags: [analysis]
+      operationId: getSpending
+      summary: Ke mana uang pergi
+      description: >-
+        Periode berjalan, lalu periode sebelumnya bila ada catatan di sana.
+        Isinya rincian pengeluaran, pengeluaran kecil yang sering muncul, dan
+        selisih saldo yang belum tercatat.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Pengeluaran per periode, yang terbaru dulu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [periods]
+                properties:
+                  periods:
+                    type: array
+                    minItems: 1
+                    maxItems: 2
+                    items:
+                      $ref: "#/components/schemas/Spending"
         "401":
           $ref: "#/components/responses/SignedOut"
         "500":
@@ -2701,7 +2731,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
+      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, supports_others, employment, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
       properties:
         id:
           type: string
@@ -2726,6 +2756,17 @@ components:
         plans_children:
           type: [boolean, "null"]
           examples: [true]
+        supports_others:
+          type: [boolean, "null"]
+          description: Menanggung orang lain selain pasangan dan anak, misalnya orang tua.
+          examples: [true]
+        employment:
+          type: [string, "null"]
+          enum: [employee, contract, freelance, business, student, none, null]
+          description: >-
+            Karyawan tetap, karyawan kontrak, pekerja lepas, punya usaha,
+            pelajar, atau tidak bekerja. Ikut menentukan pengali dana darurat.
+          examples: [contract]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -2733,7 +2774,7 @@ components:
           examples: [expense]
         emergency_multiplier:
           type: [integer, "null"]
-          description: Null berarti mengikuti status keluarga.
+          description: Null berarti mengikuti keluarga, tanggungan, dan pekerjaan.
           examples: [null]
         gender:
           type: [string, "null"]
@@ -3118,6 +3159,14 @@ components:
         plans_children:
           type: boolean
           examples: [true]
+        supports_others:
+          type: boolean
+          examples: [true]
+        employment:
+          type: string
+          enum: [employee, contract, freelance, business, student, none, ""]
+          description: Teks kosong menghapus isinya.
+          examples: [contract]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -3125,7 +3174,7 @@ components:
           examples: [expense]
         emergency_multiplier:
           type: integer
-          description: 3 sampai 6, atau 0 untuk mengikuti status keluarga.
+          description: 3 sampai 6, atau 0 untuk mengikuti keluarga, tanggungan, dan pekerjaan.
           examples: [4]
         gender:
           type: string
@@ -4165,37 +4214,7 @@ components:
             sama dengan bagiannya di periode sebelumnya. Yang hanya ada di
             periode sebelumnya ikut dengan `amount` 0.
           items:
-            type: object
-            required: [kind, category_id, bucket, amount, percent, previous]
-            properties:
-              kind:
-                type: string
-                enum: [category, fee, debt]
-                description: >-
-                  `fee`: semua biaya admin dan bunga. `debt`: pembayaran utang
-                  yang dihitung sebagai kebutuhan.
-              category_id:
-                type: [string, "null"]
-                format: uuid
-                description: Hanya untuk `category`.
-                examples: [7f1c2a9e-0000-4000-8000-000000000021]
-              bucket:
-                type: string
-                enum: [needs, wants]
-              amount:
-                type: integer
-                format: int64
-                minimum: 0
-                examples: [900000]
-              percent:
-                type: [integer, "null"]
-                description: Bagian dari `income`, dibulatkan. Null bila belum ada pemasukan.
-                examples: [17]
-              previous:
-                type: [integer, "null"]
-                format: int64
-                description: Nominal di periode sebelumnya. Null bila `previous` periodenya null.
-                examples: [1150000]
+            $ref: "#/components/schemas/Piece"
         previous:
           type: [object, "null"]
           description: Periode sebelumnya. Null bila tidak ada catatan di sana.
@@ -4205,6 +4224,125 @@ components:
               $ref: "#/components/schemas/Period"
             summary:
               $ref: "#/components/schemas/Summary"
+    Piece:
+      type: object
+      description: Satu isi dari kebutuhan atau keinginan.
+      required: [kind, category_id, bucket, amount, percent, count, previous]
+      properties:
+        kind:
+          type: string
+          enum: [category, fee, debt]
+          description: >-
+            `fee`: semua biaya admin dan bunga. `debt`: pembayaran utang yang
+            dihitung sebagai kebutuhan.
+        category_id:
+          type: [string, "null"]
+          format: uuid
+          description: Hanya untuk `category`.
+          examples: [7f1c2a9e-0000-4000-8000-000000000021]
+        bucket:
+          type: string
+          enum: [needs, wants]
+        amount:
+          type: integer
+          format: int64
+          minimum: 0
+          examples: [900000]
+        percent:
+          type: [integer, "null"]
+          description: >-
+            Dibulatkan. Di `Benchmark` bagian dari pemasukan, di `Spending`
+            bagian dari semua pengeluaran. Null bila pembaginya 0.
+          examples: [17]
+        count:
+          type: integer
+          minimum: 0
+          description: Dari berapa transaksi.
+          examples: [21]
+        previous:
+          type: [integer, "null"]
+          format: int64
+          description: Nominal di periode sebelumnya. Null bila tidak ada catatan di sana.
+          examples: [1150000]
+    Spending:
+      type: object
+      required: [period, total, previous, pieces, small, unrecorded]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        total:
+          type: integer
+          format: int64
+          description: Kebutuhan dan keinginan. Jumlah `amount` di `pieces` sama dengan ini.
+          examples: [3400000]
+        previous:
+          type: [integer, "null"]
+          format: int64
+          description: Total periode sebelumnya. Null bila tidak ada catatan di sana.
+          examples: [3100000]
+        pieces:
+          type: array
+          description: Dari yang terbesar. Yang hanya ada di periode sebelumnya ikut dengan `amount` 0.
+          items:
+            $ref: "#/components/schemas/Piece"
+        small:
+          type: object
+          description: Pengeluaran yang masing-masing paling besar `limit`.
+          required: [limit, total, count, often]
+          properties:
+            limit:
+              type: integer
+              format: int64
+              description: 1% rata-rata pendapatan periode tertutup, minimal Rp50.000.
+              examples: [52000]
+            total:
+              type: integer
+              format: int64
+              examples: [640000]
+            count:
+              type: integer
+              examples: [31]
+            often:
+              type: array
+              maxItems: 10
+              description: >-
+                Yang muncul minimal 3 kali, dari yang paling sering.
+                Dikelompokkan menurut tempat, atau menurut kategori bila
+                tempatnya kosong.
+              items:
+                type: object
+                required: [merchant, category_id, amount, count]
+                properties:
+                  merchant:
+                    type: string
+                    description: Kosong bila kelompoknya kategori.
+                    examples: [Kopi Pagi]
+                  category_id:
+                    type: string
+                    format: uuid
+                    description: Kategori transaksi terbarunya.
+                    examples: [7f1c2a9e-0000-4000-8000-000000000021]
+                  amount:
+                    type: integer
+                    format: int64
+                    examples: [310000]
+                  count:
+                    type: integer
+                    minimum: 3
+                    examples: [14]
+        unrecorded:
+          type: object
+          description: Selisih saat saldo dicocokkan.
+          required: [out, in]
+          properties:
+            out:
+              type: integer
+              format: int64
+              examples: [20000]
+            in:
+              type: integer
+              format: int64
+              examples: [0]
     EmergencyTarget:
       type: object
       description: Asal target dana darurat.
