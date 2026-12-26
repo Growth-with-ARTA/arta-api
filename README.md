@@ -2,7 +2,7 @@
 
 Backend ARTA, aplikasi keuangan pribadi: catat uang secara manual, lihat ke mana perginya, rencanakan dengan 50/30/20 adaptif, 7 Tangga, dan compounding, lalu tanya AI yang menjawab dari data Anda sendiri.
 
-**Status (2026-12-24):** `v0.5.0` terpasang di produksi, dengan daftar, masuk, persetujuan pendaftaran, dompet, utang, kategori, sinkronisasi, transaksi, cocokkan saldo, ringkasan periode, ekspor dan hapus akun, transaksi berulang, anggaran, tujuan, indikator kesehatan, 50/30/20, 7 Tangga, rencana alokasi, compounding, dan Tanya ARTA (F1.0 sampai F5.1). Berkas deploy ada di [deploy/](deploy/). Mulai dari [HANDOFF.md](HANDOFF.md).
+**Status (2026-12-27):** M1 sampai M9 selesai dan terpasang di produksi, dengan API `v0.10.0`. Isi tiap fase ada di [roadmap](docs/10-roadmap.md), dan berkas deploy di [deploy/](deploy/). Mulai dari [HANDOFF.md](HANDOFF.md).
 
 Aplikasi (Flutter Android dan web): [arta-app](https://github.com/Growth-with-ARTA/arta-app)
 

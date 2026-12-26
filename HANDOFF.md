@@ -1,6 +1,6 @@
 # Handoff ARTA API
 
-Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
+Terakhir diperbarui: 2026-12-27. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
 
 ## Ringkas
 
@@ -53,7 +53,7 @@ Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase seles
 - F9.1 **selesai dibuat** (2026-12-26), dirilis di `v0.10.0`: `/wishes` (migrasi 22, tabel baru), `wishes` di `/sync`, `/me/export`, dan `/overview`, serta jenis `wish` di "perhatian" ([aturannya](docs/02-domain-rules.md#jeda-beli)). Tes memastikan rencana alokasi dan total uang tidak berubah, dan tidak ada tool AI yang membacanya.
 - F9.2 dan F9.3 **selesai dibuat** (2026-12-26), dirilis di `v0.10.0`. Keduanya hanya di aplikasi; API tidak berubah.
 - `v0.10.0` **terpasang 2026-12-26**: API dengan skema 22 dan web, lalu web dan [APK `v0.10.2`](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.10.2) di hari yang sama. Sebelum migrasi, backup dibuat, dikirim ke Google Drive, dan pemulihannya diperiksa. Sesudahnya jumlah akun, dompet, transaksi, kategori, persetujuan AI, dan pesan sama; `/health/ready`, `/docs`, penolakan tanpa token, CORS, dan container layanan lain juga diperiksa. Layar M9 di produksi belum dicoba, karena butuh akun yang masuk.
-- VPS 2026-12-26: 23 paket diperbarui, tanpa memulai ulang container. Kernel `7.0.0-56` baru aktif setelah reboot. Empat paket Docker ditahan, karena memasangnya memulai ulang semua container di VPS, termasuk milik layanan lain. Keduanya menunggu izin pengelola.
+- VPS 2026-12-27: Docker `29.10.2`, containerd `2.4.3`, dan kernel `7.0.0-56` aktif setelah reboot. Tidak ada pembaruan paket yang menunggu. Backup dibuat sebelumnya; sesudahnya semua container, termasuk milik layanan lain, menyala dan jumlah datanya tidak berubah.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.
@@ -76,7 +76,7 @@ Urutan yang disepakati 2026-12-25: F6.0 (uji jawaban), F6.1 (perbaiki yang meles
 
 ### Sisa dari F1.4
 
-- VPS dimulai ulang 2026-12-25 01:30 WIB: semua container sehat dalam sekitar satu menit, `/health/ready` menjawab, dan backup harian sesudahnya berhasil. 35 pembaruan paket belum dipasang; **[P]** tentukan waktunya.
+- VPS dimulai ulang 2026-12-25 01:30 WIB: semua container sehat dalam sekitar satu menit, `/health/ready` menjawab, dan backup harian sesudahnya berhasil. Pembaruan paketnya selesai dipasang 2026-12-27.
 - Salinan backup terenkripsi ke Google Drive **aktif sejak 2026-12-25** ([deployment](docs/08-deployment.md#salinan-di-google-drive)), dikirim sesudah backup harian 02.30 WIB. Diperiksa: berkas contoh, penghapusan salinan lama, backup pertama lewat service, lalu salinan itu diambil dari Drive dan dibuka di komputer pengelola. Isinya sama persis dengan dump di VPS, yang lolos `restore-check.sh`. Kegagalan kirim dikabarkan lewat email sejak `v0.9.0`.
 - Pembukaan pertama setelah APK dipasang melewatkan sebagian garis cakrawala, karena mesin gambar baru disiapkan (terukur di A35). Pembukaan berikutnya mulus.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-MVP adalah M1 sampai M5. M6 sampai M8 adalah lanjutannya. Semuanya sudah dirilis. M9 adalah [rancangan terbaru](11-kebiasaan.md) dan belum dikerjakan. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
+MVP adalah M1 sampai M5. M6 sampai M9 adalah lanjutannya ([rancangan M9](11-kebiasaan.md)). Semuanya sudah dirilis. Milestone berikutnya belum disepakati. Setiap milestone dibagi menjadi fase bernomor `F<milestone>.<urutan>`. Satu fase adalah satu potongan yang jalan dari ujung ke ujung dan bisa dicoba. Tugas di sini mencakup repo `arta-api` dan `arta-app`.
 
 ## Urutan bangun
 
@@ -23,7 +23,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 ## Ringkasan
 
-Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.10.2`.
+Per 2026-12-27. Selesai berarti sudah dirilis, terakhir di `v0.10.2`.
 
 | Status | Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
 |---|---|---|---|
