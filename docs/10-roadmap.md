@@ -71,8 +71,8 @@ Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.9.0`.
 | 🟢 Selesai | F9.0 | Ke mana uang saya | |
 | 🟢 Selesai | F9.0a | Pengenalan dan ARTA Maxxing | |
 | 🟢 Selesai | F9.1 | Jeda beli | |
-| 🔴 Belum | F9.2 | Hari gajian | |
-| 🔴 Belum | F9.3 | Tombol mata | |
+| 🟢 Selesai | F9.2 | Hari gajian | |
+| 🟢 Selesai | F9.3 | Tombol mata | |
 
 Fase hijau yang masih perlu dicek di keadaan sungguhan:
 
@@ -82,6 +82,8 @@ Fase hijau yang masih perlu dicek di keadaan sungguhan:
 - F9.0: draf dan jawaban diukur ulang dengan model sungguhan, dan layarnya dicoba di HP.
 - F9.0a: pengenalan dan ARTA Maxxing dicoba di HP.
 - F9.1: Jeda beli dan pengingatnya dicoba di HP.
+- F9.2: lembar "Sisihkan dulu?" setelah gaji sungguhan dicatat di HP.
+- F9.3: tombol mata di HP, juga dengan TalkBack.
 
 ## M1: Fondasi dan akun
 
@@ -658,8 +660,8 @@ Diminta pengelola 2026-12-26, sebelum F9.1. Alurnya ada di [arta-app](https://gi
 
 **arta-app**
 
-- [ ] Lembar "Sisihkan dulu?" setelah gaji dicatat atau dikonfirmasi, dengan nominal dari `GET /analysis/allocation`, nominal terakhir, atau isian sendiri.
-- [ ] Menawarkan dompet cadangan bila belum ada. Bisa dilewati dan muncul sekali per periode.
+- [x] Lembar "Sisihkan dulu?" setelah gaji dicatat atau dikonfirmasi, dengan nominal dari `GET /analysis/allocation`, nominal terakhir, atau isian sendiri.
+- [x] Menawarkan dompet cadangan bila belum ada. Bisa dilewati dan muncul sekali per periode.
 
 **Selesai bila:** mencatat gaji sampai transfer ke cadangan tersimpan butuh paling banyak dua ketukan tambahan, di luar mengetik nominal bila rencana alokasi belum bisa dihitung.
 
@@ -667,8 +669,8 @@ Diminta pengelola 2026-12-26, sebelum F9.1. Alurnya ada di [arta-app](https://gi
 
 **arta-app**
 
-- [ ] Penyamaran nominal di satu tempat, berlaku di semua layar, notifikasi, dan pembaca layar.
-- [ ] Tes yang gagal bila ada layar yang masih menampilkan nominal saat disamarkan.
+- [x] Penyamaran nominal di satu tempat, berlaku di semua layar, notifikasi, dan pembaca layar.
+- [x] Tes yang gagal bila ada layar yang masih menampilkan nominal saat disamarkan.
 
 **Selesai bila:** saat mata tertutup, tidak ada nominal milik pengguna yang terlihat atau dibacakan, dan pilihannya bertahan setelah aplikasi ditutup.
 

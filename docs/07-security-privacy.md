@@ -35,6 +35,7 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 
 ## AI
 
+- Tombol mata hanya menyamarkan tampilan di perangkat. Yang dikirim ke AI dan yang ada di unduhan data tidak berubah.
 - Keinginan di Jeda beli tidak dikirim ke AI: tool, insight, dan pencarian tidak membacanya. `TestWishesStayAwayFromAI` memeriksa semua tool.
 - Hanya endpoint tanpa retensi data (`zdr`) dan `data_collection: deny`, untuk model bahasa, embedding, dan rerank. Akun OpenRouter juga harus menolak Safety Retention ([setelannya](06-ai-rag.md#setelan-privasi-openrouter)).
 - Tanpa persetujuan, kunci, sisa kuota, atau sisa anggaran, tidak ada permintaan yang keluar. `TestNothingLeaves` menghitung permintaan yang sampai ke penyedia tiruan: harus nol.
