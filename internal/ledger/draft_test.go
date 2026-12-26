@@ -101,3 +101,23 @@ func TestDraft(t *testing.T) {
 		t.Error("the older draft changed")
 	}
 }
+
+func TestLately(t *testing.T) {
+	for _, c := range []struct{ today, day, said, want string }{
+		{"2026-12-26", "2025-12-25", "gaji 8 juta tanggal kemarin", "2026-12-25"},
+		{"2026-12-26", "2026-12-25", "kopi 18rb kemarin", "2026-12-25"},
+		{"2027-01-02", "2026-12-31", "kopi 18rb tanggal 31 Desember", "2026-12-31"},
+		{"2027-01-02", "2025-12-31", "kopi 18rb tanggal 31 Desember", "2026-12-31"},
+		{"2026-12-26", "2024-02-29", "kopi 18rb 29 Februari", "2024-02-29"},
+		{"2026-12-26", "2025-12-25", "gaji 8 juta 25 Desember 2025", "2025-12-25"},
+		{"2026-12-26", "2025-12-25", "gaji 8 juta 25/12/25", "2025-12-25"},
+		{"2026-12-26", "2025-12-26", "beli laptop setahun lalu", "2025-12-26"},
+		{"2026-12-26", "2025-10-26", "beli laptop 14 bulan lalu", "2025-10-26"},
+	} {
+		day, _ := time.Parse(time.DateOnly, c.day)
+		today, _ := time.Parse(time.DateOnly, c.today)
+		if got := lately(day, today, c.said).Format(time.DateOnly); got != c.want {
+			t.Errorf("%s, %q on %s: %s, want %s", c.day, c.said, c.today, got, c.want)
+		}
+	}
+}

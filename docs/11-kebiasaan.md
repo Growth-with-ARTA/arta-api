@@ -132,6 +132,7 @@ Yang diputuskan saat dikerjakan:
 - Di teks bebas, yang disamarkan adalah angkanya: "Rp1.500.000", "18rb", "1,5 juta", "25000". Nominal yang ditulis dengan kata, seperti "dua juta", masih terlihat.
 - Isi notifikasi memang tidak pernah menyebut nominal, jadi tidak ada yang perlu disamarkan.
 - Pilihannya tetap berlaku setelah keluar dari akun.
+- Tombolnya juga ada di kartu judul setiap layar yang memuat nominal (disetujui pengelola 2026-12-26), bukan tombol melayang atau panel tepi.
 
 ## Risiko dan ukuran berhasil
 

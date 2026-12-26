@@ -254,7 +254,10 @@ func (n names) draft(u understood, old *Draft, said string, alone bool, today ti
 		if day.After(today) || day.Year() < 2000 {
 			return d, "Tanggalnya di masa depan atau terlalu lama. Hari ini " + today.Format(time.DateOnly) + "."
 		}
-		d.OccurredOn = u.Date
+		if old == nil || old.OccurredOn != u.Date {
+			day = lately(day, today, said)
+		}
+		d.OccurredOn = day.Format(time.DateOnly)
 	}
 	if text := tidy(u.Merchant, 80); text != "" {
 		d.Merchant = text
@@ -342,6 +345,24 @@ func (n names) draft(u understood, old *Draft, said string, alone bool, today ti
 		d.Suggested = []string{}
 	}
 	return d, ""
+}
+
+// aYear finds a year in what the user wrote, or a time ago that can be longer.
+var aYear = regexp.MustCompile(`(?i)\b(19|20)\d\d\b|\d[/.-]\d{1,2}[/.-]\d\d\b|tahun|\bthn\b|\d+ ?(bulan|bln)\b|belas bulan`)
+
+// lately moves a day to the last time it was that date, unless the user wrote
+// about a year: the model sometimes takes "kemarin" for a day of last year.
+func lately(day, today time.Time, said string) time.Time {
+	if aYear.MatchString(said) {
+		return day
+	}
+	for year := today.Year(); year > day.Year(); year-- {
+		last := time.Date(year, day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
+		if last.Day() == day.Day() && last.Format(time.DateOnly) <= today.Format(time.DateOnly) {
+			return last
+		}
+	}
+	return day
 }
 
 func (d *Draft) forget(field string) {

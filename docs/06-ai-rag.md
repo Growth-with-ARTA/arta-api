@@ -61,7 +61,7 @@ Model mengusulkan, server memutuskan apa yang diisi. Yang tidak lolos dikosongka
 - Model menyebut nomor draf (`continues`) bila pesan ini meralat atau melengkapi draf sebelumnya. Ralat memakai `id` draf yang sama, jadi hanya tercatat sekali; ralat atas draf yang sudah disimpan diarahkan ke Ubah transaksi. Untuk pembelian lain hanya pesan terakhir yang dibaca, supaya dompet dan nominal lama tidak terbawa.
 - Nominal harus tertulis di pesan pengguna. Bila pengguna hanya menulis dengan kata ("dua belas ribu"), nominal dari model dipakai, karena server tidak membacanya.
 - Dompet harus disebut pengguna dan cocok dengan tepat satu nama. "bca" dengan dua dompet BCA dikosongkan. Untuk transfer, "dari" dan "ke" di pesan menentukan arahnya; biaya hanya diisi bila disebut.
-- Kategori dipilih model dari daftar milik pengguna. Tanggal tidak boleh di masa depan.
+- Kategori dipilih model dari daftar milik pengguna. Tanggal tidak boleh di masa depan. Bila pesannya tidak menyebut tahun, server memakai kejadian terakhir dari tanggal itu, karena model kadang membaca "kemarin" sebagai tahun lalu.
 
 Dompet atau kategori yang tidak disebut diisi dari kebiasaan: sepuluh transaksi mirip terakhir dalam 180 hari (merchant atau catatan yang sama), bila minimal tiga dan 80 persennya sama. Isian itu dicatat di `suggested`, dan aplikasi menandainya "(biasanya)". Dompet yang disebut tetapi tidak dikenal tidak diganti dengan kebiasaan.
 
@@ -147,7 +147,7 @@ Kodenya di `internal/insight`, dan datanya dari `internal/ledger/facts.go`.
 - **Usang:** saat dibaca, data dihitung ulang dan dibandingkan dengan yang tersimpan. Mengganti nama kategori tidak membuatnya usang, dan mengurungkan perubahan menghapus tandanya. Insight usang tidak ditulis ulang sendiri; pengguna menekan "Buat ulang insight".
 - Mencabut persetujuan menghentikan pembuatan, tetapi insight lama tetap bisa dibaca. Insight hilang bersama akunnya.
 
-`TestRealModel` di `internal/insight` (hanya insight bulanan; mingguan, tahunan, dan pilihan belum pernah dicoba dengan model sungguhan) mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
+`TestRealModel` di `internal/insight` (hanya insight bulanan; mingguan, tahunan, dan pilihan belum pernah dicoba dengan model sungguhan) mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-26: 8 dari 8 lolos, 2 sampai 5 detik, USD 0,00012 sampai 0,00025 per insight. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
 
 Menjalankannya lagi:
 
@@ -251,6 +251,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 | recall@5, 58 pertanyaan awal | 51/58 (0,88) | 58/58 |
 | recall@5, 16 pertanyaan yang ditulis setelah mesinnya selesai | belum diukur | 16/16 |
 | recall@5, semua (2026-12-25, dua kali dengan materi yang berbeda) | belum diukur | 76/76 dan 75/76 |
+| recall@5, semua (2026-12-26, 622 potongan) | belum diukur | 76/76 |
 | MRR | 0,77 | 0,91 sampai 0,92 |
 | Mengindeks 611 potongan | 48 detik | 5 sampai 8 detik |
 
@@ -273,6 +274,12 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 | 40 pertanyaan pertama | 30, 33, 32 | 38 sampai 39 |
 | 53 pertanyaan, sebelum angka dicocokkan di server | belum diukur | 52, 53, 52 |
 | 54 pertanyaan, dengan pencocokan | belum diukur | 54, 54, 54 |
+| 54 pertanyaan, setelah F9.0 sampai F9.3 (2026-12-26) | belum diukur | 54, 53, 54 |
+
+- Yang meleset 2026-12-26: contoh kalimat karangan model berisi "admin 2rb", dan server menandainya sebagai angka yang perlu diperiksa.
+- Draf diukur ulang 2026-12-26 karena kategori bawaan bertambah. Tiga putaran pertama 55, 54, dan 54 dari 57. Lima dari delapan yang meleset memilih "Perawatan Diri" untuk sampo, pilihan yang benar tetapi belum ada di kunci soal. Setelah kuncinya diperbarui: 56, 57, dan 56.
+- Dalam enam putaran itu, "tanggal kemarin" pada gaji dua kali menjadi tahun sebelumnya. Sejak server memeriksa tahunnya (2026-12-26): 57, 56, dan 57, tanpa tahun yang salah.
+- Yang masih ada: "bayar kartu kredit ... dari mandiri" kadang tanpa dompet tujuan, tiga kali dalam sembilan putaran. Pengguna memilihnya sendiri di draf.
 
 - Yang diperbaiki: ARTA tidak punya materi tentang aplikasinya sendiri, jadi ia mengarang sebab dan menu. Sekarang ada `knowledge/memakai-arta.md` dan `knowledge/tentang-arta.md`, dan instruksinya mewajibkan pencarian untuk pertanyaan tentang aplikasi. Tool juga memberi total dan selisih supaya model tidak menghitung sendiri.
 - Tanpa pencocokan di server, 0 sampai 8 persen meleset di sembilan putaran: model kadang tetap menghitung persentase atau selisih, mengulang angka dari jawaban sebelumnya, atau membuat contoh angka. Hitungannya benar di semua kasus yang diperiksa, kecuali satu angka yang salah salin (3.209.333 menjadi 3.208.333). Instruksi tidak bisa menjamin ini, jadi server yang memeriksanya. Pemeriksa itu hanya tahu bahwa angkanya ada di data, bukan bahwa angka itu dipasangkan dengan hal yang benar.

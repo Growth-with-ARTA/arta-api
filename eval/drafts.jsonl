@@ -3,7 +3,7 @@
 {"said": ["Bensin 50 ribu, bayar pakai mandiri, kemarin"], "type": "expense", "amount": 50000, "account": "Mandiri", "category": ["Transportasi"], "days_ago": 1}
 {"said": ["gajian 1,5jt masuk ke BCA Gaji"], "type": "income", "amount": 1500000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 0}
 {"said": ["Catat gaji 8.250.000 ke bca gaji tanggal kemarin"], "type": "income", "amount": 8250000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 1}
-{"said": ["beli sabun sama sampo 47.500 bca belanja"], "type": "expense", "amount": 47500, "account": "BCA Belanja", "category": ["Belanja", "Lainnya", ""], "days_ago": 0}
+{"said": ["beli sabun sama sampo 47.500 bca belanja"], "type": "expense", "amount": 47500, "account": "BCA Belanja", "category": ["Perawatan Diri", "Belanja", "Lainnya", ""], "days_ago": 0}
 {"said": ["ngopi 25k gopay"], "type": "expense", "amount": 25000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}
 {"said": ["parkir 2000 gopay"], "type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["2 hari lalu nonton bioskop 100rb pakai ovo"], "type": "expense", "amount": 100000, "account": "OVO", "category": ["Hiburan"], "days_ago": 2}
@@ -15,7 +15,7 @@
 {"said": ["makan bakso 22.500 pakai kartu kredit"], "type": "expense", "amount": 22500, "account": "Kartu Kredit", "category": ["Makan & Minum"], "days_ago": 0}
 {"said": ["kopi 18rb"], "type": "expense", "amount": 18000, "account": "", "category": ["Makan & Minum"], "days_ago": 0}
 {"said": ["beli kopi pakai gopay"], "type": "expense", "amount": 0, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}
-{"said": ["sampo 30rb pakai bca"], "type": "expense", "amount": 30000, "account": "", "category": ["Belanja", "Lainnya", ""], "days_ago": 0}
+{"said": ["sampo 30rb pakai bca"], "type": "expense", "amount": 30000, "account": "", "category": ["Perawatan Diri", "Belanja", "Lainnya", ""], "days_ago": 0}
 {"said": ["gaji masuk 8jt ke bca"], "type": "income", "amount": 8000000, "account": "", "category": ["Gaji"], "days_ago": 0}
 {"said": ["bensin 40rb pakai dana"], "type": "expense", "amount": 40000, "account": "", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["catat pengeluaran 75rb pakai mandiri"], "type": "expense", "amount": 75000, "account": "Mandiri", "category": ["", "Lainnya"], "days_ago": 0}
