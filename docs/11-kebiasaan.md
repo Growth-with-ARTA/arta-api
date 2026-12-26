@@ -84,11 +84,17 @@ Setelah waktunya habis, Beranda (dan notifikasi Android) bertanya apakah masih i
 | Beli | Lembar Catat terbuka dengan isian terisi |
 | Tabung dulu | Menjadi tujuan prioritas Keinginan, lalu masuk rencana alokasi |
 | Tunggu lagi | Waktu baru |
-| Batal | Masuk "Batal beli" |
+| Batal beli | Masuk jumlah "Batal beli" |
 
 "Batal beli" menjumlahkan harga keinginan yang dibatalkan. Labelnya "perkiraan", dan angkanya tidak pernah masuk total uang, tabungan, atau simulator, karena uangnya belum tentu ada.
 
 **Data.** Tabel baru `wishes`, terpisah dari `goals`, ikut sinkronisasi, ekspor, dan hapus akun. Keinginan tidak dikirim ke AI di versi pertama, karena alasannya bisa pribadi dan teks persetujuan belum menyebutnya.
+
+**Ditambahkan saat dikerjakan.**
+
+- Keputusan boleh diambil sebelum waktunya lewat "Putuskan sekarang", karena keinginan bisa berubah menjadi kebutuhan.
+- "Beli" baru dianggap dibeli setelah transaksinya disimpan. Menutup lembar Catat tidak mengubah apa pun.
+- Yang sudah dibeli atau batal bisa dipikirkan lagi.
 
 ## F9.2 Hari gajian
 

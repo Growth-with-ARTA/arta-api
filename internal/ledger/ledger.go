@@ -22,7 +22,7 @@ import (
 )
 
 // Service implements /accounts, /categories, /transactions, /recurring,
-// /budgets, /goals, /goal-entries, /overview, /analysis, /sync and
+// /budgets, /wishes, /goals, /goal-entries, /overview, /analysis, /sync and
 // /me/export.
 type Service struct {
 	db     *sql.DB
@@ -62,6 +62,8 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g.POST("/recurring/:id/skip", httpx.Handle(s.log, s.skip))
 	g.GET("/budgets", s.listBudgets)
 	register(g, s, "/budgets", budgets)
+	g.GET("/wishes", s.listWishes)
+	register(g, s, "/wishes", wishes)
 	g.GET("/goals", s.listGoals)
 	register(g, s, "/goals", goals)
 	g.PUT("/goals/order", httpx.Handle(s.log, s.orderGoals))

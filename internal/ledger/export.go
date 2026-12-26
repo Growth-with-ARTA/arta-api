@@ -88,6 +88,9 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 	if out[budgets.name], err = all(ctx, tx, budgets, userID, "created_at, id"); err != nil {
 		return nil, err
 	}
+	if out[wishes.name], err = all(ctx, tx, wishes, userID, "created_at, id"); err != nil {
+		return nil, err
+	}
 	if out[goals.name], err = all(ctx, tx, goals, userID, "created_at, id"); err != nil {
 		return nil, err
 	}

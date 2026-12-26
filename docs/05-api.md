@@ -126,6 +126,8 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 | POST | `/recurring/{id}/skip` dengan `due` |
 | GET, POST | `/budgets` (GET menyertakan realisasi, sisa, dan status) |
 | GET, PATCH | `/budgets/{id}` |
+| GET, POST | `/wishes` ([jeda beli](02-domain-rules.md#jeda-beli); GET mendahulukan yang masih menunggu) |
+| GET, PATCH | `/wishes/{id}` |
 | GET, POST | `/goals` (GET menyertakan progres dan estimasi, tanpa yang diarsipkan) |
 | GET, PATCH | `/goals/{id}` |
 | POST | `/goal-entries` |
@@ -138,7 +140,7 @@ Bila saldo tercatat berubah di antara keduanya, jawabannya `409` dengan dompet t
 
 | Metode | Path | Isi |
 |---|---|---|
-| GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, anggaran, tujuan dalam urutan tampil, asal target dana darurat, perhatian, dan `market` (harga pasar, null bila belum ada). Saldo per dompet ada di `/accounts` dan `/sync` |
+| GET | `/overview` | total uang, total utang, posisi bersih, ringkasan periode, belum tercatat, anggaran, tujuan dalam urutan tampil, asal target dana darurat, keinginan yang ditunda, perhatian, dan `market` (harga pasar, null bila belum ada). Saldo per dompet ada di `/accounts` dan `/sync` |
 | GET | `/market/history` | [harga](02-domain-rules.md#harga-pasar) `asset` (`usd`, `gold`, `btc`) selama `range` (`1d`, `1w`, `1m`, `1y`, `5y`): titik harga, `change`, `change_percent`, `low`, `high`. `503 market_unavailable` bila sumbernya belum pernah menjawab |
 | GET | `/analysis/health` | [empat indikator](02-domain-rules.md#indikator-kesehatan); yang belum bisa dihitung bernilai null |
 | GET | `/analysis/benchmark` | [50/30/20](02-domain-rules.md#503020): aktual, pembanding, rincian kebutuhan dan keinginan, serta periode sebelumnya (null bila tanpa catatan) |

@@ -96,6 +96,11 @@ func (s *Service) changes(ctx context.Context, userID string, cursor int64, limi
 		return nil, err
 	}
 	found = append(found, more...)
+	more, err = changed(ctx, tx, wishes, userID, cursor, limit)
+	if err != nil {
+		return nil, err
+	}
+	found = append(found, more...)
 	more, err = changed(ctx, tx, goals, userID, cursor, limit)
 	if err != nil {
 		return nil, err
@@ -112,7 +117,7 @@ func (s *Service) changes(ctx context.Context, userID string, cursor int64, limi
 		found = found[:limit]
 	}
 	out := gin.H{accounts.name: []any{}, categories.name: []any{}, recurrings.name: []any{}, transactions.name: []any{},
-		budgets.name: []any{}, goals.name: []any{}, goalEntries.name: []any{}}
+		budgets.name: []any{}, wishes.name: []any{}, goals.name: []any{}, goalEntries.name: []any{}}
 	for _, ch := range found {
 		out[ch.kind] = append(out[ch.kind].([]any), ch.data)
 		cursor = ch.seq

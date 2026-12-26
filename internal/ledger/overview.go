@@ -26,6 +26,7 @@ type overview struct {
 	Budgets    []budgetFigures     `json:"budgets"`
 	Goals      []goalFigures       `json:"goals"`     // in the order to show
 	Emergency  *emergencyFigures   `json:"emergency"` // null without that goal
+	Wishes     *wishFigures        `json:"wishes"`
 	Attention  []attention         `json:"attention"`
 	Market     *market.Prices      `json:"market"` // null until the source answered
 
@@ -35,10 +36,11 @@ type overview struct {
 
 // attention is something the user may want to do.
 type attention struct {
-	Type        string `json:"type"` // "recurring", "budget" or "reconcile"
+	Type        string `json:"type"` // "recurring", "budget", "reconcile" or "wish"
 	RecurringID string `json:"recurring_id,omitempty"`
 	BudgetID    string `json:"budget_id,omitempty"`
 	AccountID   string `json:"account_id,omitempty"`
+	WishID      string `json:"wish_id,omitempty"`
 }
 
 func (s *Service) overview(c *gin.Context) {
@@ -103,6 +105,15 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 	for _, b := range out.Budgets {
 		if b.Status == "over" {
 			out.Attention = append(out.Attention, attention{Type: "budget", BudgetID: b.BudgetID})
+		}
+	}
+
+	if out.Wishes, err = wishesAt(ctx, tx, userID, today, out.Period, zone); err != nil {
+		return nil, err
+	}
+	for _, w := range out.Wishes.Waiting {
+		if w.due {
+			out.Attention = append(out.Attention, attention{Type: "wish", WishID: w.WishID})
 		}
 	}
 

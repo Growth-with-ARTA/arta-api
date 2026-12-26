@@ -16,6 +16,7 @@ erDiagram
   users ||--o{ recurring : memiliki
   users ||--o{ budgets : memiliki
   categories |o--o{ budgets : dibatasi
+  users ||--o{ wishes : memiliki
   users ||--o{ goals : memiliki
   goals ||--o{ goal_entries : terisi
   transactions |o--o{ goal_entries : memicu
@@ -102,6 +103,7 @@ Indeks: `(user_id, occurred_at desc, id desc)`, `(user_id, account_id, occurred_
 |---|---|
 | `recurring` (migrasi 6) | `type`, `account_id`, `to_account_id`, `amount`, `fee`, `category_id`, `merchant`, `note`, `unit` (`day`, `week`, `month`), `every`, `anchor_day` (diisi server dari `next_due`), `next_due`, `deleted_at` |
 | `budgets` (migrasi 7) | `category_id` (null = total), `amount`, `deleted_at`; unik per kategori selama belum dihapus |
+| `wishes` (migrasi 22) | `name`, `price`, `current` (yang dipakai sekarang), `repair_cost` (null bila tidak diisi), `reason`, `wait_until`, `status` (`waiting`, `bought`, `saved`, `cancelled`), `deleted_at` |
 | `goals` (migrasi 8) | `name`, `kind` (`general`, `emergency`, `education`), `target_amount` (null untuk darurat), `deadline`, `priority` (1 sampai 3), `sort_order` (null sampai pengguna mengatur urutan), `status`; hanya satu dana darurat di luar arsip |
 | `goal_entries` (migrasi 8) | `goal_id`, `amount` (bertanda, mengikuti transaksinya), `transaction_id`, `occurred_on`, `note`, `deleted_at`; unik per transaksi selama belum dihapus |
 | `reconciliations` | `account_id`, `reconciled_at`, `recorded_balance`, `actual_balance`, `adjustment_id` (null bila selisih nol) |

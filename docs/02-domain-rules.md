@@ -218,6 +218,17 @@ Urutan dalam satu tingkat: urutan manual bila ada, lalu tenggat terdekat (tanpa 
 - Entri milik transaksi yang dihapus diabaikan, dan dihitung lagi bila penghapusan diurungkan.
 - Estimasi per periode = `(target − terkumpul) ÷ sisa periode`, dibulatkan ke atas, diberi label estimasi. Sisa periode menghitung periode ini dan periode tenggatnya. Tidak ada estimasi tanpa tenggat atau setelah tenggatnya lewat.
 
+## Jeda beli
+
+Keinginan yang ditunda (`wishes`) terpisah dari tujuan. Selama menunggu, dan setelah dibeli atau batal, ia tidak masuk angka lain mana pun: total uang, tabungan, rencana alokasi, dan simulator tidak berubah.
+
+- Pembandingnya `rata-rata pendapatan`: rata-rata pemasukan periode tertutup, paling banyak 3 periode. Tanpa pemasukan di sana, persentase dan saran 30 hari tidak ada.
+- Persentase harga = harga ÷ rata-rata pendapatan, dibulatkan ke yang terdekat, minimal 1%.
+- Lama menunggu yang disarankan: 30 hari bila harganya minimal 10% rata-rata pendapatan, selain itu 7 hari. Pengguna bebas memilih 7, 14, atau 30 hari.
+- Mulai tanggal `wait_until`, menurut zona waktu pengguna, keinginan masuk "perhatian".
+- "Tabung dulu" membuat tujuan prioritas 3 sebesar harganya. Sejak itu tujuannya yang dihitung.
+- "Batal beli" adalah jumlah harga keinginan yang batal, selalu berlabel perkiraan.
+
 ## Dana darurat
 
 ```text

@@ -5,7 +5,7 @@ Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase seles
 ## Ringkas
 
 - Produksi menjalankan F1.0 sampai F8.2: API, web, dan APK `v0.9.0`, skema 20, satu salinan API.
-- M1 sampai M8 selesai dan dirilis. Rancangan berikutnya adalah [M9: Kebiasaan](docs/11-kebiasaan.md) (2026-12-26): F9.0 Ke mana uang saya, F9.1 Jeda beli, F9.2 Hari gajian, F9.3 Tombol mata. Urutannya disetujui pengelola 2026-12-26; F9.0 selesai dibuat dan belum dirilis. Memisahkan database ditunda.
+- M1 sampai M8 selesai dan dirilis. Rancangan berikutnya adalah [M9: Kebiasaan](docs/11-kebiasaan.md) (2026-12-26): F9.0 Ke mana uang saya, F9.1 Jeda beli, F9.2 Hari gajian, F9.3 Tombol mata. Urutannya disetujui pengelola 2026-12-26; F9.0, F9.0a, dan F9.1 selesai dibuat dan belum dirilis; berikutnya F9.2. Memisahkan database ditunda.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 
 ## Posisi sekarang
@@ -50,6 +50,7 @@ Terakhir diperbarui: 2026-12-26. Perbarui file ini setiap kali sebuah fase seles
 - `v0.9.0` (F6.0 sampai F8.2) **terpasang 2026-12-25**: API dengan skema 20, web, dan [APK](https://github.com/Growth-with-ARTA/arta-app/releases/tag/v0.9.0). Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya diperiksa: jumlah akun, dompet, transaksi, persetujuan AI, dan pesan tidak berubah, `/health/ready`, `/docs`, penolakan tanpa token, CORS, container layanan lain, pemimpin berjalan, dan materi terindeks ulang. Email kegagalan backup terpasang di systemd dan uji kirimnya berakhir tanpa galat. Fitur barunya di produksi belum dicoba, karena butuh akun yang masuk.
 - F9.0 **selesai dibuat** (2026-12-26), belum dirilis: `GET /analysis/spending` ([aturannya](docs/02-domain-rules.md#ke-mana-uang-pergi)), `count` di rincian 50/30/20, dan empat kategori bawaan baru untuk akun baru. Tidak ada migrasi. Diuji dengan tes otomatis (termasuk 500 periode acak: rincian berjumlah sama dengan total) dan di browser bersama API lokal. Belum diukur ulang dengan model sungguhan, padahal daftar kategori yang dibaca draf bertambah; minta izin dulu.
 - F9.0a **selesai dibuat** (2026-12-26), belum dirilis: `supports_others` dan `employment` di `/me` (migrasi 21, hanya menambah kolom), yang ikut menentukan [pengali dana darurat](docs/02-domain-rules.md#dana-darurat). Akun yang belum mengisinya mendapat angka yang sama seperti sebelumnya.
+- F9.1 **selesai dibuat** (2026-12-26), belum dirilis: `/wishes` (migrasi 22, tabel baru), `wishes` di `/sync`, `/me/export`, dan `/overview`, serta jenis `wish` di "perhatian" ([aturannya](docs/02-domain-rules.md#jeda-beli)). Tes memastikan rencana alokasi dan total uang tidak berubah, dan tidak ada tool AI yang membacanya.
 - Tampilan aplikasi: hitam netral dengan panel kaca, disetujui pengelola 2026-12-24. Logo gunungan disetujui di hari yang sama; begitu juga pembukaannya.
 - 2026-12-24: disepakati Swagger wajib di `/docs`, offline-first dengan SQLite ([ADR 0009](docs/adr/0009-offline-first-sinkronisasi.md)), tema gelap kaca dengan Figtree, MVVM, dan pengembangan hanya lewat dev server web.
 - Produksi: web `https://growth-with-arta.pages.dev`, API `https://arta.191.222.34.92.sslip.io`. API memakai sekitar 26 MB dari batas 256 MB.

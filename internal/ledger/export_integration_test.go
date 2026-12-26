@@ -62,6 +62,7 @@ func fill(e *env, name string) *books {
 	b.patch(gone["id"], object{"version": 1, "deleted": true})
 	e.do(201, "POST", "/recurring", b.token, b.internet("2026-12-20"))
 	e.do(201, "POST", "/budgets", b.token, b.budget(b.food, 500000))
+	e.do(201, "POST", "/wishes", b.token, b.wish(nil))
 	laptop := e.do(201, "POST", "/goals", b.token, b.goal(nil))
 	e.do(201, "POST", "/goal-entries", b.token, b.entry(laptop["id"], 50000, nil))
 	e.do(201, "POST", "/accounts/"+b.bri+"/reconcile", b.token,
@@ -188,6 +189,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 	theirs := rows(before, "transactions")[0].(object)["id"].(string)
 	rule := rows(before, "recurring")[0].(object)["id"].(string)
 	budget := rows(before, "budgets")[0].(object)["id"].(string)
+	wish := rows(before, "wishes")[0].(object)["id"].(string)
 	laptop := rows(before, "goals")[0].(object)["id"].(string)
 	entry := rows(before, "goal_entries")[0].(object)["id"].(string)
 	session := before["sessions"].(object)["items"].([]any)[0].(object)["id"].(string)
@@ -262,6 +264,10 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 			{status: 422, body: ada.budget(budi.food, 5)},
 			{status: 201, body: with(ada.budget(nil, 5), object{"user_id": id})},
 		},
+		"GET /wishes":                           {{status: 200}},
+		"GET /wishes/:id":                       {{status: 404, path: "/wishes/" + wish}},
+		"PATCH /wishes/:id":                     {{status: 404, path: "/wishes/" + wish, body: object{"version": 1, "deleted": true}}},
+		"POST /wishes":                          {{status: 201, body: with(ada.wish(nil), object{"user_id": id})}},
 		"GET /goals":                            {{status: 200}},
 		"GET /goals/:id":                        {{status: 404, path: "/goals/" + laptop}},
 		"PATCH /goals/:id":                      {{status: 404, path: "/goals/" + laptop, body: object{"version": 1, "status": "archived"}}},
@@ -298,7 +304,7 @@ func TestEveryRouteKeepsUsersApart(t *testing.T) {
 				t.Errorf("%s %s %v = %d %v, want %d", route.Method, try.path, try.body, got, out, try.status)
 			}
 			text := fmt.Sprint(out)
-			for _, secret := range []string{id, budi.bri, budi.gopay, budi.food, theirs, rule, budget, laptop, entry, session, "budi"} {
+			for _, secret := range []string{id, budi.bri, budi.gopay, budi.food, theirs, rule, budget, wish, laptop, entry, session, "budi"} {
 				if strings.Contains(text, secret) {
 					t.Errorf("%s %s shows %s", route.Method, try.path, secret)
 				}

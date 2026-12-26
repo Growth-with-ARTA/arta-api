@@ -70,7 +70,7 @@ Per 2026-12-26. Selesai berarti sudah dirilis, terakhir di `v0.9.0`.
 | | **M9** | **[Kebiasaan](11-kebiasaan.md)** | |
 | 🟢 Selesai | F9.0 | Ke mana uang saya | |
 | 🟢 Selesai | F9.0a | Pengenalan dan ARTA Maxxing | |
-| 🔴 Belum | F9.1 | Jeda beli | |
+| 🟢 Selesai | F9.1 | Jeda beli | |
 | 🔴 Belum | F9.2 | Hari gajian | |
 | 🔴 Belum | F9.3 | Tombol mata | |
 
@@ -81,6 +81,7 @@ Fase hijau yang masih perlu dicek di keadaan sungguhan:
 - F8.0: email dari pemantau saat pemeriksaannya gagal.
 - F9.0: draf dan jawaban diukur ulang dengan model sungguhan, dan layarnya dicoba di HP.
 - F9.0a: pengenalan dan ARTA Maxxing dicoba di HP.
+- F9.1: Jeda beli dan pengingatnya dicoba di HP.
 
 ## M1: Fondasi dan akun
 
@@ -642,14 +643,14 @@ Diminta pengelola 2026-12-26, sebelum F9.1. Alurnya ada di [arta-app](https://gi
 
 **arta-api**
 
-- [ ] Tabel `wishes` dengan sinkronisasi, ekspor, hapus akun, dan uji pengguna A terhadap B.
-- [ ] Keinginan yang masa tunggunya habis masuk "perhatian" di `/overview`.
+- [x] Tabel `wishes` dengan sinkronisasi, ekspor, hapus akun, dan uji pengguna A terhadap B.
+- [x] Keinginan yang masa tunggunya habis masuk "perhatian" di `/overview`.
 
 **arta-app**
 
-- [ ] Formulir, daftar, dan kartu yang membandingkan barang sekarang dengan yang diinginkan.
-- [ ] Empat keputusan: beli, tabung dulu, tunggu lagi, batal. Pengingatnya di Beranda dan notifikasi Android.
-- [ ] "Batal beli" berlabel perkiraan dan terpisah dari total uang.
+- [x] Formulir, daftar, dan kartu yang membandingkan barang sekarang dengan yang diinginkan.
+- [x] Empat keputusan: beli, tabung dulu, tunggu lagi, batal. Pengingatnya di Beranda dan notifikasi Android.
+- [x] "Batal beli" berlabel perkiraan dan terpisah dari total uang.
 
 **Selesai bila:** satu keinginan bisa dicatat, ditunggu, lalu diputuskan, dan keinginan yang masih menunggu tidak mengubah rencana alokasi.
 

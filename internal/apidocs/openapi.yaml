@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ARTA API
-  version: 0.16.0
+  version: 0.17.0
   description: >-
     Kontrak resmi ARTA API. Uang adalah integer rupiah, JSON memakai
     snake_case, dan error memakai skema Error.
@@ -64,6 +64,10 @@ tags:
   - name: budgets
     description: >-
       Anggaran per periode, untuk semua pengeluaran atau satu kategori.
+  - name: wishes
+    description: >-
+      Jeda beli: keinginan yang ditunggu dulu sebelum diputuskan. Terpisah dari
+      tujuan, dan tidak pernah masuk total uang atau rencana alokasi.
   - name: goals
     description: >-
       Tujuan menabung dan dana darurat. Progresnya dihitung server.
@@ -2031,6 +2035,122 @@ paths:
           $ref: "#/components/responses/Invalid"
         "500":
           $ref: "#/components/responses/Error"
+  /api/v1/wishes:
+    get:
+      tags: [wishes]
+      operationId: listWishes
+      summary: Daftar keinginan
+      description: >-
+        Yang masih menunggu dulu, tanpa yang dihapus.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua keinginan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishList"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [wishes]
+      operationId: createWish
+      summary: Tunda keinginan
+      description: >-
+        Keinginan yang dipikirkan dulu sebelum dibeli. Tidak masuk rencana
+        alokasi, dan tidak dikirim ke AI.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishCreate"
+      responses:
+        "200":
+          description: Sudah dibuat oleh permintaan yang sama sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          $ref: "#/components/responses/WishConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/wishes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RowId"
+    get:
+      tags: [wishes]
+      operationId: getWish
+      summary: Satu keinginan
+      description: >-
+        Persentasenya ada di `/overview`.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Data keinginan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [wishes]
+      operationId: updateWish
+      summary: Ubah atau putuskan keinginan
+      description: >-
+        Mengubah `status` tidak membuat transaksi atau tujuan; aplikasi yang
+        mengirimnya sendiri. Hapus dan kembalikan lewat `deleted`.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishUpdate"
+      responses:
+        "200":
+          description: Data sesudahnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wish"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/WishConflict"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/goals:
     get:
       tags: [goals]
@@ -2468,6 +2588,17 @@ components:
                 properties:
                   current:
                     $ref: "#/components/schemas/Budget"
+    WishConflict:
+      description: Data di server sudah berubah
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Conflict"
+              - type: object
+                properties:
+                  current:
+                    $ref: "#/components/schemas/Wish"
     GoalConflict:
       description: Data di server sudah berubah
       content:
@@ -2921,6 +3052,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Budget"
+        wishes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Wish"
         goals:
           type: array
           items:
@@ -3224,6 +3359,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Budget"
+        wishes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Wish"
         goals:
           type: array
           items:
@@ -3626,6 +3765,78 @@ components:
             version:
               $ref: "#/components/schemas/Version"
         - $ref: "#/components/schemas/BudgetFields"
+    WishFields:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          examples: [Sepeda lipat baru]
+        price:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Harga penuh, bukan cicilan.
+          examples: [4000000]
+        current:
+          type: string
+          maxLength: 80
+          description: Yang dipakai sekarang. Boleh kosong.
+          examples: ["Sepeda lama, rem aus"]
+        repair_cost:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          description: Biaya memperbaiki yang dipakai sekarang. Kirim 0 untuk mengosongkannya.
+          examples: [250000]
+        reason:
+          type: string
+          maxLength: 500
+          examples: [Dipakai ke kantor tiap hari]
+        wait_until:
+          type: string
+          format: date
+          description: Mulai tanggal ini ARTA bertanya lagi.
+          examples: ["2027-01-15"]
+        status:
+          type: string
+          enum: [waiting, bought, saved, cancelled]
+          description: Menunggu, dibeli, menjadi tujuan, atau batal.
+          examples: [waiting]
+        deleted:
+          type: boolean
+          examples: [false]
+    WishCreate:
+      allOf:
+        - type: object
+          required: [id, name, price, wait_until]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+        - $ref: "#/components/schemas/WishFields"
+    WishUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Versioned"
+        - $ref: "#/components/schemas/WishFields"
+    Wish:
+      allOf:
+        - type: object
+          required: [id, version, name, price, current, repair_cost, reason, wait_until, status, deleted]
+          properties:
+            id:
+              $ref: "#/components/schemas/ClientId"
+            version:
+              $ref: "#/components/schemas/Version"
+        - $ref: "#/components/schemas/WishFields"
+    WishList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Wish"
     GoalFields:
       type: object
       properties:
@@ -3894,7 +4105,7 @@ components:
           examples: [7f1c2a9e-0000-4000-8000-000000000021]
     Overview:
       type: object
-      required: [period, total_money, total_debt, net, summary, unrecorded, budgets, goals, emergency, attention, market]
+      required: [period, total_money, total_debt, net, summary, unrecorded, budgets, goals, emergency, wishes, attention, market]
       properties:
         period:
           $ref: "#/components/schemas/Period"
@@ -3966,6 +4177,38 @@ components:
           anyOf:
             - $ref: "#/components/schemas/EmergencyTarget"
             - type: "null"
+        wishes:
+          type: object
+          description: Keinginan yang ditunda. Tidak termasuk dalam angka lain mana pun.
+          required: [long_wait_from, cancelled_total, waiting]
+          properties:
+            long_wait_from:
+              type: [integer, "null"]
+              format: int64
+              description: >-
+                Harga yang disarankan menunggu 30 hari: 10% rata-rata
+                pendapatan. Null bila pendapatannya belum diketahui.
+              examples: [500000]
+            cancelled_total:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Jumlah harga yang batal dibeli. Perkiraan, bukan uang yang ada.
+              examples: [1250000]
+            waiting:
+              type: array
+              items:
+                type: object
+                required: [wish_id, percent]
+                properties:
+                  wish_id:
+                    type: string
+                    format: uuid
+                    examples: [7f1c2a9e-0000-4000-8000-000000000081]
+                  percent:
+                    type: [integer, "null"]
+                    description: Harganya dibanding rata-rata pendapatan per periode.
+                    examples: [80]
         attention:
           type: array
           description: >-
@@ -3977,11 +4220,17 @@ components:
             properties:
               type:
                 type: string
-                enum: [recurring, budget, reconcile]
+                enum: [recurring, budget, reconcile, wish]
                 description: >-
                   `recurring`: transaksi berulang sudah jatuh tempo.
                   `budget`: pengeluaran melebihi anggaran.
                   `reconcile`: dompet belum dicocokkan pada periode ini.
+                  `wish`: waktu menunggunya sudah habis.
+              wish_id:
+                type: string
+                format: uuid
+                description: Hanya untuk `wish`.
+                examples: [7f1c2a9e-0000-4000-8000-000000000081]
               recurring_id:
                 type: string
                 format: uuid
