@@ -3023,6 +3023,15 @@ components:
             plans_children:
               type: [boolean, "null"]
               examples: [null]
+            supports_others:
+              type: [boolean, "null"]
+              examples: [null]
+            employment:
+              type: [string, "null"]
+              examples: [null]
+            income_note:
+              type: string
+              examples: [""]
             emergency_basis:
               type: string
               enum: [expense, income]
@@ -3048,6 +3057,9 @@ components:
               type: [string, "null"]
               format: date-time
               examples: [null]
+            web_search_enabled:
+              type: boolean
+              examples: [false]
         accounts:
           type: array
           items:
