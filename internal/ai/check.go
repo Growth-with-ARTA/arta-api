@@ -25,7 +25,7 @@ func CheckProvider(ctx context.Context, cfg config.AI, provider string) (Reply, 
 	}}
 	messages := []Message{
 		{Role: "system", Content: "Jawab dalam bahasa Indonesia. Angka hanya boleh berasal dari hasil tool. Bulan ini Desember 2026."},
-		{Role: "user", Content: "Berapa pengeluaran saya untuk Makan & Minum bulan ini?"},
+		{Role: "user", Content: "Berapa pengeluaran saya untuk Makan dan Minum bulan ini?"},
 	}
 
 	first, err := c.complete(ctx, Prompt{Messages: messages, Tools: tools}, nil)

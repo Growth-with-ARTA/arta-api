@@ -213,7 +213,7 @@ func TestMustAnswer(t *testing.T) {
 }
 
 func TestCheckProvider(t *testing.T) {
-	good := toolCall("get_spending_by_category", `{"category": "Makan & Minum", "month": "2026-12"}`)
+	good := toolCall("get_spending_by_category", `{"category": "Makan dan Minum", "month": "2026-12"}`)
 	number := delta("Totalnya Rp1.234.500.", "stop") + usage + done
 	for _, tt := range []struct {
 		name, provider string

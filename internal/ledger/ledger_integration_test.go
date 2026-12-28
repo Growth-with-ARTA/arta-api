@@ -238,7 +238,7 @@ func TestCategories(t *testing.T) {
 		t.Fatalf("%d default categories", len(items))
 	}
 	food := items[0].(object)
-	if food["name"] != "Makan & Minum" || food["type"] != "expense" || food["bucket"] != "needs" {
+	if food["name"] != "Makan dan Minum" || food["type"] != "expense" || food["bucket"] != "needs" {
 		t.Fatalf("first = %v", food)
 	}
 	if salary := items[16].(object); salary["name"] != "Gaji" || salary["bucket"] != nil {

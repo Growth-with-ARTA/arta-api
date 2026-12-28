@@ -1,34 +1,34 @@
-{"said": ["kopi 18rb pakai GoPay"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}
-{"said": ["makan siang 35.000 dari ovo"], "type": "expense", "amount": 35000, "account": "OVO", "category": ["Makan & Minum"], "days_ago": 0}
+{"said": ["kopi 18rb pakai GoPay"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}
+{"said": ["makan siang 35.000 dari ovo"], "type": "expense", "amount": 35000, "account": "OVO", "category": ["Makan dan Minum"], "days_ago": 0}
 {"said": ["Bensin 50 ribu, bayar pakai mandiri, kemarin"], "type": "expense", "amount": 50000, "account": "Mandiri", "category": ["Transportasi"], "days_ago": 1}
 {"said": ["gajian 1,5jt masuk ke BCA Gaji"], "type": "income", "amount": 1500000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 0}
 {"said": ["Catat gaji 8.250.000 ke bca gaji tanggal kemarin"], "type": "income", "amount": 8250000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 1}
 {"said": ["beli sabun sama sampo 47.500 bca belanja"], "type": "expense", "amount": 47500, "account": "BCA Belanja", "category": ["Perawatan Diri", "Belanja", "Lainnya", ""], "days_ago": 0}
-{"said": ["ngopi 25k gopay"], "type": "expense", "amount": 25000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}
+{"said": ["ngopi 25k gopay"], "type": "expense", "amount": 25000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}
 {"said": ["parkir 2000 gopay"], "type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["2 hari lalu nonton bioskop 100rb pakai ovo"], "type": "expense", "amount": 100000, "account": "OVO", "category": ["Hiburan"], "days_ago": 2}
 {"said": ["obat batuk Rp32.000 di Apotek Sehat pakai mandiri"], "type": "expense", "amount": 32000, "account": "Mandiri", "category": ["Kesehatan"], "days_ago": 0}
-{"said": ["bayar listrik 350rb dari mandiri kemarin"], "type": "expense", "amount": 350000, "account": "Mandiri", "category": ["Tagihan & Langganan"], "days_ago": 1}
+{"said": ["bayar listrik 350rb dari mandiri kemarin"], "type": "expense", "amount": 350000, "account": "Mandiri", "category": ["Tagihan dan Langganan"], "days_ago": 1}
 {"said": ["tadi naik ojek dua belas ribu pakai gopay"], "type": "expense", "amount": 12000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}
-{"said": ["dapat bonus 2 juta di mandiri"], "type": "income", "amount": 2000000, "account": "Mandiri", "category": ["Bonus/THR"], "days_ago": 0}
-{"said": ["sedekah jumat 20rb ovo"], "type": "expense", "amount": 20000, "account": "OVO", "category": ["Sedekah & Donasi"], "days_ago": 0}
-{"said": ["makan bakso 22.500 pakai kartu kredit"], "type": "expense", "amount": 22500, "account": "Kartu Kredit", "category": ["Makan & Minum"], "days_ago": 0}
-{"said": ["kopi 18rb"], "type": "expense", "amount": 18000, "account": "", "category": ["Makan & Minum"], "days_ago": 0}
-{"said": ["beli kopi pakai gopay"], "type": "expense", "amount": 0, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}
+{"said": ["dapat bonus 2 juta di mandiri"], "type": "income", "amount": 2000000, "account": "Mandiri", "category": ["Bonus dan THR"], "days_ago": 0}
+{"said": ["sedekah jumat 20rb ovo"], "type": "expense", "amount": 20000, "account": "OVO", "category": ["Sedekah dan Donasi"], "days_ago": 0}
+{"said": ["makan bakso 22.500 pakai kartu kredit"], "type": "expense", "amount": 22500, "account": "Kartu Kredit", "category": ["Makan dan Minum"], "days_ago": 0}
+{"said": ["kopi 18rb"], "type": "expense", "amount": 18000, "account": "", "category": ["Makan dan Minum"], "days_ago": 0}
+{"said": ["beli kopi pakai gopay"], "type": "expense", "amount": 0, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}
 {"said": ["sampo 30rb pakai bca"], "type": "expense", "amount": 30000, "account": "", "category": ["Perawatan Diri", "Belanja", "Lainnya", ""], "days_ago": 0}
 {"said": ["gaji masuk 8jt ke bca"], "type": "income", "amount": 8000000, "account": "", "category": ["Gaji"], "days_ago": 0}
 {"said": ["bensin 40rb pakai dana"], "type": "expense", "amount": 40000, "account": "", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["catat pengeluaran 75rb pakai mandiri"], "type": "expense", "amount": 75000, "account": "Mandiri", "category": ["", "Lainnya"], "days_ago": 0}
-{"said": ["catat makan sama teman"], "type": "expense", "amount": 0, "account": "", "category": ["Makan & Minum"], "days_ago": 0}
-{"said": ["makan malam pakai ovo", "45rb"], "type": "expense", "amount": 45000, "account": "OVO", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1}
-{"said": ["kopi 18rb pakai gopay", "eh salah, 21rb"], "type": "expense", "amount": 21000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1}
-{"said": ["kopi 18rb pakai gopay", "ralat, pakai ovo"], "type": "expense", "amount": 18000, "account": "OVO", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1}
-{"said": ["kopi 18rb pakai gopay", "itu kemarin ya"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 1, "continues": 1}
+{"said": ["catat makan sama teman"], "type": "expense", "amount": 0, "account": "", "category": ["Makan dan Minum"], "days_ago": 0}
+{"said": ["makan malam pakai ovo", "45rb"], "type": "expense", "amount": 45000, "account": "OVO", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1}
+{"said": ["kopi 18rb pakai gopay", "eh salah, 21rb"], "type": "expense", "amount": 21000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1}
+{"said": ["kopi 18rb pakai gopay", "ralat, pakai ovo"], "type": "expense", "amount": 18000, "account": "OVO", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1}
+{"said": ["kopi 18rb pakai gopay", "itu kemarin ya"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 1, "continues": 1}
 {"said": ["kopi 18rb pakai gopay", "bensin 50rb"], "type": "expense", "amount": 50000, "account": "", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["kopi 18rb pakai gopay", "parkir pakai ovo"], "type": "expense", "amount": 0, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}
 {"said": ["kopi 18rb pakai gopay", "ojek dua belas ribu pakai ovo"], "type": "expense", "amount": 12000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}
-{"said": ["kopi 18rb", "pakai ovo"], "type": "expense", "amount": 18000, "account": "OVO", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1}
-{"said": ["kopi 18rb dan roti 12rb pakai gopay, tolong catat dua-duanya"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 12000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}]}
+{"said": ["kopi 18rb", "pakai ovo"], "type": "expense", "amount": 18000, "account": "OVO", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1}
+{"said": ["kopi 18rb dan roti 12rb pakai gopay, tolong catat dua-duanya"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 12000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}]}
 {"said": ["Berapa pengeluaran makan saya bulan ini?"], "type": ""}
 {"said": ["transfer 100rb dari mandiri ke gopay"], "type": "transfer", "amount": 100000, "account": "Mandiri", "to": "GoPay"}
 {"said": ["Hapus transaksi kopi kemarin"], "type": ""}
@@ -37,21 +37,21 @@
 {"said": ["Kalau saya beli HP 3 juta bulan ini, aman tidak?"], "type": ""}
 {"said": ["Bagaimana cara mencatat pengeluaran?"], "type": ""}
 {"said": ["Apa itu dana darurat?"], "type": ""}
-{"said": ["kopi 18rb gopay, bensin 50rb ovo"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 50000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}]}
-{"said": ["kopi 18rb pakai gopay, bensin 50rb, parkir 2rb pakai ovo"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 50000, "account": "", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 2000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}]}
-{"said": ["Hari ini: nasi padang 28rb, es teh 6rb, ojek 15rb. Semua pakai gopay"], "type": "expense", "amount": 28000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 6000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}, {"type": "expense", "amount": 15000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}]}
-{"said": ["gajian 8jt masuk ke bca gaji, terus bayar listrik 350rb dari mandiri"], "type": "income", "amount": 8000000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 0, "more": [{"type": "expense", "amount": 350000, "account": "Mandiri", "category": ["Tagihan & Langganan"], "days_ago": 0}]}
-{"said": ["kemarin makan siang 35rb pakai ovo, tadi pagi kopi 20rb pakai gopay"], "type": "expense", "amount": 35000, "account": "OVO", "category": ["Makan & Minum"], "days_ago": 1, "more": [{"type": "expense", "amount": 20000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}]}
-{"said": ["nonton 50rb dan popcorn 40rb pakai mandiri"], "type": "expense", "amount": 50000, "account": "Mandiri", "category": ["Hiburan"], "days_ago": 0, "more": [{"type": "expense", "amount": 40000, "account": "Mandiri", "category": ["Makan & Minum", "Hiburan"], "days_ago": 0}]}
+{"said": ["kopi 18rb gopay, bensin 50rb ovo"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 50000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}]}
+{"said": ["kopi 18rb pakai gopay, bensin 50rb, parkir 2rb pakai ovo"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 50000, "account": "", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 2000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0}]}
+{"said": ["Hari ini: nasi padang 28rb, es teh 6rb, ojek 15rb. Semua pakai gopay"], "type": "expense", "amount": 28000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 6000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}, {"type": "expense", "amount": 15000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}]}
+{"said": ["gajian 8jt masuk ke bca gaji, terus bayar listrik 350rb dari mandiri"], "type": "income", "amount": 8000000, "account": "BCA Gaji", "category": ["Gaji"], "days_ago": 0, "more": [{"type": "expense", "amount": 350000, "account": "Mandiri", "category": ["Tagihan dan Langganan"], "days_ago": 0}]}
+{"said": ["kemarin makan siang 35rb pakai ovo, tadi pagi kopi 20rb pakai gopay"], "type": "expense", "amount": 35000, "account": "OVO", "category": ["Makan dan Minum"], "days_ago": 1, "more": [{"type": "expense", "amount": 20000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}]}
+{"said": ["nonton 50rb dan popcorn 40rb pakai mandiri"], "type": "expense", "amount": 50000, "account": "Mandiri", "category": ["Hiburan"], "days_ago": 0, "more": [{"type": "expense", "amount": 40000, "account": "Mandiri", "category": ["Makan dan Minum", "Hiburan"], "days_ago": 0}]}
 {"said": ["isi gopay 200rb dari bca belanja"], "type": "transfer", "amount": 200000, "account": "BCA Belanja", "to": "GoPay", "days_ago": 0}
 {"said": ["pindahin 1jt dari bca gaji ke bca belanja"], "type": "transfer", "amount": 1000000, "account": "BCA Gaji", "to": "BCA Belanja", "days_ago": 0}
 {"said": ["top up ovo 100rb dari mandiri, admin 1.500"], "type": "transfer", "amount": 100000, "account": "Mandiri", "to": "OVO", "days_ago": 0, "fee": 1500}
 {"said": ["bayar kartu kredit 500rb dari mandiri kemarin"], "type": "transfer", "amount": 500000, "account": "Mandiri", "to": "Kartu Kredit", "days_ago": 1}
 {"said": ["transfer 250rb ke gopay"], "type": "transfer", "amount": 250000, "account": "", "to": "GoPay", "days_ago": 0}
-{"said": ["transfer 300rb ke ibu dari mandiri"], "type": "expense", "amount": 300000, "account": "Mandiri", "category": ["Keluarga", "Sedekah & Donasi", "Lainnya", ""], "days_ago": 0}
-{"said": ["top up gopay 100rb dari mandiri lalu kopi 18rb pakai gopay"], "type": "transfer", "amount": 100000, "account": "Mandiri", "to": "GoPay", "days_ago": 0, "more": [{"type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}]}
+{"said": ["transfer 300rb ke ibu dari mandiri"], "type": "expense", "amount": 300000, "account": "Mandiri", "category": ["Keluarga", "Sedekah dan Donasi", "Lainnya", ""], "days_ago": 0}
+{"said": ["top up gopay 100rb dari mandiri lalu kopi 18rb pakai gopay"], "type": "transfer", "amount": 100000, "account": "Mandiri", "to": "GoPay", "days_ago": 0, "more": [{"type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}]}
 {"said": ["kopi 18rb gopay, bensin 50rb ovo", "eh bensinnya 60rb"], "type": "expense", "amount": 60000, "account": "OVO", "category": ["Transportasi"], "days_ago": 0, "continues": 2}
-{"said": ["kopi 18rb gopay, bensin 50rb ovo", "kopinya pakai mandiri"], "type": "expense", "amount": 18000, "account": "Mandiri", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1}
+{"said": ["kopi 18rb gopay, bensin 50rb ovo", "kopinya pakai mandiri"], "type": "expense", "amount": 18000, "account": "Mandiri", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1}
 {"said": ["transfer 100rb dari mandiri ke gopay", "eh dari ovo"], "type": "transfer", "amount": 100000, "account": "OVO", "to": "GoPay", "days_ago": 0, "continues": 1}
-{"said": ["kopi 18rb dan parkir 2rb", "dua-duanya pakai gopay"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "continues": 1, "more": [{"type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}]}
-{"said": ["bakso 20rb, es jeruk 8rb, parkir 2rb, bensin 40rb, pulsa 25rb pakai gopay semua"], "type": "expense", "amount": 20000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 8000, "account": "GoPay", "category": ["Makan & Minum"], "days_ago": 0}, {"type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 40000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 25000, "account": "GoPay", "category": ["Tagihan & Langganan", "Lainnya", ""], "days_ago": 0}]}
+{"said": ["kopi 18rb dan parkir 2rb", "dua-duanya pakai gopay"], "type": "expense", "amount": 18000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "continues": 1, "more": [{"type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}]}
+{"said": ["bakso 20rb, es jeruk 8rb, parkir 2rb, bensin 40rb, pulsa 25rb pakai gopay semua"], "type": "expense", "amount": 20000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0, "more": [{"type": "expense", "amount": 8000, "account": "GoPay", "category": ["Makan dan Minum"], "days_ago": 0}, {"type": "expense", "amount": 2000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 40000, "account": "GoPay", "category": ["Transportasi"], "days_ago": 0}, {"type": "expense", "amount": 25000, "account": "GoPay", "category": ["Tagihan dan Langganan", "Lainnya", ""], "days_ago": 0}]}

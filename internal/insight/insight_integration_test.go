@@ -137,7 +137,7 @@ func (e *env) user(name string) user {
 		"opening_balance": 0, "opening_date": month(3).Format(time.DateOnly)})
 	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
 		c := item.(object)
-		if c["name"] == "Makan & Minum" {
+		if c["name"] == "Makan dan Minum" {
 			u.food = c["id"].(string)
 		}
 		if c["type"] == "income" && u.pay == "" {
@@ -166,7 +166,7 @@ func says(text string) string {
 	return string(raw)
 }
 
-const right = "Makan & Minum naik Rp500.000 menjadi Rp1.500.000."
+const right = "Makan dan Minum naik Rp500.000 menjadi Rp1.500.000."
 
 func start(n int) object { return object{"period_start": month(n).Format(time.DateOnly)} }
 
@@ -182,7 +182,7 @@ func TestInsight(t *testing.T) {
 	budi, ada := e.user("budi"), e.user("ada")
 	e.respond = func(n int) string {
 		if n == 1 {
-			return says("Makan & Minum naik Rp600.000.") // made up
+			return says("Makan dan Minum naik Rp600.000.") // made up
 		}
 		return says(right)
 	}
@@ -202,7 +202,7 @@ func TestInsight(t *testing.T) {
 		}
 	}
 	found := made["findings"].([]any)[0].(object)
-	if found["text"] != right || found["name"] != "Makan & Minum" || made["outdated"] != false ||
+	if found["text"] != right || found["name"] != "Makan dan Minum" || made["outdated"] != false ||
 		found["figure"] != "kebutuhan, Rp1.500.000, 30% dari pemasukan, naik Rp500.000 dari Rp1.000.000 di periode sebelumnya" {
 		t.Fatalf("made = %v", made)
 	}
@@ -321,7 +321,7 @@ func TestRefused(t *testing.T) {
 	t.Run("wrong figures", func(t *testing.T) {
 		e := setup(t, nil)
 		budi := e.user("budi")
-		e.respond = func(int) string { return says("Makan & Minum turun Rp500.000.") }
+		e.respond = func(int) string { return says("Makan dan Minum turun Rp500.000.") }
 		if out := e.do(502, "POST", "/insights", budi.token, start(1)); out["error"].(object)["code"] != "ai_failed" || len(e.requests) != 2 {
 			t.Fatalf("out = %v, %d calls", out, len(e.requests))
 		}
@@ -336,8 +336,7 @@ func TestWork(t *testing.T) {
 	zone, _ := time.LoadLocation("Asia/Jakarta")
 	e := setup(t, nil)
 	budi, ada := e.user("budi"), e.user("ada")
-	// The first day of a period is a day of waiting. Let theirs begin yesterday,
-	// so this holds on any day of the month but the few that cannot begin one.
+	// Let their period begin yesterday, so the one before it ended just now.
 	yesterday := time.Now().In(zone).AddDate(0, 0, -1).Day()
 	if yesterday > 28 {
 		yesterday = 28
@@ -349,6 +348,11 @@ func TestWork(t *testing.T) {
 		"interpretation": "Belum banyak yang tercatat.", "suggestions": []string{"Catat tiap hari."}})
 
 	work := func() { _ = e.insights.closePeriod(context.Background(), budi.id, period.Month) }
+	// It ended before there was an account.
+	if work(); len(e.requests) != 0 {
+		t.Fatalf("%d calls about the time before the account", len(e.requests))
+	}
+	e.exec(`UPDATE users SET created_at = '2020-01-01'`)
 	e.respond = func(int) string { return "" }
 	for range 5 {
 		work()
@@ -383,11 +387,12 @@ func TestWorkKinds(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.exec(`UPDATE accounts SET opening_date = '2020-01-01'`)
+	e.exec(`UPDATE users SET created_at = '2020-01-01'`)
 	want := map[string]bool{}
 	for _, kind := range []period.Kind{period.Week, period.Month, period.Year} {
 		last := kind.Before(kind.Around(today, 1))
 		e.record(budi, "expense", budi.food, 70000, last.Start.Add(5*time.Hour))
-		if due(kind, last, today) { // not on the first day of the next one
+		if due(last, today) {
 			want[string(kind)+last.Start.Format(time.DateOnly)] = true
 		}
 	}

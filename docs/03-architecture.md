@@ -89,7 +89,7 @@ Lihat [06-ai-rag.md](06-ai-rag.md). Ringkasnya: cek persetujuan dan kuota, pangg
 | Pekerjaan | Jadwal |
 |---|---|
 | Antrean embedding | tiap beberapa detik |
-| Insight untuk minggu, periode, dan tahun yang baru berakhir, hanya untuk akun `active` yang menyetujui AI | tiap jam, mulai hari kedua sesudah berakhir |
+| Insight untuk minggu, periode, dan tahun yang baru berakhir, hanya untuk akun `active` yang menyetujui AI | tiap jam, dari hari pertama sampai ketujuh sesudah berakhir |
 | Transaksi berubah: buat ulang ringkasan periodenya | lewat antrean embedding |
 | Ambil harga pasar | saat mulai, lalu tiap jam |
 | Bersihkan token kedaluwarsa dan akun yang belum terverifikasi lebih dari 7 hari | tiap jam |

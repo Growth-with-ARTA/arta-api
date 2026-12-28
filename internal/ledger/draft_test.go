@@ -40,7 +40,7 @@ func TestWalletMeant(t *testing.T) {
 func TestDraft(t *testing.T) {
 	wallet := func(id, name string) row[account] { return row[account]{ID: id, Fields: account{Name: name}} }
 	n := names{
-		kinds: []row[category]{{ID: "makan", Fields: category{Name: "Makan & Minum", Type: "expense"}},
+		kinds: []row[category]{{ID: "makan", Fields: category{Name: "Makan dan Minum", Type: "expense"}},
 			{ID: "hibur", Fields: category{Name: "Hiburan", Type: "expense"}}},
 		wallets: []row[account]{wallet("m", "Mandiri"), wallet("g", "GoPay"), wallet("o", "OVO")},
 	}
@@ -75,10 +75,10 @@ func TestDraft(t *testing.T) {
 		{"two it could pay for", "bayar gopay atau ovo 100 dari mandiri", understood{Type: "transfer", Amount: 100, Account: "mandiri"}, nil, true, "100 0 m - - 25 []"},
 		{"to itself", "gopay 100", understood{Type: "transfer", Amount: 100, Account: "gopay", ToAccount: "gopay"}, nil, true, "100 0 g - - 25 []"},
 		{"another end", "eh dari ovo", understood{Type: "transfer", Amount: 18, Account: "ovo", ToAccount: "gopay"}, &move, true, "18 0 o g - 24 []"},
-		{"habits", "kopi 18", understood{Type: "expense", Amount: 18, Category: "Makan & Minum", Note: "kopi"}, nil, true, "18 0 g - hibur 25 [category account]"},
-		{"a wallet that is not there", "kopi 18 pakai dana", understood{Type: "expense", Amount: 18, Account: "dana", Category: "Makan & Minum", Note: "kopi"}, nil, true, "18 0 - - hibur 25 [category]"},
+		{"habits", "kopi 18", understood{Type: "expense", Amount: 18, Category: "Makan dan Minum", Note: "kopi"}, nil, true, "18 0 g - hibur 25 [category account]"},
+		{"a wallet that is not there", "kopi 18 pakai dana", understood{Type: "expense", Amount: 18, Account: "dana", Category: "Makan dan Minum", Note: "kopi"}, nil, true, "18 0 - - hibur 25 [category]"},
 		{"a place", "di warung bu ani 20", understood{Type: "expense", Amount: 20, Merchant: "Warung Bu Ani"}, nil, true, "20 0 o - makan 25 [category account]"},
-		{"no habit", "beli sabun 20", understood{Type: "expense", Amount: 20, Category: "Makan & Minum", Note: "beli sabun"}, nil, true, "20 0 - - makan 25 []"},
+		{"no habit", "beli sabun 20", understood{Type: "expense", Amount: 20, Category: "Makan dan Minum", Note: "beli sabun"}, nil, true, "20 0 - - makan 25 []"},
 		{"another amount", "eh 21", understood{Type: "expense", Amount: 21}, &coffee, true, "21 0 g - makan 24 [account]"},
 		{"an amount from nowhere", "eh itu kemarin", understood{Type: "expense", Amount: 99}, &coffee, true, "18 0 g - makan 24 [account]"},
 		{"another wallet", "pakai ovo", understood{Type: "expense", Account: "ovo"}, &coffee, true, "18 0 o - makan 24 []"},

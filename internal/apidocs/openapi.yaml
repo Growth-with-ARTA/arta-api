@@ -43,7 +43,7 @@ tags:
     description: >-
       Penjelasan AI atas satu periode yang sudah berakhir. Setiap angka di
       temuan dicocokkan dengan hitungan server sebelum disimpan. ARTA membuatnya
-      sendiri untuk periode terakhir, mulai hari kedua periode berikutnya, bila
+      sendiri dalam tujuh hari pertama sesudah periode itu berakhir, bila
       pengguna menyetujui AI. Membaca tidak butuh persetujuan.
   - name: accounts
     description: >-
@@ -3873,6 +3873,16 @@ components:
           type: [integer, "null"]
           description: Diatur lewat `/goals/order`; diabaikan di sini.
           examples: [null]
+        purpose:
+          type: string
+          maxLength: 200
+          description: Untuk apa. Dikirim ke AI bila pengguna menyetujuinya.
+          examples: [Belajar untuk sertifikasi]
+        current:
+          type: string
+          maxLength: 200
+          description: Yang dipakai sekarang. Dikirim ke AI bila pengguna menyetujuinya.
+          examples: ["Laptop 2017, baterai cepat habis"]
     GoalCreate:
       allOf:
         - type: object
@@ -3888,7 +3898,7 @@ components:
     Goal:
       allOf:
         - type: object
-          required: [id, version, name, kind, target_amount, deadline, priority, status, sort_order]
+          required: [id, version, name, kind, target_amount, deadline, priority, status, sort_order, purpose, current]
           properties:
             id:
               $ref: "#/components/schemas/ClientId"
@@ -5124,11 +5134,11 @@ components:
               text:
                 type: string
                 description: Ditulis AI. Angkanya hanya dari `figure`.
-                examples: ["Makan & Minum naik Rp500.000 menjadi Rp1.500.000."]
+                examples: ["Makan dan Minum naik Rp500.000 menjadi Rp1.500.000."]
               name:
                 type: string
                 description: Data yang dibahas, dengan nama saat insight dibuat.
-                examples: ["Makan & Minum"]
+                examples: ["Makan dan Minum"]
               figure:
                 type: string
                 description: Angkanya, ditulis server.

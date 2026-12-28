@@ -115,5 +115,5 @@ func rewrite(figures []string) string {
 
 // warning goes below an answer that kept such figures.
 func warning(figures []string) string {
-	return "\n\nCatatan: angka ini tidak ada di data yang dibaca ARTA, jadi periksa lagi: " + strings.Join(figures, "; ") + "."
+	return "\n\nPeriksa lagi " + strings.Join(figures, ", ") + ", karena angka itu tidak ada di data yang dibaca ARTA."
 }

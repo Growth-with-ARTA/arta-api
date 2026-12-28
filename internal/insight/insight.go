@@ -338,7 +338,8 @@ func (s *Service) make(ctx context.Context, allowed *ai.Question, userID string,
 }
 
 // Work writes the insights of the week, month and year that ended last, for
-// everyone who agreed to AI and has none yet. An outdated one waits for the user.
+// everyone who agreed to AI and has none yet, in the first days after it. An
+// outdated one waits for the user.
 func (s *Service) Work(ctx context.Context) {
 	users, err := s.agreed(ctx)
 	if err != nil {
@@ -374,15 +375,18 @@ func (s *Service) agreed(ctx context.Context) (out []string, err error) {
 
 func (s *Service) closePeriod(ctx context.Context, userID string, kind period.Kind) error {
 	closed, today, err := s.books.ClosedPeriods(ctx, userID, kind)
-	if err != nil || len(closed) == 0 || !due(kind, closed[0], today) {
+	if err != nil || len(closed) == 0 || !due(closed[0], today) {
 		return err
 	}
 	p := closed[0]
 	start := p.Start.Format(time.DateOnly)
-	var enough bool
-	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM insight_attempts
-		WHERE user_id = $1 AND kind = $2 AND period_start = $3 AND attempts >= $4)`,
-		userID, kind, start, maxAttempts).Scan(&enough); err != nil || enough {
+	// What ended before there was an account is only written when asked for,
+	// also when older records were added later.
+	var skip bool
+	if err := s.db.QueryRowContext(ctx, `SELECT (created_at AT TIME ZONE timezone)::date > $5
+		OR EXISTS (SELECT FROM insight_attempts WHERE user_id = $1 AND kind = $2 AND period_start = $3 AND attempts >= $4)
+		FROM users WHERE id = $1`,
+		userID, kind, start, maxAttempts, p.End.Format(time.DateOnly)).Scan(&skip); err != nil || skip {
 		return err
 	}
 	have, err := s.of(ctx, userID, kind, p)
@@ -406,11 +410,13 @@ func (s *Service) closePeriod(ctx context.Context, userID string, kind period.Ki
 	return err
 }
 
-// due tells whether p ended last, with a day in between: what happened on its
-// last evening is often written down the next morning.
-func due(kind period.Kind, p period.Period, today time.Time) bool {
-	next := kind.Around(p.End.AddDate(0, 0, 1), p.Start.Day())
-	return today.After(next.Start) && !today.After(next.End)
+// recapDays is how long after its end ARTA still writes about a period by
+// itself. Later it is old news, and waits until the user asks.
+const recapDays = 7
+
+// due tells whether p ended just now: from the day after it, for recapDays.
+func due(p period.Period, today time.Time) bool {
+	return today.After(p.End) && !today.After(p.End.AddDate(0, 0, recapDays))
 }
 
 func reason(err error) string {

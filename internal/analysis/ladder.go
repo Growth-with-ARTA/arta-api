@@ -32,7 +32,7 @@ type StepProgress struct {
 // is not known to be met; those after it can be met already.
 func Ladder(s Standing) (steps []Step, current int) {
 	steps = []Step{
-		reach(s.Buffer+s.Emergency, firstStep),
+		reach(s.Buffer+s.Emergency, FirstStep),
 		payOff(s.Debt),
 		{Applicable: true},
 		{Applicable: true},

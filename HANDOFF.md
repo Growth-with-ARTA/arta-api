@@ -1,12 +1,13 @@
 # Handoff ARTA API
 
-Terakhir diperbarui: 2026-12-27. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
+Terakhir diperbarui: 2026-12-28. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
 
 ## Ringkas
 
 - Produksi menjalankan F1.0 sampai F9.3: API `v0.10.0` dengan skema 22, web dan APK `v0.10.2`, satu salinan API.
 - M1 sampai M9 selesai dan dirilis; [M9: Kebiasaan](docs/11-kebiasaan.md) pada 2026-12-26. Belum ada milestone berikutnya yang disepakati; usulannya di [roadmap](docs/10-roadmap.md#usulan-belum-disepakati). Memisahkan database ditunda.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
+- **Belum dirilis** (2026-12-28, permintaan pengelola): insight otomatis hanya dalam tujuh hari sesudah rentangnya berakhir dan tidak untuk waktu sebelum akun dibuat; `get_overview` menyebut catatan "Saldo tetap"; tool baru `get_decision_plan` supaya Tanya ARTA bisa menyarankan urutan keinginan, perkiraan waktunya, dan kebiasaan belanja yang bisa dikurangi; instruksi Tanya ARTA dan insight lebih singkat dan tanpa tanda baca berlebihan; nama kategori bawaan memakai "dan" untuk akun baru (akun lama tidak diubah). Tujuan punya `purpose` dan `current` (migrasi 23, hanya menambah dua kolom), dibaca Tanya ARTA, dan ada materi `knowledge/pinjaman.md`. **Rilis API sebelum aplikasi**, karena API lama menolak dua isian itu. Tes otomatis lolos. Instruksinya sudah diukur dengan model sungguhan (67 dari 68 soal, lalu empat soal terkait diulang setelah perbaikan terakhir); mengukur lagi butuh izin pengelola. Sampai dirilis, produksi masih memakai jadwal lama.
 
 ## Posisi sekarang
 

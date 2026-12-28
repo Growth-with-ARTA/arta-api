@@ -85,7 +85,7 @@ func (e *env) user(name string, agreed bool) (id string) {
 	e.exec(`INSERT INTO accounts (user_id, id, name, kind, role, opening_balance, opening_date, sort_order, change_seq)
 		VALUES ($1, $2, 'GoPay', 'ewallet', 'daily', 1000000, '2026-01-01', 1, 1)`, id, uuid.NewString())
 	e.exec(`INSERT INTO categories (user_id, id, name, type, bucket, sort_order, change_seq)
-		VALUES ($1, $2, 'Makan & Minum', 'expense', 'needs', 1, 1)`, id, uuid.NewString())
+		VALUES ($1, $2, 'Makan dan Minum', 'expense', 'needs', 1, 1)`, id, uuid.NewString())
 	e.exec(`UPDATE users SET change_seq = 1 WHERE id = $1`, id)
 	return id
 }
@@ -159,7 +159,7 @@ func TestIndex(t *testing.T) {
 		t.Fatalf("Budi has %d notes", n)
 	}
 	// A period that ended is told in numbers that ARTA worked out.
-	if got := e.find(budi, "ringkasan pengeluaran periode", PeriodSummary); !strings.Contains(got, "Rp18.000") || !strings.Contains(got, "Makan & Minum") {
+	if got := e.find(budi, "ringkasan pengeluaran periode", PeriodSummary); !strings.Contains(got, "Rp18.000") || !strings.Contains(got, "Makan dan Minum") {
 		t.Fatalf("summaries = %q", got)
 	}
 	if got := e.find(budi, "Kedai Ada", Note, PeriodSummary); strings.Contains(got, "Kedai Ada") || !strings.Contains(got, "Kedai Budi") {

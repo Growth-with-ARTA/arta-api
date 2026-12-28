@@ -42,7 +42,7 @@ Rujukan di atas adalah ringkasan pihak lain, bukan teks bukunya. ARTA mengambil 
 
 ## F9.0 Ke mana uang saya
 
-**Kategori.** "Belanja" dipecah menjadi Pakaian & Aksesori, Gadget & Elektronik, Perawatan Diri, dan Rumah & Perabot. Semuanya kelompok keinginan, dan kelompoknya bisa diubah seperti biasa.
+**Kategori.** "Belanja" dipecah menjadi Pakaian dan Aksesori, Gadget dan Elektronik, Perawatan Diri, dan Rumah dan Perabot. Semuanya kelompok keinginan, dan kelompoknya bisa diubah seperti biasa.
 
 - Akun baru langsung mendapat keempatnya, dan "Belanja" tetap ada untuk sisanya.
 - Akun lama ditawari sekali: "Pecah Belanja?". Tidak ada migrasi yang mengubah data pengguna tanpa diminta.

@@ -136,7 +136,7 @@ func (e *env) user(name string) (token string) {
 	wallet := uuid.NewString()
 	e.do(201, "POST", "/accounts", token, object{"id": wallet, "name": "Dompet " + name, "kind": "cash", "role": "daily", "opening_balance": 100000})
 	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
-		if c := item.(object); c["name"] == "Makan & Minum" {
+		if c := item.(object); c["name"] == "Makan dan Minum" {
 			e.do(201, "POST", "/transactions", token, object{"id": uuid.NewString(), "type": "expense", "account_id": wallet,
 				"category_id": c["id"], "amount": 18000, "occurred_at": time.Now().Format(time.RFC3339)})
 		}
@@ -249,7 +249,7 @@ func TestAnswerFromTool(t *testing.T) {
 		t.Fatalf("answer = %v", answer)
 	}
 	sent := e.sent()
-	if len(sent) != 2 || !strings.Contains(sent[1], `\"name\":\"Makan \\u0026 Minum\",\"bucket\":\"needs\",\"amount\":18000`) {
+	if len(sent) != 2 || !strings.Contains(sent[1], `\"name\":\"Makan dan Minum\",\"bucket\":\"needs\",\"amount\":18000`) {
 		t.Fatalf("sent = %v", sent)
 	}
 	for _, secret := range []string{"budi@example.com", "ada", "@"} {
@@ -518,7 +518,7 @@ func TestAnswerWithSources(t *testing.T) {
 		id := e.do(200, "GET", "/accounts", token, nil)["items"].([]any)[0].(object)["id"]
 		var category any
 		for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
-			if c := item.(object); c["name"] == "Makan & Minum" {
+			if c := item.(object); c["name"] == "Makan dan Minum" {
 				category = c["id"]
 			}
 		}

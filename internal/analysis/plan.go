@@ -19,13 +19,13 @@ func Used(spent, amount int64) *int {
 	return &share
 }
 
-// firstStep is what the first step of the 7 Tangga keeps for itself.
-const firstStep = 10_000_000
+// FirstStep is what the first step of the 7 Tangga keeps for itself.
+const FirstStep = 10_000_000
 
 // EmergencyFund is what counts as the emergency fund, after the first step took
 // what the buffer lacks.
 func EmergencyFund(emergency, buffer int64) int64 {
-	return max(0, emergency-max(0, firstStep-buffer))
+	return max(0, emergency-max(0, FirstStep-buffer))
 }
 
 // EmergencyMultiplier is how many periods the fund should last when the user

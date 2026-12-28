@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -58,7 +59,11 @@ func TestRealAnswers(t *testing.T) {
 	var mu sync.Mutex
 	var wait sync.WaitGroup
 	slots := make(chan struct{}, 8)
+	only := regexp.MustCompile(os.Getenv("RAG_EVAL_ONLY")) // part of the questions, to spend less
 	for _, x := range questions {
+		if !only.MatchString(x.Q) {
+			continue
+		}
 		slots <- struct{}{}
 		wait.Go(func() {
 			defer func() { <-slots }()

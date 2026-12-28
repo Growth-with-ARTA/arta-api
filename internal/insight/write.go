@@ -35,6 +35,9 @@ Aturan:
 - Angka hanya boleh ada di findings, dan hanya angka dari data yang ditunjuk fact, disalin persis seperti tertulis: Rp1.250.000, 38%. Jangan membulatkan, menghitung sendiri, atau menulis "juta", "ribu", "persen", "setengah", atau "dua kali".
 - interpretation dan suggestions tanpa angka sama sekali, juga tanpa tanggal.
 - Tulis naik atau turun hanya bila datanya menyebut itu.
+- Data bernilai Rp0 bukan temuan, kecuali tidak ada data lain. Pemasukan yang belum dialokasikan adalah yang belum dibelanjakan atau ditabung menurut catatan, bukan transaksi tanpa kategori. Bila hampir semua pemasukan belum dialokasikan, sebutkan bahwa pengeluarannya mungkin belum tercatat.
+- Saran harus bisa langsung dikerjakan dan berhubungan dengan temuannya, bukan nasihat umum.
+- Tulis kalimat biasa. Jangan memakai titik dua, garis miring, kurung, kurung kurawal, atau tanda &, kecuali di nama kategori.
 - Bahasa Indonesia yang lugas dengan sapaan "Anda", tanpa menghakimi. Teks biasa tanpa Markdown. Jangan menulis nomor f1 di dalam teks.
 - Jangan mengarang sebab, transaksi, atau kebiasaan yang tidak ada di data.
 - Jangan merekomendasikan produk investasi atau menjanjikan imbal hasil.

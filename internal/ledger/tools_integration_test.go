@@ -61,7 +61,7 @@ func TestToolsSayWhatTheScreensSay(t *testing.T) {
 		if before, ok := c.(object)["previous_period"].(float64); ok && c.(object)["change"] != c.(object)["amount"].(float64)-before {
 			t.Errorf("change = %v", c)
 		}
-		if c.(object)["name"] == "Makan & Minum" {
+		if c.(object)["name"] == "Makan dan Minum" {
 			food = c.(object)["amount"].(float64)
 		}
 	}
@@ -77,6 +77,14 @@ func TestToolsSayWhatTheScreensSay(t *testing.T) {
 	}
 	if out, raw := b.look("budi", "get_overview", "{}"); out["total_spent"] != needs+wants {
 		t.Errorf("overview = %s, want %v spent", raw, needs+wants)
+	}
+	if out, raw := b.look("budi", "get_overview", "{}"); out["not_in_balance"] != nil {
+		t.Errorf("overview = %s", raw)
+	}
+	b.post(with(b.expense(4000), object{"skip_balance": true}))
+	if out, raw := b.look("budi", "get_overview", "{}"); out["not_in_balance"] == nil || out["not_in_balance"].(object)["expense"] != 4000.0 ||
+		out["total_money"] != overview["total_money"] {
+		t.Errorf("overview = %s", raw)
 	}
 	// A period that is over says nothing about the balances of today.
 	if out, raw := b.look("budi", "get_overview", `{"on": "2026-01-15"}`); out["still_running"] != false || out["total_money"] != nil {

@@ -14,4 +14,4 @@ Tanggal lahir, tempat lahir, dan jenis kelamin opsional, disimpan hanya bila And
 
 ## Data yang dikirim ke AI
 
-Bila Anda setuju, yang dikirim adalah pertanyaan dan percakapan, angka yang dihitung ARTA, catatan transaksi, nama merchant, dan ringkasan periode. Email dan password tidak dikirim. Persetujuan bisa dicabut di Akun, "Privasi dan AI". Semua data bisa diunduh di Akun, "Unduh data".
+Bila Anda setuju, yang dikirim adalah pertanyaan dan percakapan, angka yang dihitung ARTA, catatan transaksi, nama merchant, ringkasan periode, serta tujuan Anda dengan isian "Untuk apa" dan "Yang dipakai sekarang". Isi Jeda beli tidak dikirim. Email dan password tidak dikirim. Persetujuan bisa dicabut di Akun, "Privasi dan AI". Semua data bisa diunduh di Akun, "Unduh data".

@@ -359,7 +359,7 @@ func seed(url string, count int) ([]*user, error) {
 				SELECT id, $3::uuid, 'Dompet uji', 'bank', 'daily', 10000000, current_date - 200, 1, 1 FROM u
 			), c AS (
 				INSERT INTO categories (user_id, id, name, type, bucket, sort_order, change_seq)
-				SELECT id, $4::uuid, 'Makan & Minum', 'expense', 'needs', 1, 2 FROM u
+				SELECT id, $4::uuid, 'Makan dan Minum', 'expense', 'needs', 1, 2 FROM u
 			)
 			INSERT INTO transactions (user_id, id, type, account_id, category_id, amount, occurred_at, note, change_seq)
 			SELECT u.id, gen_random_uuid(), 'expense', $3::uuid, $4::uuid, 10000 + n * 100, now() - n * interval '8 hours', '', 2 + n

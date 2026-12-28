@@ -40,7 +40,7 @@ func TestWatch(t *testing.T) {
 			t.Errorf("%s: sent %q, err %v, want %q", name, sent, err, want)
 		}
 	}
-	const keyMail, budgetMail, stopMail = "Jatah kunci AI ARTA hampir habis", "Anggaran AI ARTA hampir habis", "AI ARTA berhenti: kredit habis"
+	const keyMail, budgetMail, stopMail = "Jatah kunci AI ARTA hampir habis", "Anggaran AI ARTA hampir habis", "AI ARTA berhenti karena kredit habis"
 	look("plenty", false)
 	down = errors.New("the relay is down")
 	look("low, but the mail fails", true)

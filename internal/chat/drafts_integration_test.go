@@ -134,15 +134,15 @@ func TestDrafts(t *testing.T) {
 		name, arguments string
 		want            request
 	}{
-		{"all of it", one(`{"type":"expense","amount":18000,"account":"GoPay","category":"Makan & Minum","note":"kopi"}`),
-			request{Said: []string{"kopi 18rb pakai GoPay"}, expected: expected{Type: "expense", Amount: 18000, Account: "GoPay", Category: []string{"Makan & Minum"}}}},
+		{"all of it", one(`{"type":"expense","amount":18000,"account":"GoPay","category":"Makan dan Minum","note":"kopi"}`),
+			request{Said: []string{"kopi 18rb pakai GoPay"}, expected: expected{Type: "expense", Amount: 18000, Account: "GoPay", Category: []string{"Makan dan Minum"}}}},
 		{"an amount and a wallet nobody wrote", one(`{"type":"expense","amount":20000,"account":"BCA Gaji","category":"Kopi"}`),
 			request{Said: []string{"kopi 18rb pakai bca"}, expected: expected{Type: "expense", Category: []string{""}}}},
 		{"in words", one(`{"type":"income","amount":100000,"account":"ovo","category":"Lainnya"}`),
 			request{Said: []string{"dapat seratus ribu di ovo"}, expected: expected{Type: "income", Amount: 100000, Account: "OVO", Category: []string{"Lainnya"}}}},
-		{"several", `{"transactions":[{"text":"kopi 18rb gopay","type":"expense","amount":18000,"account":"gopay","category":"Makan & Minum"},` +
+		{"several", `{"transactions":[{"text":"kopi 18rb gopay","type":"expense","amount":18000,"account":"gopay","category":"Makan dan Minum"},` +
 			`{"text":"isi ovo 50rb dari mandiri","type":"transfer","amount":50000,"account":"mandiri","to_account":"ovo"}]}`,
-			request{Said: []string{"kopi 18rb gopay, isi ovo 50rb dari mandiri"}, expected: expected{Type: "expense", Amount: 18000, Account: "GoPay", Category: []string{"Makan & Minum"}},
+			request{Said: []string{"kopi 18rb gopay, isi ovo 50rb dari mandiri"}, expected: expected{Type: "expense", Amount: 18000, Account: "GoPay", Category: []string{"Makan dan Minum"}},
 				More: []expected{{Type: "transfer", Amount: 50000, Account: "Mandiri", To: "OVO"}}}},
 		{"another type", one(`{"type":"adjustment","amount":18000}`), request{Said: []string{"sesuaikan 18rb"}}},
 		{"in the future", one(`{"type":"expense","amount":18000,"date":"2999-01-01"}`), request{Said: []string{"besok 18rb"}}},
@@ -198,7 +198,7 @@ func TestDrafts(t *testing.T) {
 	}
 	var food any
 	for id, name := range called {
-		if name == "Makan & Minum" {
+		if name == "Makan dan Minum" {
 			food = id
 		}
 	}

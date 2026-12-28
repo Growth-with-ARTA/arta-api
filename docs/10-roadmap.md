@@ -76,16 +76,12 @@ Per 2026-12-27. Selesai berarti sudah dirilis, terakhir di `v0.10.2`.
 
 Fase hijau yang masih perlu dicek di keadaan sungguhan:
 
-- F6.3: pengingat pukul 20.15 muncul di HP.
-- F7.0 dan F7.1: draf dari Tanya ARTA di HP.
-- F8.0: email dari pemantau saat pemeriksaannya gagal.
-- F9.0: layarnya dicoba di HP.
-- F9.0a: pengenalan dan ARTA Maxxing dicoba di HP.
-- F9.1: Jeda beli dan pengingatnya dicoba di HP.
-- F9.2: lembar gajian dicoba di HP.
-- F9.3: tombol mata dicoba di HP, termasuk tarikan dari tepi dan TalkBack.
+- F6.3: pengingat pukul 20.15 setelah HP dinyalakan ulang. Pengingatnya sendiri sudah muncul (dikonfirmasi pengelola 2026-12-28).
+- F7.0 dan F7.1: menyimpan draf dari Tanya ARTA di HP. Sampai lembar Catat sudah dicoba.
+- F9.0a: pengenalan sebelum masuk di HP.
+- F9.1: keinginan di Jeda beli yang sampai diputuskan, beserta pengingatnya.
 - F9.2: lembar "Sisihkan dulu?" setelah gaji sungguhan dicatat di HP.
-- F9.3: tombol mata di HP, juga dengan TalkBack.
+- TalkBack yang benar-benar didengarkan di HP. Kartu kosong di Rencana yang terbaca menyambung sudah dipisah dan diuji otomatis, belum didengarkan.
 
 ## M1: Fondasi dan akun
 

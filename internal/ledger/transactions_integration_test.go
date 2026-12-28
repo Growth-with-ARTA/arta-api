@@ -25,7 +25,7 @@ func open(e *env, name string) *books {
 	e.do(201, "POST", "/accounts", b.token, card(b.card))
 	for _, item := range e.do(200, "GET", "/categories", b.token, nil)["items"].([]any) {
 		switch c := item.(object); c["name"] {
-		case "Makan & Minum":
+		case "Makan dan Minum":
 			b.food = c["id"].(string)
 		case "Gaji":
 			b.salary = c["id"].(string)

@@ -164,7 +164,7 @@ func (a *Allocation) fromSavings(s Standing, debts []Debt, goals []Goal, fifth i
 	}
 	switch a.CurrentStep {
 	case 1:
-		give("buffer", "first_step", firstStep-s.Buffer-s.Emergency)
+		give("buffer", "first_step", FirstStep-s.Buffer-s.Emergency)
 	case 2:
 		for _, d := range debts {
 			if !d.Mortgage {

@@ -13,7 +13,7 @@ import (
 
 var facts = ledger.Facts{Items: []ledger.Fact{
 	{Key: "f1", Name: "Pemasukan", Text: "Rp7.000.000, sama dengan periode sebelumnya"},
-	{Key: "f2", Name: "Makan & Minum", Text: "kebutuhan, Rp1.500.000, 21% dari pemasukan, naik Rp300.000 dari Rp1.200.000 di periode sebelumnya"},
+	{Key: "f2", Name: "Makan dan Minum", Text: "kebutuhan, Rp1.500.000, 21% dari pemasukan, naik Rp300.000 dari Rp1.200.000 di periode sebelumnya"},
 	{Key: "f3", Name: "Kos 2", Text: "kebutuhan, Rp900.000, 13% dari pemasukan, turun Rp100.000 dari Rp1.000.000 di periode sebelumnya"},
 }}
 
@@ -23,7 +23,7 @@ func TestCheck(t *testing.T) {
 		name, fact, text, meaning, step string
 		wrong                           string // part of the reason; empty when it is right
 	}{
-		{"copied", "f2", "Makan & Minum Rp1.500.000 atau 21% dari pemasukan, naik Rp300.000.", meaning, step, ""},
+		{"copied", "f2", "Makan dan Minum Rp1.500.000 atau 21% dari pemasukan, naik Rp300.000.", meaning, step, ""},
 		{"other spacing", "f2", "Naik Rp 300.000, menjadi 21 %.", meaning, step, ""},
 		{"no figure", "f1", "Pemasukan Anda tetap.", meaning, step, ""},
 		{"meningkat is naik", "f2", "Belanja makan meningkat.", meaning, step, ""},
@@ -69,24 +69,21 @@ func TestCheck(t *testing.T) {
 
 func TestDue(t *testing.T) {
 	day := func(s string) time.Time { d, _ := time.Parse(time.DateOnly, s); return d }
-	p := period.Containing(day("2026-12-24"), 25) // 25 Nov to 24 Dec
-	for today, want := range map[string]bool{
-		"2026-12-25": false, "2026-12-26": true, "2027-01-24": true, "2027-01-25": false,
+	for _, tt := range []struct {
+		p    period.Period
+		want map[string]bool
+	}{
+		{period.Containing(day("2026-12-24"), 25), map[string]bool{ // 25 Nov to 24 Dec
+			"2026-12-24": false, "2026-12-25": true, "2026-12-31": true, "2027-01-01": false}},
+		{period.Week.Around(day("2026-12-20"), 25), map[string]bool{ // 14 to 20 December
+			"2026-12-20": false, "2026-12-21": true, "2026-12-27": true, "2026-12-28": false}},
+		{period.Year.Around(day("2026-12-20"), 25), map[string]bool{
+			"2026-12-31": false, "2027-01-01": true, "2027-01-07": true, "2027-01-08": false, "2027-12-31": false}},
 	} {
-		if due(period.Month, p, day(today)) != want {
-			t.Errorf("due on %s = %v", today, !want)
-		}
-	}
-	week := period.Week.Around(day("2026-12-20"), 25) // 14 to 20 December
-	for today, want := range map[string]bool{"2026-12-21": false, "2026-12-22": true, "2026-12-27": true, "2026-12-28": false} {
-		if due(period.Week, week, day(today)) != want {
-			t.Errorf("a week due on %s = %v", today, !want)
-		}
-	}
-	year := period.Year.Around(day("2026-12-20"), 25)
-	for today, want := range map[string]bool{"2026-12-31": false, "2027-01-01": false, "2027-01-02": true, "2027-12-31": true, "2028-01-02": false} {
-		if due(period.Year, year, day(today)) != want {
-			t.Errorf("a year due on %s = %v", today, !want)
+		for today, want := range tt.want {
+			if due(tt.p, day(today)) != want {
+				t.Errorf("%v due on %s = %v", tt.p, today, !want)
+			}
 		}
 	}
 }

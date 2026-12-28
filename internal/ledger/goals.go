@@ -26,6 +26,8 @@ type goalInput struct {
 	Deadline     *string `json:"deadline"`
 	Priority     *int    `json:"priority"`
 	Status       *string `json:"status"`
+	Purpose      *string `json:"purpose"`
+	Current      *string `json:"current"`
 }
 
 type goal struct {
@@ -35,15 +37,17 @@ type goal struct {
 	Priority     int
 	Status       string
 	SortOrder    int // 0 until the user ordered the goals; see orderGoals
+	Purpose      string
+	Current      string // what is used now
 }
 
 var goals = table[goalInput, goal]{
 	name:     "goals",
 	unsorted: true, // most have no order of their own
 	columns: `name, kind, coalesce(target_amount, 0), coalesce(to_char(deadline, 'YYYY-MM-DD'), ''), priority, status,
-		coalesce(goals.sort_order, 0)`,
+		coalesce(goals.sort_order, 0), purpose, current`,
 	scan: func(g *goal) []any {
-		return []any{&g.Name, &g.Kind, &g.TargetAmount, &g.Deadline, &g.Priority, &g.Status, &g.SortOrder}
+		return []any{&g.Name, &g.Kind, &g.TargetAmount, &g.Deadline, &g.Priority, &g.Status, &g.SortOrder, &g.Purpose, &g.Current}
 	},
 	apply: func(in goalInput, g *goal, isNew bool) {
 		if isNew {
@@ -58,6 +62,8 @@ var goals = table[goalInput, goal]{
 		put(&g.Deadline, in.Deadline)
 		put(&g.Priority, in.Priority)
 		put(&g.Status, in.Status)
+		putTrimmed(&g.Purpose, in.Purpose)
+		putTrimmed(&g.Current, in.Current)
 	},
 	check: checkGoal,
 	values: func(g goal) ([]string, []any) {
@@ -65,8 +71,8 @@ var goals = table[goalInput, goal]{
 		if g.TargetAmount != 0 {
 			target = g.TargetAmount
 		}
-		return []string{"name", "kind", "target_amount", "deadline", "priority", "status"},
-			[]any{g.Name, g.Kind, target, orNull(g.Deadline), g.Priority, g.Status}
+		return []string{"name", "kind", "target_amount", "deadline", "priority", "status", "purpose", "current"},
+			[]any{g.Name, g.Kind, target, orNull(g.Deadline), g.Priority, g.Status, g.Purpose, g.Current}
 	},
 	render: func(r row[goal]) any {
 		g := r.Fields
@@ -74,6 +80,7 @@ var goals = table[goalInput, goal]{
 			"id": r.ID, "version": r.Version, "name": g.Name, "kind": g.Kind,
 			"target_amount": nil, "deadline": orNull(g.Deadline),
 			"priority": g.Priority, "status": g.Status, "sort_order": nil,
+			"purpose": g.Purpose, "current": g.Current,
 		}
 		if g.TargetAmount != 0 {
 			out["target_amount"] = g.TargetAmount
@@ -89,6 +96,11 @@ func checkGoal(g goal, before *goal) map[string]string {
 	fields := map[string]string{}
 	if message := checkName(g.Name); message != "" {
 		fields["name"] = message
+	}
+	for field, text := range map[string]string{"purpose": g.Purpose, "current": g.Current} {
+		if message := checkText(text, 200); message != "" {
+			fields[field] = message
+		}
 	}
 	switch g.Kind {
 	case "general", "education":

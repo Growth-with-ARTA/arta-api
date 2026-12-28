@@ -3,6 +3,7 @@
 package ledger
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -35,6 +36,9 @@ func TestGoalProgress(t *testing.T) {
 	laptop := b.do(201, "POST", "/goals", b.token, b.goal(object{"deadline": "2027-02-10"}))
 	if laptop["kind"] != "general" || laptop["priority"] != 2.0 || laptop["status"] != "active" || laptop["sort_order"] != nil {
 		t.Fatalf("made = %v", laptop)
+	}
+	if laptop["purpose"] != "" || laptop["current"] != "" {
+		t.Fatalf("nothing was said = %v", laptop)
 	}
 	// December, January and February.
 	if g := b.progress(laptop["id"]); g.Saved != 0 || *g.PeriodsLeft != 3 || *g.PerPeriod != 1000000 {
@@ -115,6 +119,8 @@ func TestGoalRules(t *testing.T) {
 		{"kind", "/goals", b.goal(object{"kind": "liburan"})},
 		{"kind", "/goals", b.goal(object{"kind": "emergency", "target_amount": nil})}, // a second one
 		{"deadline", "/goals", b.goal(object{"deadline": "besok"})},
+		{"purpose", "/goals", b.goal(object{"purpose": strings.Repeat("a", 201)})},
+		{"current", "/goals", b.goal(object{"current": "\x00"})},
 		{"priority", "/goals", b.goal(object{"priority": 4})},
 		{"priority", "/goals", b.goal(object{"kind": "emergency", "target_amount": nil, "priority": 2})},
 		{"status", "/goals", b.goal(object{"status": "hilang"})},

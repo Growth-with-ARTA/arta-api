@@ -51,7 +51,7 @@ Setelah habis, Tanya ARTA dan insight berhenti untuk semua pengguna sampai %s. F
 		Scan(&refused); err != nil || !refused {
 		return errors.Join(failed, err)
 	}
-	if err := tell(ctx, "AI ARTA berhenti: kredit habis",
+	if err := tell(ctx, "AI ARTA berhenti karena kredit habis",
 		`OpenRouter menolak permintaan ARTA karena kreditnya habis. Tanya ARTA dan insight sedang berhenti untuk semua pengguna. Fitur lain tetap jalan.
 
 Periksa saldo akun dan batas kuncinya di openrouter.ai.

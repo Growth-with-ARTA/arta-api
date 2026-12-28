@@ -35,6 +35,9 @@ type toolInput struct {
 	Category string `json:"category"`
 	Account  string `json:"account"`
 	Text     string `json:"text"`
+
+	PerPeriod int64    `json:"per_period"`
+	Order     []string `json:"order"`
 	compoundingInput
 }
 
@@ -52,7 +55,7 @@ func newTool(name, description, parameters string,
 
 var tools = []tool{
 	newTool("get_overview", "Ringkasan satu periode: pendapatan, total pengeluaran, kebutuhan, keinginan, tabungan, yang belum dialokasikan, "+
-		"dan selisih saldo yang belum tercatat. Untuk periode berjalan juga total uang, total utang, dan posisi bersih saat ini.",
+		"selisih saldo yang belum tercatat, dan yang dicatat dengan \"Saldo tetap\" (not_in_balance). Untuk periode berjalan juga total uang, total utang, dan posisi bersih saat ini.",
 		onArgument, toolOverview),
 	newTool("get_account_balances", "Saldo tiap dompet dan sisa tiap utang saat ini, beserta totalnya.", noArguments, toolBalances),
 	newTool("get_spending_by_category", "Pengeluaran satu periode per kategori, termasuk biaya admin dan cicilan, "+
@@ -77,6 +80,12 @@ var tools = []tool{
 	newTool("get_ladder", "Posisi pengguna di 7 Tangga Ternak Uang: tangga saat ini, status dan progres tiap tangga.", noArguments, toolLadder),
 	newTool("get_allocation_plan", "Saran ARTA untuk membagi pendapatan satu periode: kebutuhan, keinginan, tabungan, dan rinciannya. "+
 		"Ini saran, bukan yang sudah terjadi.", noArguments, toolAllocation),
+	newTool("get_decision_plan", "Bahan untuk menyarankan apa yang didahulukan, ditunda, dilepas, atau dikurangi: pemasukan, total uang, semua tujuan yang ingin dicapai atau dibeli, untuk apa (purpose) dan yang dipakai sekarang (has_now) bila diisi, "+
+		"beserta harganya dibanding pemasukan sebulan (times_monthly_income), perkiraan kapan tercapai (plans), dan kebiasaan belanja (spending). "+
+		"Tanpa order, waktunya dihitung untuk tiap hal sendiri-sendiri. Untuk menyebut urutan, panggil lagi dengan order menurut pertimbangan Anda supaya waktunya mengikuti urutan itu.",
+		`{"type":"object","properties":{
+			"per_period":{"type":"integer","description":"Rupiah yang bisa disisihkan per bulan, hanya bila pengguna menyebutnya"},
+			"order":{"type":"array","items":{"type":"string"},"description":"Nama dari wants, yang didahulukan lebih dulu. Yang tidak disebut menyusul di belakang."}}}`, toolDecisions),
 	newTool("simulate_compounding", "Simulasi compounding. Yang tidak diisi memakai data pengguna atau asumsi bawaan; "+
 		"scenario menyebut yang dipakai. Hasilnya simulasi, bukan janji.",
 		`{"type":"object","properties":{
@@ -204,6 +213,19 @@ func toolOverview(ctx context.Context, s *Service, userID string, in toolInput) 
 	}
 	out := map[string]any{"period": o.Period, "still_running": running, "summary": o.Summary, "unrecorded": o.Unrecorded,
 		"total_spent": o.Summary.Needs.Amount + o.Summary.Wants.Amount}
+	// It counts in the summary but not in the wallets, which explains a surplus
+	// that nobody can find.
+	var income, spent int64
+	if err := s.db.QueryRowContext(ctx, `
+		SELECT coalesce(sum(amount) FILTER (WHERE type = 'income'), 0)::bigint, coalesce(sum(amount + fee) FILTER (WHERE type = 'expense'), 0)::bigint
+		FROM transactions WHERE user_id = $1 AND deleted_at IS NULL AND skip_balance
+			AND occurred_at >= $2::date::timestamp AT TIME ZONE $4 AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE $4`,
+		userID, o.Period.Start.Format(time.DateOnly), o.Period.End.Format(time.DateOnly), o.zone).Scan(&income, &spent); err != nil {
+		return nil, err
+	}
+	if income > 0 || spent > 0 {
+		out["not_in_balance"] = map[string]int64{"income": income, "expense": spent}
+	}
 	if running {
 		out["total_money"], out["total_debt"], out["net"] = o.TotalMoney, o.TotalDebt, o.Net
 	}
@@ -479,11 +501,13 @@ func toolGoals(ctx context.Context, s *Service, userID string, _ toolInput) (any
 		Status   string `json:"status"`
 		Priority int    `json:"priority"` // 1 comes first
 		Deadline any    `json:"deadline"`
+		Purpose  string `json:"purpose,omitempty"`
+		Current  string `json:"has_now,omitempty"`
 		analysis.Progress
 	}
 	list := make([]status, len(o.Goals))
 	for i, g := range o.Goals {
-		list[i] = status{g.fields.Name, g.fields.Status, g.fields.Priority, orNull(g.fields.Deadline), g.Progress}
+		list[i] = status{g.fields.Name, g.fields.Status, g.fields.Priority, orNull(g.fields.Deadline), g.fields.Purpose, g.fields.Current, g.Progress}
 	}
 	return map[string]any{"goals": list}, nil
 }

@@ -33,7 +33,7 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 
 | Tool | Mengembalikan |
 |---|---|
-| `get_overview` | pendapatan, kebutuhan, keinginan, tabungan, surplus, belum tercatat |
+| `get_overview` | pendapatan, kebutuhan, keinginan, tabungan, surplus, belum tercatat, dan yang dicatat dengan "Saldo tetap" |
 | `get_account_balances` | saldo tiap dompet |
 | `get_spending_by_category` | per kategori, dengan pembanding periode sebelumnya |
 | `search_transactions` | daftar transaksi terfilter, maksimal 50 |
@@ -42,6 +42,7 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 | `get_health_indicators` | empat indikator |
 | `get_ladder` | status 7 Tangga |
 | `get_allocation_plan` | rencana alokasi beserta alasan |
+| `get_decision_plan` | pemasukan, semua tujuan (bukan isi Jeda beli), perkiraan kapan tercapai menurut urutan yang diberikan model, dan kebiasaan belanja (`internal/ledger/decisions.go`) |
 | `simulate_compounding` | hasil simulasi |
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |
@@ -143,11 +144,11 @@ Kodenya di `internal/insight`, dan datanya dari `internal/ledger/facts.go`.
 - **Data:** angka 50/30/20 rentang itu dan perubahannya dari pembandingnya, masing-masing bernomor (`f1`, `f2`, ...). Saldo, anggaran, tujuan, dan indikator tidak ikut, karena server hanya tahu nilainya sekarang. Catatan transaksi dan nama merchant tidak dikirim; nama kategori dikirim.
 - **Tulisan:** model memanggil satu tool, `write_insight`, berisi temuan, penafsiran, dan saran. Batasan ditulis server.
 - **Pencocokan:** satu temuan membahas satu data. Setiap angka dan setiap "naik" atau "turun" di teksnya harus ada di data itu. Penafsiran dan saran tidak boleh memuat angka. Tulisan yang ditolak diulang sekali beserta alasannya. Bila masih salah, tidak ada yang disimpan dan pengguna mendapat `ai_failed`. Yang tidak bisa diperiksa: apakah penafsirannya masuk akal.
-- **Otomatis:** tiap jam, untuk minggu, periode, dan tahun terakhir saja, mulai hari kedua sesudah berakhir, karena belanja malam terakhir sering baru dicatat besoknya. Paling banyak 3 kali gagal per rentang sampai API dimulai ulang. Dengan sekitar USD 0,00015 per insight, 65 insight otomatis setahun memakan sekitar USD 0,01 per pengguna. Rentang pilihan tidak pernah otomatis.
+- **Otomatis:** tiap jam, untuk minggu, periode, dan tahun yang baru berakhir, dari hari pertama sampai hari ketujuh sesudahnya. Rekap Desember datang 1 Januari. Bila belanja malam terakhir baru dicatat besoknya, insight itu ditandai usang. Yang berakhir sebelum akunnya dibuat, atau sudah lewat dari tujuh hari, hanya ditulis bila pengguna memintanya, juga bila catatan lamanya baru diisi belakangan. Paling banyak 3 kali gagal per rentang sampai API dimulai ulang. Dengan sekitar USD 0,00015 per insight, 65 insight otomatis setahun memakan sekitar USD 0,01 per pengguna. Rentang pilihan tidak pernah otomatis.
 - **Usang:** saat dibaca, data dihitung ulang dan dibandingkan dengan yang tersimpan. Mengganti nama kategori tidak membuatnya usang, dan mengurungkan perubahan menghapus tandanya. Insight usang tidak ditulis ulang sendiri; pengguna menekan "Buat ulang insight".
 - Mencabut persetujuan menghentikan pembuatan, tetapi insight lama tetap bisa dibaca. Insight hilang bersama akunnya.
 
-`TestRealModel` di `internal/insight` mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-26, enam tiap jenis: mingguan 5, bulanan 5, tahunan 5, dan rentang pilihan 6 yang lolos. Sebelumnya di hari yang sama, hanya bulanan: 8 dari 8 lolos, 2 sampai 5 detik, USD 0,00012 sampai 0,00025 per insight. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
+`TestRealModel` di `internal/insight` mengukur seberapa sering tulisan model sungguhan lolos pencocokan, dengan data fiktif. Hasil 2026-12-28: 24 dari 24 lolos. Hasil 2026-12-26, enam tiap jenis: mingguan 5, bulanan 5, tahunan 5, dan rentang pilihan 6 yang lolos. Sebelumnya di hari yang sama, hanya bulanan: 8 dari 8 lolos, 2 sampai 5 detik, USD 0,00012 sampai 0,00025 per insight. Hasil 2026-12-25: 7 dari 8 lolos, 3 di antara 8 butuh penulisan ulang (yang gagal termasuk), 3 sampai 7 detik, dan sekitar USD 0,00015 per insight. Alasan satu penolakan itu tidak tercatat. Datanya sederhana (satu kategori pengeluaran), jadi angka ini perkiraan awal. Kadang penafsirannya melebihkan, misalnya 71% disebut "hampir seluruh"; pencocokan angka tidak menangkap itu.
 
 Menjalankannya lagi:
 
@@ -234,9 +235,17 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 - AI mati sampai pengguna menyetujuinya di tab Tanya, atau di Akun, Privasi dan AI. Di tempat yang sama persetujuannya dicabut.
 - Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
-  - pertanyaan, angka hitungan, dan potongan catatan yang relevan, ke model bahasa;
+  - pertanyaan, angka hitungan, tujuan beserta "Untuk apa" dan "Yang dipakai sekarang", dan potongan catatan yang relevan, ke model bahasa;
   - setelah satu minggu, periode, atau tahun berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
 - Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
+
+Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28). Isiannya baru dan kosong, dan formulirnya menyebut bahwa isinya dibaca AI sebelum pengguna menulisnya.
+
+### Saran tentang barang dan pinjaman
+
+- Yang diinginkan dan yang dimiliki dibedakan dari `purpose` dan `has_now`. Bila kosong dan menentukan, AI memberi saran untuk dua kemungkinan dan menanyakan satu hal.
+- AI tidak punya katalog barang dan tidak mencari di internet, jadi tidak boleh memastikan spesifikasi atau harga pasar.
+- Pertanyaan pinjaman dijawab dari `knowledge/pinjaman.md`, posisi tangga, dan indikator kesehatan. Cicilan tidak dihitung oleh model. Pinjaman tidak ditawarkan bila tidak ditanya, dan pemberi pinjaman tidak disebut.
 
 ## Evaluasi
 
@@ -266,7 +275,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 
 - `eval/answers.jsonl`: 54 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
 - Yang diperiksa: tool yang dipanggil, isi yang wajib atau dilarang muncul, sumber yang dirujuk, "tidak ada" saat datanya kosong, dan setiap angka harus ada di hasil tool giliran itu. Angka yang dihitung sendiri oleh model dianggap salah, juga bila hitungannya benar.
-- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,0035. Gagal bila di bawah 0,9. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57. `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
+- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,007. Gagal bila di bawah 0,9. Hasil 2026-12-28 dari 62 soal, lima kali jalan sambil instruksi dan soalnya diperbaiki: 62, 62, 60, 59, dan 62. Sesudah enam soal kondisi dan pinjaman ditambahkan: 67 dari 68; lalu tiga aturan dan dua soal diperbaiki, dan hanya empat soal terkait yang diulang, 4 dari 4. Kelompok "keputusan" memakai dewi, akun fiktif dengan tujuan yang jauh melebihi gajinya. Skornya tidak menilai mutu nasihat, jadi jawabannya tetap perlu dibaca. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57; 2026-12-28: 57 dan 57. `RAG_EVAL_ONLY` (regex) memilih soal menurut pertanyaannya, `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
 - Hasil 2026-12-25, tiga putaran tiap kali karena jawaban model berubah-ubah:
 
 | | Sebelum perbaikan | Sesudah |

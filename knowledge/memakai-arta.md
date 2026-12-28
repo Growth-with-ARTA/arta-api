@@ -18,11 +18,11 @@ Bila saldo di ARTA berbeda dengan saldo asli, buka Dompet, pilih dompetnya, ketu
 
 ## Mengatur dompet, kategori, dan periode
 
-Tambah dompet atau utang di Dompet. Dompet yang tidak dipakai bisa diarsipkan dari halaman dompetnya. Kategori diatur di Akun, Kategori. Tanggal awal periode, misalnya tanggal gajian, diatur di Akun, "Profil dan periode".
+Tambah dompet atau utang di Dompet, lewat tombol "Tambah dompet". Utang seperti cicilan motor atau paylater juga ditambah di sana; tidak ada layar khusus utang. Dompet yang tidak dipakai bisa diarsipkan dari halaman dompetnya. Kategori diatur di Akun, Kategori. Tanggal awal periode, misalnya tanggal gajian, diatur di Akun, "Profil dan periode".
 
 ## Anggaran, tujuan, dan transaksi berulang
 
-Ketiganya ada di Rencana. Untuk mengubahnya, ketuk anggaran, tujuan, atau transaksi berulangnya, lalu ketuk Ubah. Anggaran adalah batas belanja per periode untuk semua pengeluaran atau satu kategori. Tujuan dipakai untuk menabung ke satu target. Transaksi berulang, misalnya gaji dan tagihan, ditulis sekali; saat jatuh tempo ARTA bertanya dulu, dan baru mencatat setelah Anda menjawab ya.
+Ketiganya ada di Rencana. Untuk mengubahnya, ketuk anggaran, tujuan, atau transaksi berulangnya, lalu ketuk Ubah. Anggaran adalah batas belanja per periode untuk semua pengeluaran atau satu kategori. Tujuan dipakai untuk menabung ke satu target. Isian "Untuk apa" dan "Yang dipakai sekarang" opsional, dan dibaca Tanya ARTA supaya sarannya sesuai keadaan Anda. Transaksi berulang, misalnya gaji dan tagihan, ditulis sekali; saat jatuh tempo ARTA bertanya dulu, dan baru mencatat setelah Anda menjawab ya.
 
 ## Pengingat dan notifikasi
 

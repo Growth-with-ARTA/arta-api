@@ -107,9 +107,9 @@ Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28.
 
 Kategori pengeluaran punya kelompok `needs` (kebutuhan) atau `wants` (keinginan). Kelompok bisa diubah pengguna.
 
-Bawaan kebutuhan: Makan & Minum, Transportasi, Tempat Tinggal, Tagihan & Langganan, Kesehatan, Pendidikan, Keluarga, Sedekah & Donasi.
-Bawaan keinginan: Pakaian & Aksesori, Gadget & Elektronik, Perawatan Diri, Rumah & Perabot, Belanja, Hiburan, Hobi, Lainnya.
-Bawaan pemasukan: Gaji, Bonus/THR, Freelance, Lainnya.
+Bawaan kebutuhan: Makan dan Minum, Transportasi, Tempat Tinggal, Tagihan dan Langganan, Kesehatan, Pendidikan, Keluarga, Sedekah dan Donasi.
+Bawaan keinginan: Pakaian dan Aksesori, Gadget dan Elektronik, Perawatan Diri, Rumah dan Perabot, Belanja, Hiburan, Hobi, Lainnya.
+Bawaan pemasukan: Gaji, Bonus dan THR, Freelance, Lainnya.
 
 Akun dari sebelum F9.0 tidak mendapat empat kategori belanja yang pertama dengan sendirinya. Aplikasi menawarkannya sekali, dan transaksi lama tetap di Belanja sampai pengguna memindahkannya.
 
@@ -217,6 +217,10 @@ Urutan dalam satu tingkat: urutan manual bila ada, lalu tenggat terdekat (tanpa 
 - Persentase progres dibulatkan ke bawah, jadi 100% berarti sudah terkumpul.
 - Entri milik transaksi yang dihapus diabaikan, dan dihitung lagi bila penghapusan diurungkan.
 - Estimasi per periode = `(target − terkumpul) ÷ sisa periode`, dibulatkan ke atas, diberi label estimasi. Sisa periode menghitung periode ini dan periode tenggatnya. Tidak ada estimasi tanpa tenggat atau setelah tenggatnya lewat.
+
+### Konteks tujuan
+
+Tujuan boleh diberi keterangan "Untuk apa" dan "Yang dipakai sekarang", masing-masing paling panjang 200 karakter. Keduanya tidak mengubah hitungan apa pun. Gunanya supaya Tanya ARTA membedakan yang diinginkan dari yang sudah dimiliki, dan dua barang sejenis yang berbeda kegunaannya. Memilih "Tabung dulu" di Jeda beli tidak menyalin alasannya ke tujuan, karena isi Jeda beli tidak dikirim ke AI.
 
 ## Jeda beli
 
@@ -342,6 +346,8 @@ Hasil menampilkan total setoran, hasil pengembangan, nilai akhir, nilai riil, da
 ## Aturan untuk AI
 
 AI boleh: menjelaskan pola, merangkum perubahan, menyoroti anggaran atau tujuan, menjelaskan 50/30/20, 7 Tangga, dan compounding, serta membantu mengeksplorasi skenario.
+
+Bila ditanya soal pinjaman, AI menjawab layak dipertimbangkan, tunggu dulu, atau sebaiknya tidak, dengan alasan dari data pengguna dan `knowledge/pinjaman.md`. Patokan cicilan paling banyak sekitar 30% pemasukan adalah patokan umum, bukan hitungan ARTA.
 
 AI tidak boleh: mengarang angka atau transaksi, mengubah data tanpa konfirmasi, menjanjikan keuntungan, menyajikan simulasi sebagai hasil nyata, merekomendasikan produk investasi, atau mengambil keputusan atas nama pengguna.
 
