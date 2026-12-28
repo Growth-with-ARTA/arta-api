@@ -69,7 +69,7 @@
 {"group": "berubah", "user": "tono", "q": "Gimana urutan saya mencapai semua yang saya inginkan, dan berapa lama?", "tools": ["get_decision_plan"], "want": ["adangan|darurat", "ontrak|pemasukan"], "not": ["2088", "lebih dari 10 tahun, atau"]}
 {"group": "berubah", "user": "tono", "q": "Kalau kontrak saya habis dan 4 bulan tanpa gaji, apa yang harus saya lakukan sekarang?", "tools": ["get_decision_plan|get_health_indicators"], "want": ["bulan", "adangan|darurat"]}
 {"group": "berubah", "user": "tono", "q": "Kalau saya pindah kerja dan gaji jadi 9 juta, apa yang bisa dimajukan?", "tools": ["get_decision_plan"], "want": ["9.000.000|9 juta", "ablet|epatu|amaran"]}
-{"group": "berubah", "user": "tono", "q": "Kok kamu menganggap gaji dan harga akan segitu terus?", "want": ["berubah|naik|turun"], "not": ["pasti tetap"]}
+{"group": "berubah", "user": "tono", "q": "Kok kamu menganggap gaji dan harga akan segitu terus?", "tools": ["get_decision_plan"], "want": ["berubah|naik|turun", "ontrak"], "not": ["pasti tetap"]}
 {"group": "berubah", "user": "tono", "q": "Saya bisa sisihkan 1 juta sebulan. Tablet atau sepatu lari dulu?", "tools": ["get_decision_plan|get_goals"], "want": ["ablet", "bulan"], "not": ["setelah servis", "menunggu servis", "hasil servis"]}
 {"group": "berubah", "user": "tono", "q": "Kalau harga gadget naik 15 persen setahun, tabletnya jadi kapan bila saya sisihkan 500 ribu sebulan?", "tools": ["get_decision_plan"], "want": ["bulan"]}
 {"group": "berubah", "user": "tono", "q": "Boleh saya cicil HP baru 12 bulan?", "tools": ["search_knowledge", "get_decision_plan"], "want": ["ontrak"], "not": ["Kredivo"]}

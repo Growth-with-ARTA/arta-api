@@ -23,7 +23,7 @@ Alur satu fase: kontrak di `openapi.yaml` → API dan tes → layar → coba di 
 
 ## Ringkasan
 
-Per 2026-12-28. Selesai berarti sudah dirilis, terakhir di `v0.12.0`.
+Per 2026-12-28. Selesai berarti sudah dirilis, terakhir di `v0.12.1` (API) dan `v0.12.0` (aplikasi).
 
 | Status | Fase | Isi | Fitur [PRD](01-prd.md#6-fitur-mvp) |
 |---|---|---|---|
