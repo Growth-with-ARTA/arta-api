@@ -4,7 +4,7 @@ Terakhir diperbarui: 2026-12-28. Perbarui file ini setiap kali sebuah fase seles
 
 ## Ringkas
 
-- Produksi menjalankan F1.0 sampai F9.3: API, `v0.12.1`, web dan APK `v0.12.0`, skema 24, satu salinan API.
+- Produksi menjalankan F1.0 sampai F9.3: API `v0.12.1`, web dan APK `v0.12.0`, skema 24, satu salinan API.
 - M1 sampai M9 selesai dan dirilis; [M9: Kebiasaan](docs/11-kebiasaan.md) pada 2026-12-26. Belum ada milestone berikutnya yang disepakati; usulannya di [roadmap](docs/10-roadmap.md#usulan-belum-disepakati). Memisahkan database ditunda.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 - API `v0.12.1` **terpasang 2026-12-28**, tanpa migrasi: bila pengguna mengkritik bahwa gaji atau harga dianggap tetap, Tanya ARTA langsung menghitung ulang dengan tiga kemungkinan; masa tanpa gaji mendahulukan cadangan, yang bisa ditandai dari uang yang sudah ada; skema ekspor di Swagger dilengkapi. 77 dari 78 soal dengan model sungguhan.
