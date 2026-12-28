@@ -29,21 +29,32 @@ type want struct {
 	Priority string   `json:"priority,omitempty"`
 	Purpose  string   `json:"purpose,omitempty"`
 	Current  string   `json:"has_now,omitempty"`
+	aim      analysis.Aim
+}
+
+// outlook is when something is reached in the three ways things can go.
+type outlook struct {
+	Harder   string `json:"if_harder"`
+	Expected string `json:"if_as_now"`
+	Better   string `json:"if_better"`
 }
 
 type planStep struct {
-	Order    int    `json:"order,omitempty"` // only when the plan is in order
-	Name     string `json:"name"`
-	Left     int64  `json:"left"`
-	Duration string `json:"reached_after"` // counted from now; in order, with all before it
-	Month    string `json:"reached_in"`
+	Order int    `json:"order,omitempty"` // only when the plan is in order
+	Name  string `json:"name"`
+	Left  int64  `json:"left"`
+	// The same want twice, so that the time of one is not told as the other.
+	Alone  outlook  `json:"when_saving_only_for_this"`
+	InTurn *outlook `json:"when_after_all_above_it,omitempty"`
 }
 
 type wantPlan struct {
-	PerPeriod int64      `json:"per_period"`
-	Basis     string     `json:"basis"`
-	Counted   string     `json:"counted"`
-	Steps     []planStep `json:"steps"`
+	Basis    string          `json:"basis"`
+	Note     string          `json:"note"`
+	Harder   analysis.Course `json:"if_harder"`
+	Expected analysis.Course `json:"if_as_now"`
+	Better   analysis.Course `json:"if_better"`
+	Steps    []planStep      `json:"steps"`
 }
 
 // toolDecisions brings together what a choice depends on. The model weighs what
@@ -52,11 +63,24 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 	if in.PerPeriod < 0 || in.PerPeriod > maxAmount {
 		return nil, httpx.Invalid(map[string]string{"per_period": "Isi rupiah di atas nol, atau kosongkan."})
 	}
+	growth := analysis.ExpectedPriceGrowth
+	if in.PriceGrowth != nil {
+		growth = *in.PriceGrowth
+	}
+	switch {
+	case in.Income < 0 || in.Income > maxAmount:
+		return nil, httpx.Invalid(map[string]string{"new_income": "Isi rupiah di atas nol, atau kosongkan."})
+	case in.Pause < 0 || in.Pause > 36:
+		return nil, httpx.Invalid(map[string]string{"months_without_income": "Isi 0 sampai 36."})
+	case growth < 0 || growth > 50:
+		return nil, httpx.Invalid(map[string]string{"price_growth_percent": "Isi 0 sampai 50."})
+	}
 	now := time.Now()
 	var o *overview
 	var closed []analysis.Summary
 	var names map[string]string
 	var days int
+	var note string
 	err := s.snapshot(ctx, func(tx *sql.Tx) (err error) {
 		if o, err = s.overviewIn(ctx, tx, userID, now); err != nil {
 			return err
@@ -65,6 +89,9 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 			return err
 		}
 		if names, err = namesOf(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err = tx.QueryRowContext(ctx, `SELECT income_note FROM users WHERE id = $1`, userID).Scan(&note); err != nil {
 			return err
 		}
 		return tx.QueryRowContext(ctx, `SELECT count(DISTINCT (occurred_at AT TIME ZONE $2)::date) FROM transactions
@@ -83,6 +110,13 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 	if average := analysis.AverageIncome(closed); average != nil && *average > 0 {
 		income, basis = *average, "rata-rata pemasukan periode yang sudah berakhir"
 	}
+	recorded := []int64{}
+	for _, c := range closed {
+		recorded = append(recorded, c.Income)
+	}
+	if in.Income > 0 {
+		income, basis = in.Income, "pengandaian pemasukan yang disebut pengguna, bukan catatan"
+	}
 	times := func(amount int64) *float64 {
 		if income <= 0 {
 			return nil
@@ -94,7 +128,8 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 	wants, unknown := []want{}, []string{}
 	reserve := o.perRole[analysis.RoleBuffer] + o.perRole[analysis.RoleEmergency]
 	if left := analysis.FirstStep - reserve; left > 0 {
-		wants = append(wants, want{Name: firstReserve, From: "tangga 1, bawaannya didahulukan", Left: left, Income: times(left)})
+		wants = append(wants, want{Name: firstReserve, From: "tangga 1, bawaannya didahulukan", Left: left, Income: times(left),
+			aim: analysis.Aim{Target: analysis.FirstStep, Saved: reserve, Fixed: true}})
 	}
 	for _, g := range o.Goals {
 		if g.fields.Status != "active" {
@@ -106,7 +141,8 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 		}
 		if left := *g.Target - g.Saved; left > 0 {
 			wants = append(wants, want{Name: g.fields.Name, From: "tujuan", Left: left, Deadline: g.fields.Deadline, Income: times(left),
-				Priority: priorities[g.fields.Priority], Purpose: g.fields.Purpose, Current: g.fields.Current})
+				Priority: priorities[g.fields.Priority], Purpose: g.fields.Purpose, Current: g.fields.Current,
+				aim: analysis.Aim{Target: *g.Target, Saved: g.Saved}})
 		}
 	}
 	ordered, err := inOrder(wants, in.Order)
@@ -114,13 +150,25 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 		return nil, err
 	}
 
-	plans, inTurn := []wantPlan{}, len(in.Order) > 0
-	if in.PerPeriod > 0 {
-		plans = append(plans, planWants(ordered, in.PerPeriod, "kemampuan yang sudah disebut pengguna, jangan ditanyakan lagi", o.Period, inTurn))
-	} else if income/5 > 0 {
-		plans = append(plans,
-			planWants(ordered, income/5, "contoh, 20% pemasukan yaitu porsi tabungan di 50/30/20", o.Period, inTurn),
-			planWants(ordered, income/2, "contoh, 50% pemasukan yaitu porsi tabungan ditambah seluruh porsi keinginan", o.Period, inTurn))
+	var plan *wantPlan
+	course := analysis.Course{PerPeriod: in.PerPeriod, Pause: in.Pause, PriceGrowth: growth}
+	saving := "kemampuan yang sudah disebut pengguna, jangan ditanyakan lagi"
+	if course.PerPeriod == 0 {
+		course.PerPeriod, saving = income/5, "contoh, 20% pemasukan yaitu porsi tabungan di 50/30/20"
+	}
+	if course.PerPeriod > 0 {
+		plan = planWants(ordered, course, saving, o.Period, len(in.Order) > 0)
+	}
+
+	// How long the money lasts without income, by the needs of the periods that ended.
+	health, err := s.healthAt(ctx, userID, now)
+	if err != nil {
+		return nil, err
+	}
+	var lasts *float64
+	if needs := health.Emergency.Average; needs != nil {
+		n := float64(10*max(o.TotalMoney, 0) / *needs) / 10
+		lasts = &n
 	}
 
 	type habit struct {
@@ -155,8 +203,9 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 		spending = append(spending, item)
 	}
 	return map[string]any{
-		"income": income, "income_basis": basis, "total_money": o.TotalMoney, "total_debt": o.TotalDebt,
-		"reserve_saved": reserve, "wants": ordered, "target_unknown": unknown, "plans": plans,
+		"income": income, "income_basis": basis, "income_of_ended_periods": recorded, "income_note": note,
+		"months_money_lasts_without_income": lasts, "total_money": o.TotalMoney, "total_debt": o.TotalDebt,
+		"reserve_saved": reserve, "wants": ordered, "target_unknown": unknown, "plan": plan,
 		"spending": spending, "days_with_expenses_in_last_30": days,
 	}, nil
 }
@@ -194,32 +243,49 @@ func inOrder(wants []want, order []string) ([]want, error) {
 	return append(out, left...), nil
 }
 
-// planWants fills the wants with the same amount every period, from the next one
-// on: one after the other, or each as if it were the only one. Without an order
-// from the model the dates must not suggest that there is one.
-func planWants(wants []want, each int64, basis string, current period.Period, inTurn bool) wantPlan {
-	plan := wantPlan{each, basis, "berurutan, waktunya sudah termasuk semua yang di atasnya", []planStep{}}
-	if !inTurn {
-		plan.Counted = "sendiri-sendiri, seolah seluruh setoran hanya untuk satu hal itu; panggil lagi dengan order untuk waktu yang berurutan"
+// planWants works out when the wants are reached, each on its own and, when
+// the model gave an order, one after the other.
+func planWants(wants []want, c analysis.Course, basis string, current period.Period, ordered bool) *wantPlan {
+	plan := &wantPlan{basis, "", c.Harder(), c, c.Better(), []planStep{}}
+	plan.Note = fmt.Sprintf("Pengandaian, bukan ramalan. if_harder berarti %d bulan pertama tanpa setoran, lalu setorannya tinggal tiga perempat, dan harga naik %g persen setahun. if_better berarti setorannya satu setengah kali.",
+		plan.Harder.Pause, plan.Harder.PriceGrowth)
+	if !ordered {
+		plan.Note += " Waktu di sini tidak berurutan. Sebelum menulis urutan atau menyebut mana yang sesudahnya, panggil lagi dengan order."
 	}
-	var sum int64
+	aims := make([]analysis.Aim, len(wants))
 	for i, w := range wants {
-		if !inTurn {
-			sum = 0
+		aims[i] = w.aim
+	}
+	see := func(aims []analysis.Aim) []outlook {
+		harder, expected, better := analysis.Reach(aims, plan.Harder), analysis.Reach(aims, plan.Expected), analysis.Reach(aims, plan.Better)
+		out := make([]outlook, len(aims))
+		for i := range aims {
+			out[i] = outlook{reached(harder[i], current), reached(expected[i], current), reached(better[i], current)}
 		}
-		sum += w.Left
-		n := int((sum + each - 1) / each)
-		month := "lebih dari 100 tahun lagi"
-		if n <= 1200 {
-			_, month, _ = strings.Cut(dayName(current.Start.AddDate(0, n, 0)), " ")
-		}
-		step := planStep{0, w.Name, w.Left, duration(n), month}
-		if inTurn {
-			step.Order = i + 1
+		return out
+	}
+	inTurn := see(aims)
+	for i, w := range wants {
+		step := planStep{Name: w.Name, Left: w.Left, Alone: see(aims[i : i+1])[0]}
+		if ordered {
+			step.Order, step.InTurn = i+1, &inTurn[i]
 		}
 		plan.Steps = append(plan.Steps, step)
 	}
 	return plan
+}
+
+// reached names a month only when it is near: a date far away would sound
+// more certain than it is.
+func reached(months int, current period.Period) string {
+	switch {
+	case months == 0:
+		return "lebih dari 10 tahun, atau tidak terkejar"
+	case months > 60:
+		return "5 sampai 10 tahun"
+	}
+	_, month, _ := strings.Cut(dayName(current.Start.AddDate(0, months, 0)), " ")
+	return duration(months) + ", sekitar " + month
 }
 
 func duration(months int) string {

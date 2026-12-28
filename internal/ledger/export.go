@@ -35,10 +35,11 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'email', email, 'display_name', display_name, 'registered_at', created_at,
 				'email_verified_at', email_verified_at, 'timezone', timezone, 'period_start_day', period_start_day,
 				'marital_status', marital_status, 'has_children', has_children, 'plans_children', plans_children,
-				'supports_others', supports_others, 'employment', employment,
+				'supports_others', supports_others, 'employment', employment, 'income_note', income_note,
 				'emergency_basis', emergency_basis, 'emergency_multiplier', emergency_multiplier,
 				'gender', gender, 'birth_place', birth_place, 'birth_date', birth_date,
-				'ai_enabled', ai_enabled, 'ai_consent_at', ai_consent_at)
+				'ai_enabled', ai_enabled, 'ai_consent_at', ai_consent_at,
+				'web_search_enabled', web_search_enabled)
 			FROM users WHERE id = $1`,
 		"reconciliations": `SELECT coalesce(json_agg(json_build_object(
 				'id', id, 'account_id', account_id, 'reconciled_at', reconciled_at,
@@ -46,7 +47,7 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'adjustment_id', adjustment_id) ORDER BY reconciled_at, id), '[]')
 			FROM reconciliations WHERE user_id = $1`,
 		"ai_usage": `SELECT coalesce(json_agg(json_build_object(
-				'day', day, 'requests', requests, 'insights', insights, 'tokens_in', tokens_in,
+				'day', day, 'requests', requests, 'insights', insights, 'web_searches', web_searches, 'tokens_in', tokens_in,
 				'tokens_out', tokens_out, 'cost_usd', cost_usd) ORDER BY day), '[]')
 			FROM ai_usage WHERE user_id = $1`,
 		"insights": `SELECT coalesce(json_agg(json_build_object(

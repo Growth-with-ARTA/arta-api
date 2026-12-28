@@ -91,6 +91,13 @@ func TestRealAnswers(t *testing.T) {
 		})
 	}
 	wait.Wait()
+	if os.Getenv("RAG_EVAL_ALL") != "" { // what the search engine got to see
+		for _, request := range e.sent() {
+			if strings.Contains(request, "openrouter:web_search") {
+				t.Logf("internet: %s", regexp.MustCompile(`"role":"user","content":"[^"]*"`).FindString(request))
+			}
+		}
+	}
 	var cost float64
 	if err := e.db.QueryRow(`SELECT sum(cost_usd) FROM ai_usage`).Scan(&cost); err != nil {
 		t.Fatal(err)

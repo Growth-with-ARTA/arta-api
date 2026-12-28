@@ -154,7 +154,7 @@ func TestProfile(t *testing.T) {
 	if acc["gender"] != "male" || acc["birth_place"] != "Bandung" || acc["birth_date"] != "1998-02-28" || acc["age"].(float64) < 28 {
 		t.Fatalf("after the person = %v", acc)
 	}
-	for _, bad := range []string{`"gender": "x"`, `"birth_date": "3000-01-01"`, `"birth_date": "1998-02-30"`, `"birth_place": "a\nb"`, `"employment": "x"`} {
+	for _, bad := range []string{`"gender": "x"`, `"birth_date": "3000-01-01"`, `"birth_date": "1998-02-30"`, `"birth_place": "a\nb"`, `"employment": "x"`, `"income_note": "` + strings.Repeat("a", 301) + `"`} {
 		patch(`{`+bad+`}`, 422, "validation_failed")
 	}
 	acc = patch(`{"gender": "", "birth_place": "", "birth_date": ""}`, 200, "")
@@ -354,8 +354,18 @@ func TestAIConsent(t *testing.T) {
 		t.Fatalf("after agreeing = %v", acc)
 	}
 	agreed := *at()
+	// Searching the web is asked for apart, and ends with the rest.
+	if acc["web_search_enabled"] != false {
+		t.Fatalf("the web is on by itself: %v", acc)
+	}
+	if acc = put(`{"enabled": true, "web_search": true}`, 200, ""); acc["web_search_enabled"] != true {
+		t.Fatalf("with the web = %v", acc)
+	}
+	if acc = put(`{"enabled": true}`, 200, ""); acc["web_search_enabled"] != true {
+		t.Fatalf("an older app turned the web off: %v", acc)
+	}
 	put(`{"enabled": true}`, 200, "")
-	if acc = put(`{"enabled": false}`, 200, ""); acc["ai_enabled"] != false || !at().Equal(agreed) {
+	if acc = put(`{"enabled": false}`, 200, ""); acc["ai_enabled"] != false || acc["web_search_enabled"] != false || !at().Equal(agreed) {
 		t.Fatalf("after withdrawing = %v, agreed at %v, was %v", acc, at(), agreed)
 	}
 	e.call("GET", "/me", ada, 200, "", &acc)

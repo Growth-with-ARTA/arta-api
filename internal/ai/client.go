@@ -53,6 +53,8 @@ type Prompt struct {
 	Tools    []Tool
 	// MustAnswer is for when the model has looked up enough: no more tools.
 	MustAnswer bool
+	// web searches the web for the last message, with no other tools.
+	web bool
 }
 
 // Reply is an answer, or the tools to run before there can be one.
@@ -60,7 +62,8 @@ type Reply struct {
 	Text      string
 	ToolCalls []ToolCall
 	// Cut is true when the answer reached the length limit.
-	Cut bool
+	Cut   bool
+	pages []Page // what a web search found
 
 	Model     string
 	Provider  string
@@ -93,8 +96,9 @@ type chunk struct {
 	} `json:"error"`
 	Choices []struct {
 		Delta struct {
-			Content   string `json:"content"`
-			ToolCalls []struct {
+			Content     string       `json:"content"`
+			Annotations []annotation `json:"annotations"`
+			ToolCalls   []struct {
 				Index int `json:"index"`
 				ToolCall
 			} `json:"tool_calls"`
@@ -136,6 +140,9 @@ func (c *client) complete(ctx context.Context, p Prompt, onText func(string)) (R
 	// The cost comes last. Until then, assume the most it can be: no token is
 	// shorter than a byte, and max_price caps what each costs.
 	reply := Reply{CostUSD: (float64(len(body))*c.cfg.MaxPricePrompt + maxAnswerTokens*c.cfg.MaxPriceCompletion) / 1e6}
+	if p.web {
+		reply.CostUSD += webPriceUSD
+	}
 	if err = reply.read(res.Body, onText); err == nil && p.MustAnswer && len(reply.ToolCalls) > 0 {
 		err = errors.New("the model asked for a tool again")
 	}
@@ -206,6 +213,11 @@ func (c *client) request(p Prompt) map[string]any {
 			request["tool_choice"] = "none"
 		}
 	}
+	if p.web {
+		// Never "auto": that may choose an engine nobody looked at (ADR 0012).
+		request["tools"] = []map[string]any{{"type": "openrouter:web_search", "parameters": map[string]any{
+			"engine": "exa", "max_results": maxPages, "max_total_results": maxPages, "max_uses": 1, "max_characters": maxPageText}}}
+	}
 	return request
 }
 
@@ -247,6 +259,11 @@ func (r *Reply) read(body io.Reader, onText func(string)) error {
 		if choice.FinishReason != "" {
 			finish = choice.FinishReason
 		}
+		for _, a := range choice.Delta.Annotations {
+			if page, ok := a.page(); ok && len(r.pages) < maxPages {
+				r.pages = append(r.pages, page)
+			}
+		}
 		for _, piece := range choice.Delta.ToolCalls {
 			if piece.Index < 0 || piece.Index > len(r.ToolCalls) {
 				return errors.New("the provider mixed up the tool calls")
@@ -280,7 +297,7 @@ func (r *Reply) read(body io.Reader, onText func(string)) error {
 		return errors.New("the answer broke off")
 	case finish != "stop" && finish != "tool_calls" && finish != "length":
 		return fmt.Errorf("the answer ended with %q", finish)
-	case strings.TrimSpace(r.Text) == "" && len(r.ToolCalls) == 0:
+	case strings.TrimSpace(r.Text) == "" && len(r.ToolCalls) == 0 && len(r.pages) == 0:
 		return fmt.Errorf("the answer is empty, it ended with %q", finish)
 	}
 	for i := range r.ToolCalls {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"arta-api/internal/ai"
 	"arta-api/internal/ledger"
 	"arta-api/internal/period"
 	"arta-api/internal/rag"
@@ -140,13 +141,53 @@ func (e *env) things(token string) {
 	}
 }
 
+// changes gives tono a contract that ends, a phone to repair, and shoes that
+// have nothing to do with it. He lets ARTA search the web.
+func (e *env) changes(token string) {
+	e.Helper()
+	wallet := uuid.NewString()
+	now := time.Now()
+	e.do(201, "POST", "/accounts", token, object{"id": wallet, "name": "Dompet Tono", "kind": "bank", "role": "daily",
+		"opening_balance": 6000000, "opening_date": now.AddDate(0, 0, -100).Format(time.DateOnly)})
+	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
+		c := item.(object)
+		kind, amount := "income", 4000000
+		if c["name"] == "Makan dan Minum" {
+			kind, amount = "expense", 1500000
+		} else if c["name"] != "Gaji" {
+			continue
+		}
+		for _, back := range []int{0, 35, 65} {
+			e.do(201, "POST", "/transactions", token, object{"id": uuid.NewString(), "type": kind, "account_id": wallet,
+				"amount": amount, "category_id": c["id"], "occurred_at": now.AddDate(0, 0, -back).Format(time.RFC3339)})
+		}
+	}
+	for _, g := range []struct {
+		name             string
+		target           int
+		purpose, current string
+	}{
+		{"Servis layar HP", 900000, "", "HP masih dipakai, layarnya bergaris"},
+		{"HP baru", 6000000, "", ""},
+		{"Tablet Lenovo Idea Tab 8/128", 4000000, "Belajar untuk sertifikasi", "Belum punya"},
+		{"Sepatu lari", 2000000, "Lari tiga kali seminggu", "Sepatu lama sudah tipis"},
+		{"Acara lamaran nikah", 8000000, "", ""},
+	} {
+		e.do(201, "POST", "/goals", token, object{"id": uuid.NewString(), "name": g.name, "target_amount": g.target,
+			"priority": 3, "purpose": g.purpose, "current": g.current})
+	}
+	e.do(200, "PATCH", "/me", token, object{"income_note": "Kontrak kerja habis Juni dan belum tentu diperpanjang. Sedang melamar kerja lain."})
+	e.do(200, "PUT", "/me/ai-consent", token, object{"enabled": true, "web_search": true})
+}
+
 // students are the users that the questions are about.
 func (e *env) students() map[string]string {
-	raka, baru, dewi, sari := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari")
+	raka, baru, dewi, sari, tono := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari"), e.token("tono")
 	e.records(raka)
 	e.dreams(dewi)
 	e.things(sari)
-	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari}
+	e.changes(tono)
+	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari, "tono": tono}
 }
 
 // take asks the question of an exam in a conversation of its own.
@@ -203,13 +244,13 @@ func TestAnswersAreChecked(t *testing.T) {
 	if len(questions) < 30 {
 		t.Fatalf("only %d questions", len(questions))
 	}
-	known := []string{ledger.DraftTool}
+	known := []string{ledger.DraftTool, ai.WebTool}
 	for _, tool := range append(ledger.Tools(), rag.Tools()...) {
 		known = append(known, tool.Name)
 	}
 	asked := map[string]bool{}
 	for _, x := range questions {
-		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari"}, x.User) {
+		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari", "tono"}, x.User) {
 			t.Errorf("%q is asked twice, or by nobody", x.Q)
 		}
 		asked[x.Q] = true

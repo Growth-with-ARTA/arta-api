@@ -36,8 +36,11 @@ type toolInput struct {
 	Account  string `json:"account"`
 	Text     string `json:"text"`
 
-	PerPeriod int64    `json:"per_period"`
-	Order     []string `json:"order"`
+	PerPeriod   int64    `json:"per_period"`
+	Order       []string `json:"order"`
+	Income      int64    `json:"new_income"`
+	Pause       int      `json:"months_without_income"`
+	PriceGrowth *float64 `json:"price_growth_percent"`
 	compoundingInput
 }
 
@@ -81,11 +84,15 @@ var tools = []tool{
 	newTool("get_allocation_plan", "Saran ARTA untuk membagi pendapatan satu periode: kebutuhan, keinginan, tabungan, dan rinciannya. "+
 		"Ini saran, bukan yang sudah terjadi.", noArguments, toolAllocation),
 	newTool("get_decision_plan", "Bahan untuk menyarankan apa yang didahulukan, ditunda, dilepas, atau dikurangi: pemasukan, total uang, semua tujuan yang ingin dicapai atau dibeli, untuk apa (purpose) dan yang dipakai sekarang (has_now) bila diisi, "+
-		"beserta harganya dibanding pemasukan sebulan (times_monthly_income), perkiraan kapan tercapai (plans), dan kebiasaan belanja (spending). "+
-		"Tanpa order, waktunya dihitung untuk tiap hal sendiri-sendiri. Untuk menyebut urutan, panggil lagi dengan order menurut pertimbangan Anda supaya waktunya mengikuti urutan itu.",
+		"beserta harganya dibanding pemasukan sebulan (times_monthly_income), perkiraan kapan tercapai (plan), kebiasaan belanja (spending), cerita pengguna tentang penghasilannya ke depan (income_note), dan berapa bulan uangnya cukup bila pemasukan berhenti. "+
+		"plan berisi tiga kemungkinan, yaitu lebih berat (if_harder), seperti sekarang (if_as_now), dan lebih baik (if_better). when_saving_only_for_this berlaku bila setorannya hanya untuk satu hal itu. "+
+		"when_after_all_above_it ada bila order diisi, dan sudah termasuk menunggu semua yang di atasnya.",
 		`{"type":"object","properties":{
 			"per_period":{"type":"integer","description":"Rupiah yang bisa disisihkan per bulan, hanya bila pengguna menyebutnya"},
-			"order":{"type":"array","items":{"type":"string"},"description":"Nama dari wants, yang didahulukan lebih dulu. Yang tidak disebut menyusul di belakang."}}}`, toolDecisions),
+			"order":{"type":"array","items":{"type":"string"},"description":"Nama dari wants, yang didahulukan lebih dulu. Yang tidak disebut menyusul di belakang."},
+			"new_income":{"type":"integer","description":"Pemasukan per bulan yang diandaikan, hanya bila pengguna menyebutnya, misalnya gaji di pekerjaan baru"},
+			"months_without_income":{"type":"integer","description":"Lama tanpa pemasukan yang diandaikan, 0 sampai 36 bulan, misalnya bila kontrak habis"},
+			"price_growth_percent":{"type":"number","description":"Kenaikan harga per tahun yang diandaikan, 0 sampai 50. Bawaannya 3"}}}`, toolDecisions),
 	newTool("simulate_compounding", "Simulasi compounding. Yang tidak diisi memakai data pengguna atau asumsi bawaan; "+
 		"scenario menyebut yang dipakai. Hasilnya simulasi, bukan janji.",
 		`{"type":"object","properties":{

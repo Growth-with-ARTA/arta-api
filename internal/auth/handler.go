@@ -58,9 +58,10 @@ func (s *Service) Register(api *gin.RouterGroup) {
 		return http.StatusOK, out, err
 	}))
 	signedIn.PUT("/me/ai-consent", httpx.Handle(s.log, func(c *gin.Context, in struct {
-		Enabled *bool `json:"enabled"`
+		Enabled   *bool `json:"enabled"`
+		WebSearch *bool `json:"web_search"` // left out: stays as it is
 	}) (int, any, error) {
-		out, err := s.setAIConsent(c.Request.Context(), UserID(c), in.Enabled)
+		out, err := s.setAIConsent(c.Request.Context(), UserID(c), in.Enabled, in.WebSearch)
 		return http.StatusOK, out, err
 	}))
 	signedIn.DELETE("/me", httpx.Handle(s.log, func(c *gin.Context, in struct {

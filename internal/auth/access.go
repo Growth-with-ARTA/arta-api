@@ -36,6 +36,7 @@ type account struct {
 	PlansChildren       *bool   `json:"plans_children"`
 	SupportsOthers      *bool   `json:"supports_others"` // parents, siblings and so on
 	Employment          *string `json:"employment"`
+	IncomeNote          string  `json:"income_note"` // how the income may change, in their words
 	EmergencyBasis      string  `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // null: ARTA chooses
 
@@ -47,11 +48,14 @@ type account struct {
 
 	// AIEnabled is false until the user agreed; then nothing goes to a model.
 	AIEnabled bool `json:"ai_enabled"`
+	// WebSearchEnabled is a choice of its own, and false without AI.
+	WebSearchEnabled bool `json:"web_search_enabled"`
 }
 
 const accountColumns = `id, email, display_name, period_start_day, timezone,
 	marital_status, has_children, plans_children, emergency_basis, emergency_multiplier,
-	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled, supports_others, employment`
+	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled, supports_others, employment,
+	income_note, web_search_enabled`
 
 func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	var acc account
@@ -59,7 +63,7 @@ func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone,
 		&acc.MaritalStatus, &acc.HasChildren, &acc.PlansChildren, &acc.EmergencyBasis, &acc.EmergencyMultiplier,
 		&acc.Gender, &acc.BirthPlace, &acc.BirthDate, &acc.AIEnabled,
-		&acc.SupportsOthers, &acc.Employment); err != nil {
+		&acc.SupportsOthers, &acc.Employment, &acc.IncomeNote, &acc.WebSearchEnabled); err != nil {
 		return account{}, err
 	}
 	today, err := period.DateIn(time.Now(), zone)
@@ -139,6 +143,9 @@ func Me(c *gin.Context) any { return current(c) }
 
 func me(c *gin.Context) { c.JSON(http.StatusOK, current(c)) }
 
+// maxNote is how long the note about the income may be.
+const maxNote = 300
+
 var employments = []string{"employee", "contract", "freelance", "business", "student", "none"}
 
 // profile holds the fields to change; the others stay as they are.
@@ -150,6 +157,7 @@ type profile struct {
 	PlansChildren       *bool   `json:"plans_children"`
 	SupportsOthers      *bool   `json:"supports_others"`
 	Employment          *string `json:"employment"` // an empty text clears it
+	IncomeNote          *string `json:"income_note"`
 	EmergencyBasis      *string `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // 0: let ARTA choose
 	// An empty text clears these three.
@@ -187,6 +195,12 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 			fields["birth_place"] = "Tulis nama kota atau kabupaten, maksimal 60 karakter."
 		}
 	}
+	if in.IncomeNote != nil {
+		*in.IncomeNote = strings.Join(strings.Fields(*in.IncomeNote), " ")
+		if utf8.RuneCountInString(*in.IncomeNote) > maxNote || strings.ContainsFunc(*in.IncomeNote, unicode.IsControl) {
+			fields["income_note"] = "Tulis paling banyak 300 karakter."
+		}
+	}
 	if d := in.BirthDate; d != nil && *d != "" {
 		if born, err := time.Parse(time.DateOnly, *d); err != nil || born.Year() < 1900 || born.After(time.Now()) {
 			fields["birth_date"] = "Pilih tanggal lahir yang benar."
@@ -204,16 +218,17 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 			gender = nullif(coalesce($9, gender), ''), birth_place = nullif(coalesce($10, birth_place), ''),
 			birth_date = nullif(coalesce($11, birth_date::text), '')::date,
 			supports_others = coalesce($12, supports_others),
-			employment = nullif(coalesce($13, employment), ''), updated_at = now()
+			employment = nullif(coalesce($13, employment), ''), income_note = coalesce($14, income_note), updated_at = now()
 		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay,
 		in.MaritalStatus, in.HasChildren, in.PlansChildren, in.EmergencyBasis, in.EmergencyMultiplier,
-		in.Gender, in.BirthPlace, in.BirthDate, in.SupportsOthers, in.Employment))
+		in.Gender, in.BirthPlace, in.BirthDate, in.SupportsOthers, in.Employment, in.IncomeNote))
 }
 
 // setAIConsent keeps the moment of the last agreement, also after it is
 // withdrawn. Package ai reads ai_enabled again before everything it sends.
-// Withdrawing also throws away the search index of the user (package rag).
-func (s *Service) setAIConsent(ctx context.Context, userID string, enabled *bool) (account, error) {
+// Withdrawing also throws away the search index of the user (package rag) and
+// ends web searches, which web allows apart from the rest.
+func (s *Service) setAIConsent(ctx context.Context, userID string, enabled, web *bool) (account, error) {
 	if enabled == nil {
 		return account{}, httpx.Invalid(map[string]string{"enabled": "Pilih setuju atau tidak."})
 	}
@@ -224,10 +239,10 @@ func (s *Service) setAIConsent(ctx context.Context, userID string, enabled *bool
 	defer func() { _ = tx.Rollback() }()
 	// The row of the user first: it waits for an index that is being written.
 	out, err := s.scanAccount(tx.QueryRowContext(ctx, `
-		UPDATE users SET ai_enabled = $2,
+		UPDATE users SET ai_enabled = $2, web_search_enabled = $2 AND coalesce($3, web_search_enabled),
 			ai_consent_at = CASE WHEN $2 AND NOT ai_enabled THEN now() ELSE ai_consent_at END,
 			updated_at = now()
-		WHERE id = $1 RETURNING `+accountColumns, userID, *enabled))
+		WHERE id = $1 RETURNING `+accountColumns, userID, *enabled, web))
 	if err != nil {
 		return account{}, err
 	}

@@ -235,7 +235,7 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 - AI mati sampai pengguna menyetujuinya di tab Tanya, atau di Akun, Privasi dan AI. Di tempat yang sama persetujuannya dicabut.
 - Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
-  - pertanyaan, angka hitungan, tujuan beserta "Untuk apa" dan "Yang dipakai sekarang", dan potongan catatan yang relevan, ke model bahasa;
+  - pertanyaan, angka hitungan, tujuan beserta "Untuk apa" dan "Yang dipakai sekarang", isian "Penghasilan ke depan", dan potongan catatan yang relevan, ke model bahasa;
   - setelah satu minggu, periode, atau tahun berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
 - Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
 
@@ -244,7 +244,8 @@ Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28).
 ### Saran tentang barang dan pinjaman
 
 - Yang diinginkan dan yang dimiliki dibedakan dari `purpose` dan `has_now`. Bila kosong dan menentukan, AI memberi saran untuk dua kemungkinan dan menanyakan satu hal.
-- AI tidak punya katalog barang dan tidak mencari di internet, jadi tidak boleh memastikan spesifikasi atau harga pasar.
+- Bila pengguna mengizinkan pencarian internet, harga dan pembanding dicari lewat `search_web` ([ADR 0012](adr/0012-pencarian-internet.md)). Tanpa izin, AI tidak boleh memastikan spesifikasi atau harga pasar.
+- Pemasukan dan harga dianggap bisa berubah. `get_decision_plan` memberi tiga kemungkinan ([rumusnya](02-domain-rules.md#perkiraan-tujuan)), dan `income_note` berisi cerita pengguna tentang penghasilannya.
 - Pertanyaan pinjaman dijawab dari `knowledge/pinjaman.md`, posisi tangga, dan indikator kesehatan. Cicilan tidak dihitung oleh model. Pinjaman tidak ditawarkan bila tidak ditanya, dan pemberi pinjaman tidak disebut.
 
 ## Evaluasi
@@ -275,7 +276,7 @@ Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28).
 
 - `eval/answers.jsonl`: 54 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
 - Yang diperiksa: tool yang dipanggil, isi yang wajib atau dilarang muncul, sumber yang dirujuk, "tidak ada" saat datanya kosong, dan setiap angka harus ada di hasil tool giliran itu. Angka yang dihitung sendiri oleh model dianggap salah, juga bila hitungannya benar.
-- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,007. Gagal bila di bawah 0,9. Hasil 2026-12-28 dari 62 soal, lima kali jalan sambil instruksi dan soalnya diperbaiki: 62, 62, 60, 59, dan 62. Sesudah enam soal kondisi dan pinjaman ditambahkan: 67 dari 68; lalu tiga aturan dan dua soal diperbaiki, dan hanya empat soal terkait yang diulang, 4 dari 4. Kelompok "keputusan" memakai dewi, akun fiktif dengan tujuan yang jauh melebihi gajinya. Skornya tidak menilai mutu nasihat, jadi jawabannya tetap perlu dibaca. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57; 2026-12-28: 57 dan 57. `RAG_EVAL_ONLY` (regex) memilih soal menurut pertanyaannya, `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
+- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,007. Gagal bila di bawah 0,9. Hasil 2026-12-28 dari 62 soal, lima kali jalan sambil instruksi dan soalnya diperbaiki: 62, 62, 60, 59, dan 62. Sesudah enam soal kondisi dan pinjaman ditambahkan: 67 dari 68; lalu tiga aturan dan dua soal diperbaiki, dan hanya empat soal terkait yang diulang, 4 dari 4. Sejak tiga kemungkinan dan pencarian internet ditambahkan, ada 78 soal: 76 dan 76, sekitar 50 detik dan USD 0,025 karena tiap pencarian internet USD 0,007. Kelompok "berubah" dan "internet" memakai tono, akun fiktif dengan kontrak yang akan habis. Kelompok "keputusan" memakai dewi, akun fiktif dengan tujuan yang jauh melebihi gajinya. Skornya tidak menilai mutu nasihat, jadi jawabannya tetap perlu dibaca. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57; 2026-12-28: 57 dan 57. `RAG_EVAL_ONLY` (regex) memilih soal menurut pertanyaannya, `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
 - Hasil 2026-12-25, tiga putaran tiap kali karena jawaban model berubah-ubah:
 
 | | Sebelum perbaikan | Sesudah |

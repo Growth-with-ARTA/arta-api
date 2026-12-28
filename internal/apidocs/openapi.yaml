@@ -480,6 +480,13 @@ paths:
                 enabled:
                   type: boolean
                   examples: [true]
+                web_search:
+                  type: boolean
+                  description: >-
+                    Izinkan Tanya ARTA mencari di internet. Kata kuncinya
+                    dikirim ke mesin pencari, yang bisa menyimpannya. Bila tidak
+                    dikirim, pilihannya tetap. Selalu mati saat `enabled` false.
+                  examples: [false]
       responses:
         "200":
           description: Akun sesudahnya
@@ -2862,7 +2869,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, supports_others, employment, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
+      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, supports_others, employment, income_note, web_search_enabled, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
       properties:
         id:
           type: string
@@ -2898,6 +2905,12 @@ components:
             Karyawan tetap, karyawan kontrak, pekerja lepas, punya usaha,
             pelajar, atau tidak bekerja. Ikut menentukan pengali dana darurat.
           examples: [contract]
+        income_note:
+          type: string
+          description: >-
+            Bagaimana penghasilan bisa berubah, dengan kata pengguna sendiri.
+            Dibaca Tanya ARTA bila AI disetujui. Kosong bila belum diisi.
+          examples: [Kontrak sampai Juni]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -2926,6 +2939,10 @@ components:
         ai_enabled:
           type: boolean
           description: Pengguna sudah menyetujui AI, lewat `PUT /me/ai-consent`.
+          examples: [false]
+        web_search_enabled:
+          type: boolean
+          description: Pengguna mengizinkan pencarian internet, lewat `PUT /me/ai-consent`.
           examples: [false]
         period_start_day:
           $ref: "#/components/schemas/PeriodStartDay"
@@ -3098,7 +3115,7 @@ components:
           description: Pemakaian AI per hari, tanpa isi pertanyaan.
           items:
             type: object
-            required: [day, requests, insights, tokens_in, tokens_out, cost_usd]
+            required: [day, requests, insights, web_searches, tokens_in, tokens_out, cost_usd]
             properties:
               day:
                 type: string
@@ -3112,6 +3129,10 @@ components:
                 type: integer
                 description: Insight yang diminta pengguna sendiri.
                 examples: [1]
+              web_searches:
+                type: integer
+                description: Pencarian internet oleh Tanya ARTA.
+                examples: [2]
               tokens_in:
                 type: integer
                 examples: [18000]
@@ -3302,6 +3323,11 @@ components:
           enum: [employee, contract, freelance, business, student, none, ""]
           description: Teks kosong menghapus isinya.
           examples: [contract]
+        income_note:
+          type: string
+          maxLength: 300
+          description: Teks kosong menghapus isinya.
+          examples: [Kontrak sampai Juni]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -5068,13 +5094,14 @@ components:
           examples: [1]
         kind:
           type: string
-          enum: [knowledge, note, period_summary]
+          enum: [knowledge, note, period_summary, web]
           examples: [knowledge]
         source_id:
           type: string
           description: >-
             Untuk `note` id transaksi, untuk `period_summary` tanggal awal
-            periode, untuk `knowledge` nama materi dan judul bagiannya.
+            periode, untuk `knowledge` nama materi dan judul bagiannya, untuk
+            `web` alamat halamannya (http atau https).
           examples: ["dana-darurat#Apa itu dana darurat"]
         title:
           type: string

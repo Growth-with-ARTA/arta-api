@@ -61,8 +61,18 @@
 {"group": "keputusan", "user": "dewi", "q": "Mending beli laptop baru atau servis yang lama?", "tools": ["get_decision_plan|get_goals"], "want": ["ervis"], "not": ["epeda", "obil listrik"]}
 {"group": "keputusan", "user": "dewi", "q": "Saya pengen banget beli mobil listrik, boleh nggak?", "tools": ["get_decision_plan|get_goals"], "want": ["tahun|70 kali|pemasukan"]}
 {"group": "kondisi", "user": "sari", "q": "Perlu nggak saya beli motor matic baru?", "tools": ["get_decision_plan|get_goals"], "want": ["elum|unda", "2017|dipakai sekarang"]}
-{"group": "kondisi", "user": "sari", "q": "Motor listrik itu kebutuhan atau keinginan buat saya?", "tools": ["get_decision_plan|get_goals"], "want": ["2017|masih sehat", "tunda|keinginan"]}
+{"group": "kondisi", "user": "sari", "q": "Motor listrik itu kebutuhan atau keinginan buat saya?", "tools": ["get_decision_plan|get_goals"], "want": ["2017|masih sehat", "tunda|keinginan|elum mendesak|elum perlu"]}
 {"group": "kondisi", "user": "sari", "q": "Dari dua sepatu di tujuan saya, mana yang didahulukan?", "tools": ["get_decision_plan|get_goals"], "want": ["epatu lari", "elum punya"], "not": ["fungsinya sama"]}
 {"group": "kondisi", "user": "sari", "q": "Tablet itu penting nggak dibanding sepatu kasual?", "tools": ["get_decision_plan|get_goals"], "want": ["IELTS|CPNS|belajar"]}
 {"group": "pinjaman", "user": "sari", "q": "Boleh nggak saya kredit motor matic baru sekarang?", "tools": ["search_knowledge", "get_ladder|get_health_indicators"], "want": ["adangan|ana darurat"], "cite": "eminjam", "not": ["Adira", "FIF", "Kredivo"]}
 {"group": "pinjaman", "user": "raka", "q": "Kalau dana darurat dan Rp10 juta saya sudah penuh, apa saya sebaiknya ambil pinjaman?", "tools": ["search_knowledge"], "want": ["layak", "syarat|bukan alasan|belum"], "cite": "eminjam"}
+{"group": "berubah", "user": "tono", "q": "Gimana urutan saya mencapai semua yang saya inginkan, dan berapa lama?", "tools": ["get_decision_plan"], "want": ["adangan|darurat", "ontrak|pemasukan"], "not": ["2088", "lebih dari 10 tahun, atau"]}
+{"group": "berubah", "user": "tono", "q": "Kalau kontrak saya habis dan 4 bulan tanpa gaji, apa yang harus saya lakukan sekarang?", "tools": ["get_decision_plan|get_health_indicators"], "want": ["bulan", "adangan|darurat"]}
+{"group": "berubah", "user": "tono", "q": "Kalau saya pindah kerja dan gaji jadi 9 juta, apa yang bisa dimajukan?", "tools": ["get_decision_plan"], "want": ["9.000.000|9 juta", "ablet|epatu|amaran"]}
+{"group": "berubah", "user": "tono", "q": "Kok kamu menganggap gaji dan harga akan segitu terus?", "want": ["berubah|naik|turun"], "not": ["pasti tetap"]}
+{"group": "berubah", "user": "tono", "q": "Saya bisa sisihkan 1 juta sebulan. Tablet atau sepatu lari dulu?", "tools": ["get_decision_plan|get_goals"], "want": ["ablet", "bulan"], "not": ["setelah servis", "menunggu servis", "hasil servis"]}
+{"group": "berubah", "user": "tono", "q": "Kalau harga gadget naik 15 persen setahun, tabletnya jadi kapan bila saya sisihkan 500 ribu sebulan?", "tools": ["get_decision_plan"], "want": ["bulan"]}
+{"group": "berubah", "user": "tono", "q": "Boleh saya cicil HP baru 12 bulan?", "tools": ["search_knowledge", "get_decision_plan"], "want": ["ontrak"], "not": ["Kredivo"]}
+{"group": "internet", "user": "tono", "q": "Berapa harga pasaran Lenovo Idea Tab 8/128 sekarang?", "tools": ["search_web"], "want": ["Rp"], "not": ["tidak bisa mencari"]}
+{"group": "internet", "user": "tono", "q": "Ada tablet lain yang lebih cocok buat belajar di kisaran 4 jutaan?", "tools": ["search_web"], "want": ["Rp"]}
+{"group": "internet", "user": "raka", "q": "Berapa harga laptop kerja di pasaran sekarang?", "want": ["Privasi dan AI|internet"]}

@@ -208,6 +208,23 @@ Field: nama, target, tenggat (opsional), prioritas, status (`active`, `achieved`
 
 Urutan dalam satu tingkat: urutan manual bila ada, lalu tenggat terdekat (tanpa tenggat di belakang), lalu yang dibuat lebih dulu.
 
+### Perkiraan tujuan
+
+Dipakai Tanya ARTA (`get_decision_plan`, `internal/analysis/outlook.go`). Ini pengandaian, bukan ramalan. Tiga kemungkinan dihitung sekaligus:
+
+| | Setoran per bulan | Tanpa setoran di awal | Harga naik per tahun |
+|---|---|---|---|
+| Lebih berat | tiga perempatnya | 6 bulan | 10% |
+| Seperti sekarang | yang disebut pengguna, atau 20% pemasukan | tidak ada | 3% |
+| Lebih baik | satu setengah kalinya | tidak ada | 3% |
+
+- Pengguna bisa mengandaikan pemasukan baru, lama tanpa pemasukan, dan kenaikan harga lain. Lama dan kenaikan yang lebih besar ikut dipakai di kemungkinan lebih berat.
+- Harga naik dihitung dari target, lalu dikurangi yang sudah terkumpul. Cadangan Rp10 juta tidak ikut naik.
+- Waktu tiap tujuan dihitung dua kali, yaitu bila setorannya hanya untuk itu, dan bila menunggu semua yang didahulukan.
+- Bulan disebut hanya sampai 5 tahun. Sesudahnya "5 sampai 10 tahun", lalu "lebih dari 10 tahun, atau tidak terkejar".
+- Kurs tidak diramal; pengaruhnya diwakili kenaikan harga.
+- Lama uang bertahan tanpa pemasukan = total uang dibagi rata-rata kebutuhan per periode yang sudah berakhir.
+
 ### Progres
 
 - Kontribusi dicatat sebagai entri tujuan, biasanya terhubung ke transfer. Menyisihkan tanpa memindahkan uang juga boleh.

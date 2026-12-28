@@ -33,6 +33,7 @@ Repo ini adalah **sumber utama** untuk produk, aturan bisnis, data, API, AI, dan
 | [0009](adr/0009-offline-first-sinkronisasi.md) | Sinkronisasi untuk aplikasi offline-first |
 | [0010](adr/0010-hapus-lewat-patch.md) | Hapus dan kembalikan lewat `PATCH` |
 | [0011](adr/0011-pencarian-menurut-makna.md) | Vektor dari makna catatan, saring tanggal di SQL, toleransi salah ketik |
+| [0012](adr/0012-pencarian-internet.md) | Pencarian internet lewat permintaan terpisah, mati sampai diizinkan |
 
 ## Aturan memperbarui dokumen
 

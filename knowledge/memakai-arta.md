@@ -22,7 +22,7 @@ Tambah dompet atau utang di Dompet, lewat tombol "Tambah dompet". Utang seperti 
 
 ## Anggaran, tujuan, dan transaksi berulang
 
-Ketiganya ada di Rencana. Untuk mengubahnya, ketuk anggaran, tujuan, atau transaksi berulangnya, lalu ketuk Ubah. Anggaran adalah batas belanja per periode untuk semua pengeluaran atau satu kategori. Tujuan dipakai untuk menabung ke satu target. Isian "Untuk apa" dan "Yang dipakai sekarang" opsional, dan dibaca Tanya ARTA supaya sarannya sesuai keadaan Anda. Transaksi berulang, misalnya gaji dan tagihan, ditulis sekali; saat jatuh tempo ARTA bertanya dulu, dan baru mencatat setelah Anda menjawab ya.
+Ketiganya ada di Rencana. Untuk mengubahnya, ketuk anggaran, tujuan, atau transaksi berulangnya, lalu ketuk Ubah. Anggaran adalah batas belanja per periode untuk semua pengeluaran atau satu kategori. Tujuan dipakai untuk menabung ke satu target. Isian "Untuk apa" dan "Yang dipakai sekarang" opsional, dan dibaca Tanya ARTA supaya sarannya sesuai keadaan Anda. Penghasilan yang bisa berubah ditulis di Akun, "Keluarga dan pekerjaan", isian "Penghasilan ke depan". Transaksi berulang, misalnya gaji dan tagihan, ditulis sekali; saat jatuh tempo ARTA bertanya dulu, dan baru mencatat setelah Anda menjawab ya.
 
 ## Pengingat dan notifikasi
 

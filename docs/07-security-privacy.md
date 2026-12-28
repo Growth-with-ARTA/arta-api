@@ -37,6 +37,8 @@ Data ARTA adalah data keuangan pribadi. UU PDP (UU 27/2022) menggolongkannya seb
 
 - Tombol mata hanya menyamarkan tampilan di perangkat. Yang dikirim ke AI dan yang ada di unduhan data tidak berubah.
 - Tujuan dikirim ke AI beserta "Untuk apa" dan "Yang dipakai sekarang"; formulirnya menyebutkan itu.
+- `income_note` (Penghasilan ke depan) dikirim ke AI, dan formulirnya menyebutkan itu. Status keluarga, tanggungan, dan pekerjaan tetap tidak dikirim.
+- Pencarian internet mati sampai pengguna menyalakannya. Mesin pencari hanya menerima kata kunci, tetapi bisa menyimpannya, karena `zdr` tidak berlaku di sana ([ADR 0012](adr/0012-pencarian-internet.md)). Server menolak kata kunci berisi nama pengguna, nominal lengkap, atau kata tentang uangnya, dan hanya mengizinkan satu putaran per jawaban supaya halaman yang dibaca tidak bisa menyuruh model mengirim data lewat pencarian berikutnya. Saringan ini tidak bisa menjamin model tidak pernah menulis hal pribadi lain.
 - Keinginan di Jeda beli tidak dikirim ke AI: tool, insight, dan pencarian tidak membacanya. `TestWishesStayAwayFromAI` memeriksa semua tool.
 - Hanya endpoint tanpa retensi data (`zdr`) dan `data_collection: deny`, untuk model bahasa, embedding, dan rerank. Akun OpenRouter juga harus menolak Safety Retention ([setelannya](06-ai-rag.md#setelan-privasi-openrouter)).
 - Tanpa persetujuan, kunci, sisa kuota, atau sisa anggaran, tidak ada permintaan yang keluar. `TestNothingLeaves` menghitung permintaan yang sampai ke penyedia tiruan: harus nol.
