@@ -1,6 +1,6 @@
 # ADR 0015: Biaya hidup hanya untuk kebutuhan harian
 
-Status: diterima, 2027-01-01. Melengkapi [ADR 0013](0013-gaji-kebutuhan-dan-batas-saran.md).
+Status: diterima, 2027-01-01. Dirilis di `v0.13.1`. Melengkapi [ADR 0013](0013-gaji-kebutuhan-dan-batas-saran.md).
 
 ## Konteks
 
