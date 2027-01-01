@@ -10,7 +10,6 @@ import (
 	"arta-api/internal/analysis"
 	"arta-api/internal/auth"
 	"arta-api/internal/httpx"
-	"arta-api/internal/period"
 )
 
 type wishInput struct {
@@ -105,34 +104,30 @@ var wishes = table[wishInput, wish]{
 // wishFigures compares the wishes with the income. Nothing of it is part of
 // any other number: this money may not exist.
 type wishFigures struct {
-	LongWaitFrom   *int64      `json:"long_wait_from"`  // null without a closed period with income
+	LongWaitFrom   *int64      `json:"long_wait_from"`  // null without an income to compare with
 	CancelledTotal int64       `json:"cancelled_total"` // what the cancelled ones would have cost
 	Waiting        []wishShare `json:"waiting"`         // the one to decide on first comes first
 }
 
 type wishShare struct {
 	WishID  string `json:"wish_id"`
-	Percent *int   `json:"percent"` // the price in percent of the average income
+	Percent *int   `json:"percent"` // the price in percent of the income of a period
 
 	due bool
 }
 
-func wishesAt(ctx context.Context, q querier, userID string, today time.Time, current period.Period, zone string) (*wishFigures, error) {
-	closed, err := closedPeriods(ctx, q, userID, current, zone)
-	if err != nil {
-		return nil, err
-	}
+func wishesAt(ctx context.Context, q querier, userID string, today time.Time, income int64) (*wishFigures, error) {
 	rows, err := wishes.query(ctx, q, "AND deleted_at IS NULL ORDER BY wait_until, created_at, id", userID)
 	if err != nil {
 		return nil, err
 	}
-	out := &wishFigures{LongWaitFrom: analysis.LongWaitFrom(closed), Waiting: []wishShare{}}
+	out := &wishFigures{LongWaitFrom: analysis.LongWaitFrom(income), Waiting: []wishShare{}}
 	day := today.Format(time.DateOnly)
 	for _, r := range rows {
 		switch r.Fields.Status {
 		case "waiting":
 			out.Waiting = append(out.Waiting, wishShare{WishID: r.ID,
-				Percent: analysis.PriceShare(r.Fields.Price, closed), due: r.Fields.WaitUntil <= day})
+				Percent: analysis.PriceShare(r.Fields.Price, income), due: r.Fields.WaitUntil <= day})
 		case "cancelled":
 			out.CancelledTotal += r.Fields.Price
 		}

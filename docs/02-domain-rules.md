@@ -91,6 +91,42 @@ Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28.
 
 "Periode tertutup" adalah periode yang sudah berakhir. Rata-rata selalu memakai tiga periode tertutup terakhir, atau lebih sedikit bila belum ada tiga, dengan label "data belum lengkap".
 
+Periode **dicatat penuh** bila transaksi biasa yang pertama ada di sepersepuluh awalnya atau sebelumnya. Untuk bulan 30 hari itu berarti paling lambat tanggal 4.
+
+### Pemasukan yang dihitung nanti
+
+Gaji sering masuk beberapa hari sebelum periode yang dibiayainya. Pemasukan boleh punya `counts_on`, tanggal mulai dihitung, paling lama 31 hari sesudah uangnya masuk. Kosong berarti dihitung pada hari masuknya.
+
+- Saldo, total uang, dan daftar transaksi memakai tanggal uang masuk.
+- Semua angka periode memakai `counts_on`, di semua jenis rentang.
+- Mengubah tanggal masuk mengosongkan `counts_on`, karena pilihannya dibuat untuk tanggal lama.
+
+### Perkiraan pemasukan
+
+Satu angka `I` dipakai di rencana alokasi, porsi kewajiban tetap, Jeda beli, dan contoh setoran di Tanya ARTA.
+
+- Gaji sudah dihitung di periode ini: `I` = semua pemasukan periode ini.
+- Belum: `I` = yang terbesar dari pemasukan yang tercatat dan rata-ratanya.
+
+Gaji adalah pemasukan yang nama kategorinya memuat gaji, gajian, upah, salary, payroll, payday, honor, atau honorarium.
+
+Rata-ratanya dari tiga periode tertutup terakhir. Sejak transaksi biasa yang pertama semua periode ikut, juga yang tanpa pemasukan. Sebelum itu hanya periode yang punya gaji, sehingga riwayat gaji dengan "Saldo tetap" ikut dipakai. Batas pengeluaran kecil dan dana darurat berbasis pendapatan selalu memakai rata-rata ini.
+
+### Perkiraan kebutuhan
+
+Satu angka `N` dipakai di rencana alokasi, dana darurat, indikator, dan Tanya ARTA.
+
+```text
+A = rata-rata kebutuhan periode yang dicatat penuh, paling banyak 3
+R = kebutuhan dari transaksi berulang, dengan biaya admin dan cicilan utang
+    yang dihitung sebagai kebutuhan
+L = biaya hidup sebulan yang diisi pengguna (living_cost), tanpa tagihan
+    berulang dan cicilan
+N = max(A, R, L + R)
+```
+
+Tanpa `A` dan `L`, `N` belum diketahui dan semua yang memakainya "belum bisa dihitung". Aplikasi lalu meminta biaya hidup sebulan.
+
 ### Rentang insight
 
 | Jenis | Rentang | Pembanding |
@@ -101,7 +137,8 @@ Pengguna memilih tanggal awal periode, biasanya tanggal gajian, antara 1 dan 28.
 | `custom` | dipilih pengguna, paling lama 366 hari, berakhir paling lambat hari ini | jumlah hari yang sama tepat sebelumnya |
 
 - Di bawah 28 hari, pengeluaran tidak dibandingkan dengan pemasukan dan "Belum dialokasikan" tidak ditulis, karena gaji biasanya masuk sebulan sekali.
-- Selain `month`, pembanding hanya dipakai bila catatan pertama pengguna ada di sepersepuluh awal rentang pembandingnya. Kalau tidak, kenaikannya hanya berarti pencatatan baru dimulai, dan insight mengatakannya di Batasan.
+- Pembanding hanya dipakai bila rentangnya dicatat penuh. Kalau tidak, kenaikannya hanya berarti pencatatan baru dimulai, dan insight mengatakannya di Batasan.
+- Rentang yang sendirinya tidak dicatat penuh, minimal 28 hari: "Belum dialokasikan" dan persentase terhadap pemasukan tidak ditulis, dan Batasan menyebut kapan catatan dimulai. Ringkasan periode untuk Tanya ARTA mengikuti aturan yang sama.
 
 ## Kategori
 
@@ -138,7 +175,7 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
   - Default **mati** untuk `credit_card`, `paylater`, `loan`, dan `online_loan`, karena belanjanya sudah tercatat sebagai pengeluaran. Pelunasannya terhitung di tabungan sebagai penurunan utang.
 - Uang pinjaman yang cair dicatat sebagai transfer dari dompet utang, bukan pemasukan.
 - Persentase dihitung terhadap pendapatan dan dibulatkan. Bila pendapatan 0, tampilkan "belum ada pemasukan".
-- `belum_dialokasikan` sama dengan perubahan saldo dompet `daily` dalam periode (di luar saldo awal dan penyesuaian), selama dompet utang yang pilihannya menyala hanya menerima pembayaran. Nilainya boleh negatif.
+- `belum_dialokasikan` sama dengan perubahan saldo dompet `daily` dalam periode (di luar saldo awal dan penyesuaian), selama dompet utang yang pilihannya menyala hanya menerima pembayaran dan tidak ada pemasukan yang [dihitung di periode lain](#pemasukan-yang-dihitung-nanti). Nilainya boleh negatif.
 - **Belum tercatat** berdiri di luar perhitungan ini, dalam dua angka: uang keluar (jumlah penyesuaian negatif) dan uang masuk (jumlah penyesuaian positif) dalam periode. Keduanya tidak saling mengurangi, supaya kenaikan nilai investasi tidak menutupi pengeluaran yang terlupa.
 - 50/30/20 adalah pembanding, bukan aturan. Tampilkan aktual di samping benchmark, tanpa label gagal.
 - Nominal pembanding adalah 50%, 30%, dan 20% dari pendapatan periode itu, dibulatkan ke rupiah; tabungan mendapat sisa pembulatannya supaya ketiganya berjumlah sama dengan pendapatan.
@@ -150,7 +187,7 @@ belum_dialokasikan = pendapatan − kebutuhan − keinginan − tabungan
 Untuk periode berjalan, dan periode sebelumnya bila ada catatan di sana:
 
 - **Total** = kebutuhan + keinginan dari [50/30/20](#503020). Rinciannya sama, ditambah jumlah transaksi, dan persentasenya terhadap total ini.
-- **Kecil** adalah pengeluaran yang nominalnya, tanpa biaya admin, paling besar 1% rata-rata pendapatan tiga periode tertutup terakhir. Batasnya tidak pernah di bawah Rp50.000, juga saat rata-ratanya belum ada.
+- **Kecil** adalah pengeluaran yang nominalnya, tanpa biaya admin, paling besar 1% [rata-rata pendapatan](#perkiraan-pemasukan). Batasnya tidak pernah di bawah Rp50.000, juga saat rata-ratanya belum ada.
 - **Kecil tetapi sering** adalah yang muncul minimal 3 kali dalam periode itu, dikelompokkan menurut merchant tanpa membedakan huruf besar dan spasi. Yang merchant-nya kosong dikelompokkan menurut kategori. Tampil paling banyak 10, dari yang paling sering, lalu yang jumlah uangnya terbesar.
 - **Belum tercatat** sama dengan uang keluar dari penyesuaian saldo di 50/30/20. Ia tidak masuk total.
 - Periode sebelumnya dihitung penuh, bukan sampai tanggal yang sama, dan layarnya mengatakannya.
@@ -160,11 +197,11 @@ Untuk periode berjalan, dan periode sebelumnya bila ada catatan di sana:
 | Indikator | Rumus |
 |---|---|
 | Surplus | `pendapatan − kebutuhan − keinginan` |
-| Dana darurat (bulan) | [`darurat_dihitung`](#dana-darurat) ÷ rata-rata kebutuhan per periode |
-| Porsi kewajiban tetap | pengeluaran berulang kelompok kebutuhan + pembayaran utang berulang (kecuali kartu atau paylater yang selalu lunas), dinormalkan per periode ÷ rata-rata pendapatan |
+| Dana darurat (bulan) | [`darurat_dihitung`](#dana-darurat) ÷ [`N`](#perkiraan-kebutuhan) |
+| Porsi kewajiban tetap | pengeluaran berulang kelompok kebutuhan + pembayaran utang berulang (kecuali kartu atau paylater yang selalu lunas), dinormalkan per periode ÷ [`I`](#perkiraan-pemasukan) |
 | Kelengkapan pencatatan | `tercatat ÷ (tercatat + Σ\|penyesuaian\|)`, dengan `tercatat = kebutuhan + keinginan` |
 
-Surplus dan kelengkapan memakai periode berjalan. Dana darurat dan kewajiban tetap memakai rata-rata yang sama dengan [target dana darurat](#dana-darurat): paling banyak tiga periode terakhir yang sudah berakhir. Kurang dari tiga diberi keterangan "data belum lengkap"; tanpa rata-rata, indikatornya "belum bisa dihitung".
+Surplus dan kelengkapan memakai periode berjalan. Rata-rata dari kurang dari tiga periode diberi keterangan "data belum lengkap". Tanpa `N` atau `I`, indikatornya "belum bisa dihitung".
 
 Kewajiban tetap dinormalkan ke periode sepanjang seperdua belas tahun (365 ÷ 12 hari): nominal dan biaya admin dibagi jumlah bulannya, atau untuk aturan harian dan mingguan dikali 365 ÷ 12 ÷ jumlah harinya. Bulan dana darurat (satu desimal) dan persentase kelengkapan dibulatkan ke bawah.
 
@@ -223,7 +260,7 @@ Dipakai Tanya ARTA (`get_decision_plan`, `internal/analysis/outlook.go`). Ini pe
 - Waktu tiap tujuan dihitung dua kali, yaitu bila setorannya hanya untuk itu, dan bila menunggu semua yang didahulukan.
 - Bulan disebut hanya sampai 5 tahun. Sesudahnya "5 sampai 10 tahun", lalu "lebih dari 10 tahun, atau tidak terkejar".
 - Kurs tidak diramal; pengaruhnya diwakili kenaikan harga.
-- Lama uang bertahan tanpa pemasukan = total uang dibagi rata-rata kebutuhan per periode yang sudah berakhir.
+- Lama uang bertahan tanpa pemasukan = total uang dibagi [`N`](#perkiraan-kebutuhan).
 
 ### Progres
 
@@ -243,9 +280,9 @@ Tujuan boleh diberi keterangan "Untuk apa" dan "Yang dipakai sekarang", masing-m
 
 Keinginan yang ditunda (`wishes`) terpisah dari tujuan. Selama menunggu, dan setelah dibeli atau batal, ia tidak masuk angka lain mana pun: total uang, tabungan, rencana alokasi, dan simulator tidak berubah.
 
-- Pembandingnya `rata-rata pendapatan`: rata-rata pemasukan periode tertutup, paling banyak 3 periode. Tanpa pemasukan di sana, persentase dan saran 30 hari tidak ada.
-- Persentase harga = harga ÷ rata-rata pendapatan, dibulatkan ke yang terdekat, minimal 1%.
-- Lama menunggu yang disarankan: 30 hari bila harganya minimal 10% rata-rata pendapatan, selain itu 7 hari. Pengguna bebas memilih 7, 14, atau 30 hari.
+- Pembandingnya pendapatan satu periode, [`I`](#perkiraan-pemasukan). Tanpa pemasukan, persentase dan saran 30 hari tidak ada.
+- Persentase harga = harga ÷ `I`, dibulatkan ke yang terdekat, minimal 1%.
+- Lama menunggu yang disarankan: 30 hari bila harganya minimal 10% dari `I`, selain itu 7 hari. Pengguna bebas memilih 7, 14, atau 30 hari.
 - Mulai tanggal `wait_until`, menurut zona waktu pengguna, keinginan masuk "perhatian".
 - "Tabung dulu" membuat tujuan prioritas 3 sebesar harganya. Sejak itu tujuannya yang dihitung.
 - "Batal beli" adalah jumlah harga keinginan yang batal, selalu berlabel perkiraan.
@@ -268,9 +305,9 @@ target           = pengali × basis
   | punya anak, pekerja lepas, punya usaha | 6 |
 
   Status keluarga berasal dari 7 Tangga. Tanggungan lain dan pekerjaan adalah tambahan ARTA (2026-12-26), karena pendapatannya bisa berhenti atau naik turun.
-- `basis` default: rata-rata kebutuhan per periode. Pilihan lain: rata-rata pendapatan (lihat catatan di 7 Tangga).
-- Rata-ratanya dari paling banyak tiga periode terakhir yang sudah berakhir, tidak lebih awal dari transaksi pertama. Kurang dari tiga: target tetap tampil dengan keterangan "data belum lengkap".
-- Belum ada periode tertutup, atau jumlahnya nol: tampilkan "belum bisa dihitung".
+- `basis` default: kebutuhan per periode, [`N`](#perkiraan-kebutuhan). Pilihan lain: rata-rata pendapatan (lihat catatan di 7 Tangga).
+- Rata-rata dari kurang dari tiga periode: target tetap tampil dengan keterangan "data belum lengkap".
+- `N` belum diketahui, atau jumlahnya nol: tampilkan "belum bisa dihitung".
 
 ## 7 Tangga Ternak Uang
 
@@ -290,7 +327,7 @@ Rincian perhitungan:
 
 - Dompet yang diarsipkan tidak dihitung, sama seperti di Beranda.
 - Tangga 2: sisa utang dijumlahkan per dompet. Kelebihan bayar di satu kartu tidak menutup utang di dompet lain. Tanpa utang berarti terpenuhi.
-- Tangga 3 memakai `darurat_dihitung` dari [Dana darurat](#dana-darurat). Targetnya dihitung walau tujuan dana darurat belum dibuat. Dengan 1 atau 2 periode tertutup, tangga tetap dinilai dengan catatan "data belum lengkap"; tanpa rata-rata, "belum bisa dinilai".
+- Tangga 3 memakai `darurat_dihitung` dari [Dana darurat](#dana-darurat). Targetnya dihitung walau tujuan dana darurat belum dibuat. Dengan rata-rata dari 1 atau 2 periode, tangga tetap dinilai dengan catatan "data belum lengkap"; tanpa `N`, "belum bisa dinilai".
 - Tangga 4: yang dihitung adalah transfer dari dompet lain ke dompet investasi, dikurangi transfer keluar. Transfer antar dompet investasi, pemasukan, dan penyesuaian di dalamnya tidak dihitung. Kurang dari 3 periode tertutup atau tanpa pendapatan: "belum bisa dinilai".
 - Tangga 5: jawabannya dari pertanyaan status keluarga di dana darurat. Belum dijawab berarti "belum bisa dinilai", kecuali tujuan pendidikannya sudah memenuhi syarat. Tujuan yang aktif dan sudah terkumpul penuh dianggap tercapai; tujuan yang dijeda atau diarsipkan tidak dihitung.
 
@@ -310,31 +347,46 @@ Slide juga menyebut aset likuid stabil 5 sampai 6% per tahun (tangga 3) dan aset
 Saran untuk periode berjalan. Pengguna bebas mengabaikannya.
 
 ```text
-I = max(pendapatan tercatat periode ini, rata-rata periode tertutup)   estimasi
-N = max(rata-rata kebutuhan, kebutuhan dari transaksi berulang)
-C = cicilan berulang ke utang yang tidak dihitung sebagai kebutuhan
+I = perkiraan pemasukan
+N = perkiraan kebutuhan
+C = cicilan berulang dan tagihan ke utang yang tidak dihitung sebagai kebutuhan
 W = min(30% × I, max(0, I − N − max(20% × I, C)))     porsi keinginan
 S = max(0, I − N − W)                                 porsi tabungan
 ```
 
-- Rata-rata memakai periode tertutup terakhir, paling banyak 3. "Kebutuhan dari transaksi berulang" mencakup semua biaya admin dan cicilan utang yang dihitung sebagai kebutuhan.
+- [`I`](#perkiraan-pemasukan) dan [`N`](#perkiraan-kebutuhan) sama dengan yang dipakai layar lain. Selama gaji belum masuk (`salary_arrived` false), rencananya perkiraan yang menunggu gaji.
 - Cicilan dibatasi sisa utangnya. Utang yang diarsipkan tidak dihitung.
+- **Tagihan** adalah yang terutang pada awal periode di `credit_card`, `paylater`, atau `online_loan` yang tidak ditandai selalu lunas, tidak dihitung sebagai kebutuhan, dan tidak punya pembayaran berulang. Nominalnya tetap sepanjang periode: membayarnya tidak mengubah rencana dan hanya mengisi `paid` di barisnya, dan belanja baru masuk tagihan periode berikutnya. Penyesuaian saldo dianggap memperbaiki yang sudah terutang.
 - Saran berlaku untuk satu periode penuh dan tidak dikurangi uang yang sudah dipindahkan. Karena itu ringkasan periode berjalan ikut dikirim dan ditampilkan di sampingnya.
 
-Belum ada periode tertutup, atau `I` = 0: tampilkan "belum bisa dihitung". Bila `N > I`, tampilkan "kebutuhan melebihi pendapatan" tanpa nada menghakimi.
+`N` belum diketahui, atau `I` = 0: tampilkan "belum bisa dihitung". Bila `N > I`, tampilkan "kebutuhan melebihi pendapatan" tanpa nada menghakimi.
 
-`C` diambil dari `S` lebih dulu, di tangga mana pun; kartu atau paylater yang selalu lunas tidak masuk `C`. Bila `S < C`, tampilkan "cicilan belum tertutup". Sisa `S` dibagi menurut tangga saat ini:
+`C` diambil dari `S` lebih dulu, di tangga mana pun; kartu atau paylater yang selalu lunas tidak masuk `C`. Utangnya diurutkan dari yang terkecil, dan tagihan memakai alasan `smallest_debt`. Bila `S < C`, tampilkan "cicilan belum tertutup". Sisa `S` dibagi menurut tangga saat ini:
 
 | Tangga | Urutan pembagian `S` |
 |---|---|
 | 1 | `buffer` sampai `buffer` + `emergency` mencapai Rp10 juta, sisanya ke tujuan |
-| 2 | pelunasan utang selain KPR (sisa terkecil dulu), di luar cicilan yang sudah masuk `C` atau `N`; sisanya ke tujuan |
+| 2 | pelunasan utang selain KPR (sisa terkecil dulu), di luar cicilan dan tagihan yang sudah masuk `C` atau `N`; sisanya ke tujuan |
 | 3 | `emergency` sampai target, sisanya ke tujuan |
 | 4 ke atas | investasi sampai 20% × I, lalu tujuan sesuai estimasi per periode, sisanya investasi |
 
 "Tujuan" di tabel berarti tujuan aktif prioritas 1 lalu 2, selain dana darurat. Di tangga 1 sampai 3 tujuan diisi berurutan sampai targetnya. Di tangga 4 ke atas hanya sebesar estimasinya, jadi tujuan tanpa tenggat tidak mendapat baris.
 
 Tujuan prioritas 3 disarankan diambil dari `W`, sesuai estimasi per periode. Sisa `W`, dan sisa `S` di tangga 1 sampai 3, menjadi baris "sisa", sehingga jumlah baris selalu sama dengan `S` dan `W`. Setiap baris hasil menyertakan tujuan, nominal, dan alasan.
+
+### Yang bisa dipindahkan sekarang
+
+Rencana berlaku untuk satu periode penuh, sedangkan uangnya mungkin belum ada. `now` menyebut batasnya hari ini:
+
+```text
+tersedia = saldo dompet harian
+         − pemasukan yang sudah masuk tetapi untuk periode berikutnya
+         − yang terutang di kartu dan paylater yang selalu lunas
+         − max(0, N − kebutuhan yang sudah tercatat)
+sekarang = min(tersedia, S − tabungan yang sudah tercatat)
+```
+
+Keduanya tidak pernah di bawah 0. Belanja baru dengan kartu atau paylater tidak mengurangi "tabungan yang sudah tercatat", dan belanja yang langsung dilunasi di periode yang sama tidak menambahnya. Pembayaran kartu yang selalu lunas juga tidak dihitung sebagai tabungan di sini.
 
 ## Compounding
 

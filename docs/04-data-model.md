@@ -38,7 +38,7 @@ Tabel data yang disimpan juga di perangkat (`accounts`, `categories`, `transacti
 
 | Tabel | Kolom penting |
 |---|---|
-| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `change_seq`, `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `supports_others`, `employment` (`employee`, `contract`, `freelance`, `business`, `student`, `none`, null; keduanya opsional, migrasi 21), `gender` (`male`, `female`, null), `birth_place`, `birth_date` (ketiganya opsional, migrasi 9), `ai_enabled`, `ai_consent_at`, `income_note` (paling banyak 300 karakter) dan `web_search_enabled` (migrasi 24) |
+| `users` | `id uuid`, `email citext unique`, `password_hash`, `display_name`, `email_verified_at`, `status` (`pending`, `active`, `rejected`), `decided_at`, `timezone` (default `Asia/Jakarta`), `period_start_day` (1 sampai 28), `change_seq`, `marital_status` (`single`, `married`, null), `has_children`, `plans_children`, `emergency_basis` (`expense`, `income`), `emergency_multiplier` (3 sampai 6), `supports_others`, `employment` (`employee`, `contract`, `freelance`, `business`, `student`, `none`, null; keduanya opsional, migrasi 21), `gender` (`male`, `female`, null), `birth_place`, `birth_date` (ketiganya opsional, migrasi 9), `ai_enabled`, `ai_consent_at`, `income_note` (paling banyak 300 karakter) dan `web_search_enabled` (migrasi 24), `living_cost` (rupiah per periode, opsional, migrasi 25) |
 | `refresh_tokens` | `user_id`, `family_id`, `token_hash`, `user_agent`, `created_at`, `expires_at`, `revoked_at` |
 | `email_tokens` | `user_id`, `purpose` (`verify`, `reset`), `token_hash`, `created_at`, `expires_at`, `used_at` |
 
@@ -82,6 +82,7 @@ Antrean persetujuan adalah akun dengan `email_verified_at` terisi dan `status = 
 | `fee` | bigint | default 0, tidak negatif |
 | `category_id` | uuid null | wajib untuk income dan expense |
 | `occurred_at` | timestamptz | |
+| `counts_on` | date null | migrasi 25, hanya `income`; tanggal mulai dihitung di angka periode ([aturan](02-domain-rules.md#pemasukan-yang-dihitung-nanti)) |
 | `merchant`, `note` | text | |
 | `skip_balance` | boolean | migrasi 16, default false; saldo dompet sudah termasuk transaksi ini ([aturan](02-domain-rules.md)) |
 | `created_at`, `updated_at`, `deleted_at` | timestamptz | hapus lunak untuk urungkan |

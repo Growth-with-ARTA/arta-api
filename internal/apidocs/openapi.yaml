@@ -692,7 +692,8 @@ paths:
         Saran untuk satu periode penuh, dengan urutan menurut posisi di 7
         Tangga. Dihitung ulang dari data terbaru: uang yang sudah dipindahkan di
         periode ini tidak dikurangkan dari `plan`, jadi bandingkan dengan
-        `summary`. Bukan nasihat keuangan.
+        `summary`, dan pakai `plan.now` untuk yang bisa dipindahkan hari ini.
+        Bukan nasihat keuangan.
       security:
         - accessToken: []
       responses:
@@ -2869,7 +2870,7 @@ components:
               examples: [Budi]
     Me:
       type: object
-      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, supports_others, employment, income_note, web_search_enabled, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
+      required: [id, email, display_name, is_admin, period_start_day, period, marital_status, has_children, plans_children, supports_others, employment, income_note, living_cost, web_search_enabled, emergency_basis, emergency_multiplier, gender, birth_place, birth_date, age, ai_enabled]
       properties:
         id:
           type: string
@@ -2911,6 +2912,11 @@ components:
             Bagaimana penghasilan bisa berubah, dengan kata pengguna sendiri.
             Dibaca Tanya ARTA bila AI disetujui. Kosong bila belum diisi.
           examples: [Kontrak sampai Juni]
+        living_cost:
+          type: [integer, "null"]
+          format: int64
+          description: Biaya hidup sebulan, tanpa tagihan berulang dan cicilan. Null bila belum diisi.
+          examples: [2500000]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -3032,6 +3038,10 @@ components:
             income_note:
               type: string
               examples: [""]
+            living_cost:
+              type: [integer, "null"]
+              format: int64
+              examples: [null]
             emergency_basis:
               type: string
               enum: [expense, income]
@@ -3340,6 +3350,12 @@ components:
           maxLength: 300
           description: Teks kosong menghapus isinya.
           examples: [Kontrak sampai Juni]
+        living_cost:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Biaya hidup sebulan, tanpa tagihan berulang dan cicilan. 0 menghapus isinya.
+          examples: [2500000]
         emergency_basis:
           type: string
           enum: [expense, income]
@@ -3552,8 +3568,12 @@ components:
     Category:
       allOf:
         - type: object
-          required: [id, version, sort_order, name, type, bucket, archived]
+          required: [id, version, sort_order, name, type, bucket, archived, salary]
           properties:
+            salary:
+              type: boolean
+              description: Kategori gaji, dikenali dari namanya.
+              examples: [false]
             id:
               $ref: "#/components/schemas/ClientId"
             version:
@@ -3603,6 +3623,16 @@ components:
           format: date-time
           description: Disimpan sampai detik dan dijawab dalam UTC.
           examples: ["2026-12-23T02:15:00Z"]
+        counts_on:
+          type: [string, "null"]
+          format: date
+          description: >-
+            Hanya untuk pemasukan: tanggal mulai dihitung, 1 sampai 31 hari
+            sesudah uangnya masuk. Hanya angka periode yang memakainya; saldo
+            dan daftar tetap memakai `occurred_at`. Null berarti dihitung pada
+            hari masuknya. Mengubah `occurred_at` tanpa mengirim ini
+            mengosongkannya, dan teks kosong juga.
+          examples: [null]
         merchant:
           type: string
           maxLength: 80
@@ -3646,6 +3676,7 @@ components:
             - fee
             - category_id
             - occurred_at
+            - counts_on
             - merchant
             - note
             - skip_balance
@@ -4234,8 +4265,8 @@ components:
               type: [integer, "null"]
               format: int64
               description: >-
-                Harga yang disarankan menunggu 30 hari: 10% rata-rata
-                pendapatan. Null bila pendapatannya belum diketahui.
+                Harga yang disarankan menunggu 30 hari: 10% pendapatan satu
+                periode. Null bila pendapatannya belum diketahui.
               examples: [500000]
             cancelled_total:
               type: integer
@@ -4255,7 +4286,7 @@ components:
                     examples: [7f1c2a9e-0000-4000-8000-000000000081]
                   percent:
                     type: [integer, "null"]
-                    description: Harganya dibanding rata-rata pendapatan per periode.
+                    description: Harganya dibanding pendapatan satu periode.
                     examples: [80]
         attention:
           type: array
@@ -4394,8 +4425,16 @@ components:
         emergency:
           type: object
           description: Berapa lama dana darurat cukup untuk kebutuhan.
-          required: [saved, average, months, periods]
+          required: [saved, average, months, periods, source]
           properties:
+            source:
+              type: string
+              enum: [average, recurring, living_cost, ""]
+              description: >-
+                Asalnya: rata-rata periode yang dicatat penuh, transaksi berulang,
+                atau biaya hidup sebulan ditambah transaksi berulang. Kosong bila
+                belum diketahui.
+              examples: [average]
             saved:
               type: integer
               format: int64
@@ -4404,7 +4443,7 @@ components:
             average:
               type: [integer, "null"]
               format: int64
-              description: Rata-rata kebutuhan per periode yang sudah berakhir.
+              description: Perkiraan kebutuhan per periode. Null bila belum diketahui.
               examples: [2100000]
             months:
               type: [number, "null"]
@@ -4418,8 +4457,13 @@ components:
         obligations:
           type: object
           description: Kebutuhan dan pembayaran utang yang berulang, per periode.
-          required: [per_period, average, percent, periods]
+          required: [per_period, average, percent, periods, basis]
           properties:
+            basis:
+              type: string
+              enum: [recorded, average]
+              description: Pemasukan periode ini, atau rata-rata selama gaji belum masuk.
+              examples: [average]
             per_period:
               type: integer
               format: int64
@@ -4427,7 +4471,7 @@ components:
             average:
               type: [integer, "null"]
               format: int64
-              description: Rata-rata pemasukan per periode yang sudah berakhir.
+              description: Perkiraan pemasukan per periode, sama dengan di rencana alokasi.
               examples: [5200000]
             percent:
               type: [integer, "null"]
@@ -4643,8 +4687,16 @@ components:
     EmergencyTarget:
       type: object
       description: Asal target dana darurat.
-      required: [multiplier, basis, average, periods]
+      required: [multiplier, basis, average, periods, source]
       properties:
+        source:
+          type: string
+          enum: [average, recurring, living_cost, income, ""]
+          description: >-
+            Asalnya: rata-rata periode yang dicatat penuh, transaksi berulang,
+            atau biaya hidup sebulan ditambah transaksi berulang. `income`
+            untuk basis pendapatan, dan kosong bila belum diketahui.
+          examples: [average]
         multiplier:
           type: integer
           minimum: 3
@@ -4657,7 +4709,7 @@ components:
         average:
           type: [integer, "null"]
           format: int64
-          description: Rata-rata kebutuhan atau pendapatan per periode yang sudah berakhir.
+          description: Perkiraan kebutuhan, atau rata-rata pendapatan, per periode.
           examples: [2500000]
         periods:
           type: integer
@@ -4816,18 +4868,38 @@ components:
           type: integer
           minimum: 0
           maximum: 3
-          description: Dari berapa periode yang sudah berakhir rata-ratanya. Di bawah 3 berarti data belum lengkap.
+          description: Dari berapa periode rata-rata pemasukannya. Di bawah 3 berarti data belum lengkap.
           examples: [3]
         summary:
           $ref: "#/components/schemas/Summary"
         plan:
           type: [object, "null"]
           description: >-
-            Null bila belum ada periode yang berakhir (`periods` 0) atau belum
-            ada pemasukan. `needs`, `wants`, dan `savings` berjumlah sama dengan
+            Null bila belum ada pemasukan, atau kebutuhan belum diketahui: belum
+            ada periode yang dicatat penuh dan `living_cost` belum diisi. `needs`, `wants`, dan `savings` berjumlah sama dengan
             `income`, kecuali bila `needs_short` lebih dari 0.
-          required: [current_step, income, needs, wants, savings, needs_short, installments_short, rows]
+          required: [current_step, income, needs, wants, savings, needs_short, installments_short, rows, now]
           properties:
+            now:
+              type: object
+              description: Yang bisa dipindahkan hari ini, tidak pernah melebihi uang harian.
+              required: [available, suggested]
+              properties:
+                available:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: >-
+                    Uang harian setelah dikurangi kebutuhan yang belum terjadi,
+                    pemasukan untuk periode berikutnya, dan kartu yang selalu
+                    lunas.
+                  examples: [1200000]
+                suggested:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Sisa porsi tabungan, paling banyak `available`.
+                  examples: [1200000]
             current_step:
               type: integer
               minimum: 1
@@ -4836,9 +4908,15 @@ components:
               examples: [2]
             income:
               type: object
-              description: Yang terbesar dari `recorded` dan `average`.
-              required: [amount, basis, recorded, average]
+              description: >-
+                `recorded` bila gaji periode ini sudah masuk, selain itu yang
+                terbesar dari `recorded` dan `average`.
+              required: [amount, basis, recorded, average, salary_arrived]
               properties:
+                salary_arrived:
+                  type: boolean
+                  description: False berarti rencananya perkiraan yang menunggu gaji.
+                  examples: [false]
                 amount:
                   type: integer
                   format: int64
@@ -4854,13 +4932,30 @@ components:
                 average:
                   type: integer
                   format: int64
-                  description: Rata-rata per periode yang sudah berakhir.
+                  description: Rata-rata per periode. 0 bila belum diketahui.
                   examples: [9100000]
             needs:
               type: object
-              description: Yang terbesar dari `average` dan `recurring`.
-              required: [amount, percent, basis, average, recurring]
+              description: Yang terbesar dari `average`, `recurring`, dan `living_cost` ditambah `recurring`.
+              required: [amount, percent, basis, source, average, periods, recurring, living_cost]
               properties:
+                source:
+                  type: string
+                  enum: [average, recurring, living_cost]
+                  description: >-
+                    Asalnya: rata-rata periode yang dicatat penuh, transaksi berulang,
+                    atau biaya hidup sebulan ditambah transaksi berulang.
+                  examples: [average]
+                periods:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+                  description: Dari berapa periode yang dicatat penuh `average` dihitung.
+                  examples: [3]
+                living_cost:
+                  type: [integer, "null"]
+                  format: int64
+                  examples: [null]
                 amount:
                   type: integer
                   format: int64
@@ -4872,9 +4967,13 @@ components:
                 basis:
                   type: string
                   enum: [average, recurring]
+                  description: >-
+                    Untuk aplikasi lama. `recurring` juga dipakai saat `source`
+                    bernilai `living_cost`.
                 average:
                   type: integer
                   format: int64
+                  description: 0 bila belum ada periode yang dicatat penuh.
                   examples: [4346000]
                 recurring:
                   type: integer
@@ -4912,7 +5011,7 @@ components:
               type: integer
               format: int64
               minimum: 0
-              description: Cicilan yang tidak tertutup oleh tabungan.
+              description: Cicilan dan tagihan yang tidak tertutup oleh tabungan.
               examples: [0]
             rows:
               type: array
@@ -4921,8 +5020,20 @@ components:
                 dengan tabungan, dan baris dari `wants` sama dengan keinginan.
               items:
                 type: object
-                required: [from, kind, reason, account_id, goal_id, amount, needed]
+                required: [from, kind, reason, account_id, goal_id, amount, needed, bill, paid]
                 properties:
+                  paid:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    description: >-
+                      Bagian tagihan yang sudah dibayar di periode ini. `amount`
+                      dan `needed` tidak berubah karenanya.
+                    examples: [0]
+                  bill:
+                    type: boolean
+                    description: Tagihan kartu, paylater, atau pinjaman online yang terutang pada awal periode.
+                    examples: [false]
                   from:
                     type: string
                     enum: [savings, wants]
@@ -4934,8 +5045,8 @@ components:
                     enum: [installment, first_step, smallest_debt, emergency_target, invest_fifth, goal_target, goal_estimate, remainder]
                     description: >-
                       `installment`: cicilan berulang. `first_step`: Rp10 juta
-                      untuk tangga 1. `smallest_debt`: pelunasan dari sisa
-                      terkecil. `emergency_target`: target dana darurat.
+                      untuk tangga 1. `smallest_debt`: tagihan, atau
+                      pelunasan dari sisa terkecil. `emergency_target`: target dana darurat.
                       `invest_fifth`: 20% pemasukan. `goal_target`: kekurangan
                       tujuan. `goal_estimate`: estimasi tujuan per periode.
                       `remainder`: sisanya.

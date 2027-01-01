@@ -37,6 +37,7 @@ type Transaction struct {
 	Bucket      string // of an expense: "needs" or "wants"
 	CategoryID  string // "" for a transfer or an adjustment
 	Merchant    string
+	Salary      bool
 	From, To    Wallet // To is empty unless it is a transfer
 }
 
@@ -55,6 +56,7 @@ type Summary struct {
 	Unallocated Part  `json:"unallocated"`
 
 	Invested int64 `json:"-"` // moved into investments, less what was moved out; for the 7 Tangga
+	Salary   int64 `json:"-"` // the part of the income that is a salary
 }
 
 // Unrecorded is what the adjustments of a period say was never written down.
@@ -79,6 +81,9 @@ func Summarize(transactions []Transaction) (Summary, Unrecorded) {
 		switch t.Type {
 		case "income":
 			s.Income += t.Amount
+			if t.Salary {
+				s.Salary += t.Amount
+			}
 			save(t.From, t.Amount)
 		case "expense":
 			if t.Bucket == "wants" {

@@ -37,6 +37,7 @@ type account struct {
 	SupportsOthers      *bool   `json:"supports_others"` // parents, siblings and so on
 	Employment          *string `json:"employment"`
 	IncomeNote          string  `json:"income_note"` // how the income may change, in their words
+	LivingCost          *int64  `json:"living_cost"` // of a period, without what comes back by itself
 	EmergencyBasis      string  `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // null: ARTA chooses
 
@@ -55,7 +56,7 @@ type account struct {
 const accountColumns = `id, email, display_name, period_start_day, timezone,
 	marital_status, has_children, plans_children, emergency_basis, emergency_multiplier,
 	gender, birth_place, to_char(birth_date, 'YYYY-MM-DD'), ai_enabled, supports_others, employment,
-	income_note, web_search_enabled`
+	income_note, web_search_enabled, living_cost`
 
 func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	var acc account
@@ -63,7 +64,7 @@ func (s *Service) scanAccount(row *sql.Row) (account, error) {
 	if err := row.Scan(&acc.ID, &acc.Email, &acc.DisplayName, &acc.PeriodStartDay, &zone,
 		&acc.MaritalStatus, &acc.HasChildren, &acc.PlansChildren, &acc.EmergencyBasis, &acc.EmergencyMultiplier,
 		&acc.Gender, &acc.BirthPlace, &acc.BirthDate, &acc.AIEnabled,
-		&acc.SupportsOthers, &acc.Employment, &acc.IncomeNote, &acc.WebSearchEnabled); err != nil {
+		&acc.SupportsOthers, &acc.Employment, &acc.IncomeNote, &acc.WebSearchEnabled, &acc.LivingCost); err != nil {
 		return account{}, err
 	}
 	today, err := period.DateIn(time.Now(), zone)
@@ -143,6 +144,9 @@ func Me(c *gin.Context) any { return current(c) }
 
 func me(c *gin.Context) { c.JSON(http.StatusOK, current(c)) }
 
+// maxAmount is the same as in package ledger.
+const maxAmount = 1_000_000_000_000_000
+
 // maxNote is how long the note about the income may be.
 const maxNote = 300
 
@@ -158,6 +162,7 @@ type profile struct {
 	SupportsOthers      *bool   `json:"supports_others"`
 	Employment          *string `json:"employment"` // an empty text clears it
 	IncomeNote          *string `json:"income_note"`
+	LivingCost          *int64  `json:"living_cost"` // 0 clears it
 	EmergencyBasis      *string `json:"emergency_basis"`
 	EmergencyMultiplier *int    `json:"emergency_multiplier"` // 0: let ARTA choose
 	// An empty text clears these three.
@@ -201,6 +206,9 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 			fields["income_note"] = "Tulis paling banyak 300 karakter."
 		}
 	}
+	if n := in.LivingCost; n != nil && (*n < 0 || *n >= maxAmount) {
+		fields["living_cost"] = "Isi rupiah di atas nol, atau kosongkan."
+	}
 	if d := in.BirthDate; d != nil && *d != "" {
 		if born, err := time.Parse(time.DateOnly, *d); err != nil || born.Year() < 1900 || born.After(time.Now()) {
 			fields["birth_date"] = "Pilih tanggal lahir yang benar."
@@ -218,10 +226,11 @@ func (s *Service) updateProfile(ctx context.Context, userID string, in profile) 
 			gender = nullif(coalesce($9, gender), ''), birth_place = nullif(coalesce($10, birth_place), ''),
 			birth_date = nullif(coalesce($11, birth_date::text), '')::date,
 			supports_others = coalesce($12, supports_others),
-			employment = nullif(coalesce($13, employment), ''), income_note = coalesce($14, income_note), updated_at = now()
+			employment = nullif(coalesce($13, employment), ''), income_note = coalesce($14, income_note),
+			living_cost = nullif(coalesce($15, living_cost), 0), updated_at = now()
 		WHERE id = $1 RETURNING `+accountColumns, userID, in.DisplayName, in.PeriodStartDay,
 		in.MaritalStatus, in.HasChildren, in.PlansChildren, in.EmergencyBasis, in.EmergencyMultiplier,
-		in.Gender, in.BirthPlace, in.BirthDate, in.SupportsOthers, in.Employment, in.IncomeNote))
+		in.Gender, in.BirthPlace, in.BirthDate, in.SupportsOthers, in.Employment, in.IncomeNote, in.LivingCost))
 }
 
 // setAIConsent keeps the moment of the last agreement, also after it is

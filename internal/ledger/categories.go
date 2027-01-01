@@ -1,5 +1,7 @@
 package ledger
 
+import "regexp"
+
 type categoryInput struct {
 	Name     *string `json:"name"`
 	Type     *string `json:"type"`
@@ -32,6 +34,13 @@ var defaultCategories = func() []category {
 	}
 	return out
 }()
+
+// salaryName finds a salary by the name of its category.
+// shortcut: one without any of these words is not recognised until the user can
+// mark a category.
+var salaryName = regexp.MustCompile(`(?i)\b(?:gaji|gajian|upah|salary|payroll|payday|honor|honorarium)\b`)
+
+func (c category) isSalary() bool { return c.Type == "income" && salaryName.MatchString(c.Name) }
 
 var categories = table[categoryInput, category]{
 	name:    "categories",
@@ -68,7 +77,7 @@ var categories = table[categoryInput, category]{
 		c := r.Fields
 		return map[string]any{
 			"id": r.ID, "version": r.Version, "sort_order": r.SortOrder,
-			"name": c.Name, "type": c.Type, "bucket": orNull(c.Bucket), "archived": c.Archived,
+			"name": c.Name, "type": c.Type, "bucket": orNull(c.Bucket), "archived": c.Archived, "salary": c.isSalary(),
 		}
 	},
 }

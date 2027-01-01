@@ -22,7 +22,7 @@ func TestFactsOfKinds(t *testing.T) {
 		return out + strings.Join(f.Limits, "\n")
 	}
 	now, before := []analysis.Transaction{eat(300000)}, []analysis.Transaction{pay, eat(200000)}
-	week := text(factsFrom(now, before, names, period.Week, 7))
+	week := text(factsFrom(now, before, names, period.Week, 7, true))
 	if !strings.Contains(week, "Makan: kebutuhan, Rp300.000, naik Rp100.000 dari Rp200.000 di minggu sebelumnya") {
 		t.Errorf("week = %s", week)
 	}
@@ -32,11 +32,11 @@ func TestFactsOfKinds(t *testing.T) {
 			t.Errorf("a week mentions %q: %s", wrong, week)
 		}
 	}
-	year := text(factsFrom(append(now, pay), before, names, period.Year, 365))
+	year := text(factsFrom(append(now, pay), before, names, period.Year, 365, true))
 	if !strings.Contains(year, "Pemasukan: Rp5.000.000, sama dengan tahun sebelumnya") || !strings.Contains(year, "6% dari pemasukan") {
 		t.Errorf("year = %s", year)
 	}
-	if chosen := text(factsFrom(now, nil, names, period.Custom, 28)); !strings.Contains(chosen, "Belum ada catatan di rentang sebelumnya") {
+	if chosen := text(factsFrom(now, nil, names, period.Custom, 28, true)); !strings.Contains(chosen, "Belum ada catatan di rentang sebelumnya") {
 		t.Errorf("chosen = %s", chosen)
 	}
 }

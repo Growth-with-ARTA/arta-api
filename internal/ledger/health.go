@@ -31,15 +31,8 @@ func (s *Service) healthAt(ctx context.Context, userID string, now time.Time) (*
 		if err != nil {
 			return err
 		}
-		closed, err := closedPeriods(ctx, tx, userID, o.Period, o.zone)
-		if err != nil {
-			return err
-		}
-		fixed, payments, err := obligations(ctx, tx, userID)
-		if err != nil {
-			return err
-		}
-		for _, amount := range payments {
+		fixed := o.base.fixed
+		for _, amount := range o.base.payments {
 			fixed += amount
 		}
 		toReconcile := 0
@@ -49,7 +42,7 @@ func (s *Service) healthAt(ctx context.Context, userID string, now time.Time) (*
 			}
 		}
 		saved := analysis.EmergencyFund(o.perRole[analysis.RoleEmergency], o.perRole[analysis.RoleBuffer])
-		out = &health{o.Period, analysis.NewHealth(o.Summary, o.Unrecorded, toReconcile, closed, saved, fixed)}
+		out = &health{o.Period, analysis.NewHealth(o.Summary, o.Unrecorded, toReconcile, o.base.income, len(o.base.incomes), o.base.needs, saved, fixed)}
 		return nil
 	})
 	return out, err

@@ -36,13 +36,13 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 | `get_overview` | pendapatan, kebutuhan, keinginan, tabungan, surplus, belum tercatat, dan yang dicatat dengan "Saldo tetap" |
 | `get_account_balances` | saldo tiap dompet |
 | `get_spending_by_category` | per kategori, dengan pembanding periode sebelumnya |
-| `search_transactions` | daftar transaksi terfilter, maksimal 50 |
+| `search_transactions` | daftar transaksi terfilter menurut tanggal uang masuk, maksimal 50; pemasukan yang dihitung di periode lain diberi tanda |
 | `get_budget_status` | realisasi dan status anggaran |
 | `get_goals` | progres dan estimasi |
 | `get_health_indicators` | empat indikator |
 | `get_ladder` | status 7 Tangga |
-| `get_allocation_plan` | rencana alokasi beserta alasan |
-| `get_decision_plan` | pemasukan, semua tujuan (bukan isi Jeda beli), perkiraan kapan tercapai menurut urutan yang diberikan model, dan kebiasaan belanja (`internal/ledger/decisions.go`) |
+| `get_allocation_plan` | rencana alokasi beserta alasan, tagihan yang jatuh tempo, dan yang bisa dipindahkan sekarang |
+| `get_decision_plan` | pemasukan, rencana alokasi yang sama, semua tujuan (bukan isi Jeda beli), perkiraan kapan tercapai menurut urutan yang diberikan model, dan kebiasaan belanja (`internal/ledger/decisions.go`) |
 | `simulate_compounding` | hasil simulasi |
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |

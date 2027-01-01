@@ -57,11 +57,11 @@ func TestAllocation(t *testing.T) {
 	if out := read(); out.Plan != nil || out.Periods != 0 {
 		t.Fatalf("before a period ended = %+v", out)
 	}
-	b.post(with(b.expense(4000000), object{"occurred_at": "2026-11-20T03:00:00Z"}))
+	b.post(with(b.expense(4000000), object{"occurred_at": "2026-11-02T03:00:00Z"}))
 	if out := read(); out.Plan != nil || out.Periods != 1 {
 		t.Fatalf("without income = %+v", out)
 	}
-	b.post(with(b.expense(10000000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-11-20T03:00:00Z"}))
+	b.post(with(b.expense(10000000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-11-02T03:00:00Z"}))
 
 	// A loan with an installment, a motorcycle whose installment is a need, and
 	// a card that is always paid in full.
@@ -87,17 +87,17 @@ func TestAllocation(t *testing.T) {
 	goal("holiday", object{"priority": 3, "target_amount": 900000, "deadline": "2027-02-10"})
 	b.do(201, "POST", "/goal-entries", b.token, b.entry(laptop, 100000, nil))
 
-	// Step 1: all of the savings, after the installment.
-	want("loan installment 300000", "buffer first_step 2700000", "holiday goal_estimate 300000", "free remainder 2700000")
+	// Step 1: all of the savings, after the bill of the card, which has no
+	// installment, and the installment of the loan.
+	names[b.card] = "card"
+	want("card smallest_debt 250000", "loan installment 300000", "buffer first_step 2450000", "holiday goal_estimate 300000", "free remainder 2700000")
 	if p := read().Plan; p.Needs.Recurring != 502500 || p.Needs.Amount != 4000000 || p.Savings.Amount != 3000000 {
 		t.Fatalf("plan = %+v", p)
 	}
 
-	// Step 2: the smallest first, less what the installments pay already. The
-	// card of 250,000 has none.
+	// Step 2: the smallest first, less what the installments pay already.
 	wallet("reserve", object{"role": "buffer", "opening_balance": 10000000})
-	names[b.card] = "card"
-	want("loan installment 300000", "card smallest_debt 250000", "motor smallest_debt 200000", "loan smallest_debt 600000",
+	want("card smallest_debt 250000", "loan installment 300000", "motor smallest_debt 200000", "loan smallest_debt 600000",
 		"laptop goal_target 300000", "free remainder 1350000", "holiday goal_estimate 300000", "free remainder 2700000")
 
 	// What was recorded so far comes along, and more income makes a larger plan.

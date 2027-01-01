@@ -32,33 +32,56 @@ func past(income, needs int64) []Summary {
 	return []Summary{{Income: income, Needs: Part{Amount: needs}}}
 }
 
+// given is what a case starts from; recurring is without the debts that are needs.
+type given struct {
+	Means
+	recurring int64
+}
+
+// from fills in the estimates the way package ledger does, out of closed, which
+// were all recorded from their start.
+func (g given) from(closed []Summary) Means {
+	m := g.Means
+	var incomes []int64
+	for _, s := range closed {
+		incomes = append(incomes, s.Income)
+	}
+	for _, d := range m.Debts {
+		if d.CountsAsNeed {
+			g.recurring += d.due()
+		}
+	}
+	m.Income, m.Needs = EstimateIncome(m.Now, incomes), EstimateNeeds(closed, g.recurring, nil)
+	return m
+}
+
 func TestAllocateShares(t *testing.T) {
 	loan := func(installment int64, need bool) []Debt {
 		return []Debt{{ID: "loan", Owed: 100_000, Installment: installment, CountsAsNeed: need}}
 	}
 	for name, c := range map[string]struct {
 		closed                 []Summary
-		means                  Means
+		means                  given
 		income                 string
 		needs                  string
 		wants                  string
 		savings                int64
 		needsShort, debtsShort int64
 	}{
-		"the average of the income":  {past(1000, 400), Means{}, "1000 average", "400 average", "300 share", 300, 0, 0},
-		"a better period":            {past(1000, 400), Means{Now: Summary{Income: 2000}}, "2000 recorded", "400 average", "600 share", 1000, 0, 0},
-		"a period without needs":     {past(1000, 0), Means{}, "1000 average", "0 average", "300 share", 700, 0, 0},
-		"recurring needs":            {past(1000, 400), Means{RecurringNeeds: 600}, "1000 average", "600 recurring", "200 savings", 200, 0, 0},
-		"a debt that is a need":      {past(1000, 400), Means{RecurringNeeds: 300, Debts: loan(200, true)}, "1000 average", "500 recurring", "300 share", 200, 0, 0},
-		"a fifth is kept":            {past(1000, 700), Means{}, "1000 average", "700 average", "100 savings", 200, 0, 0},
-		"installments over a fifth":  {past(1000, 400), Means{Debts: loan(500, false)}, "1000 average", "400 average", "100 installments", 500, 0, 0},
-		"installments too high":      {past(1000, 400), Means{Debts: loan(700, false)}, "1000 average", "400 average", "0 installments", 600, 0, 100},
-		"needs are all of it":        {past(1000, 1000), Means{}, "1000 average", "1000 average", "0 savings", 0, 0, 0},
-		"needs over the income":      {past(1000, 1200), Means{Debts: loan(50, false)}, "1000 average", "1200 average", "0 savings", 0, 200, 50},
-		"no more than what is owed":  {past(1_000_000, 0), Means{Debts: loan(900_000, false)}, "1000000 average", "0 average", "300000 share", 700_000, 0, 0},
-		"income only in this period": {past(0, 400), Means{Now: Summary{Income: 1000}}, "1000 recorded", "400 average", "300 share", 300, 0, 0},
+		"the average of the income":  {past(1000, 400), given{}, "1000 average", "400 average", "300 share", 300, 0, 0},
+		"a better period":            {past(1000, 400), given{Means: Means{Now: Summary{Income: 2000}}}, "2000 recorded", "400 average", "600 share", 1000, 0, 0},
+		"a period without needs":     {past(1000, 0), given{}, "1000 average", "0 average", "300 share", 700, 0, 0},
+		"recurring needs":            {past(1000, 400), given{recurring: 600}, "1000 average", "600 recurring", "200 savings", 200, 0, 0},
+		"a debt that is a need":      {past(1000, 400), given{Means{Debts: loan(200, true)}, 300}, "1000 average", "500 recurring", "300 share", 200, 0, 0},
+		"a fifth is kept":            {past(1000, 700), given{}, "1000 average", "700 average", "100 savings", 200, 0, 0},
+		"installments over a fifth":  {past(1000, 400), given{Means: Means{Debts: loan(500, false)}}, "1000 average", "400 average", "100 installments", 500, 0, 0},
+		"installments too high":      {past(1000, 400), given{Means: Means{Debts: loan(700, false)}}, "1000 average", "400 average", "0 installments", 600, 0, 100},
+		"needs are all of it":        {past(1000, 1000), given{}, "1000 average", "1000 average", "0 savings", 0, 0, 0},
+		"needs over the income":      {past(1000, 1200), given{Means: Means{Debts: loan(50, false)}}, "1000 average", "1200 average", "0 savings", 0, 200, 50},
+		"no more than what is owed":  {past(1_000_000, 0), given{Means: Means{Debts: loan(900_000, false)}}, "1000000 average", "0 average", "300000 share", 700_000, 0, 0},
+		"income only in this period": {past(0, 400), given{Means: Means{Now: Summary{Income: 1000}}}, "1000 recorded", "400 average", "300 share", 300, 0, 0},
 	} {
-		a := Allocate(Standing{Closed: c.closed}, c.means)
+		a := Allocate(Standing{Closed: c.closed}, c.means.from(c.closed))
 		got := []string{fmt.Sprint(a.Income.Amount, " ", a.Income.Basis), fmt.Sprint(a.Needs.Amount, " ", a.Needs.Basis), fmt.Sprint(a.Wants.Amount, " ", a.Wants.Basis)}
 		if got[0] != c.income || got[1] != c.needs || got[2] != c.wants || a.Savings.Amount != c.savings {
 			t.Errorf("%s: %v, savings %d", name, got, a.Savings.Amount)
@@ -68,10 +91,15 @@ func TestAllocateShares(t *testing.T) {
 		}
 	}
 
-	if Allocate(Standing{}, Means{Now: Summary{Income: 1000}}) != nil {
-		t.Error("a plan before a period ended")
+	first := Means{Now: Summary{Income: 1000, Salary: 1000}}
+	if Allocate(Standing{}, given{Means: first}.from(nil)) != nil {
+		t.Error("a plan without knowing what living costs")
 	}
-	if Allocate(Standing{Closed: past(0, 400)}, Means{}) != nil {
+	first.Income, first.Needs = EstimateIncome(first.Now, nil), EstimateNeeds(nil, 100, ptr[int64](500))
+	if a := Allocate(Standing{}, first); a == nil || a.Needs.Amount != 600 || a.Needs.Source != "living_cost" || a.Savings.Amount != 200 {
+		t.Errorf("the first period with a living cost = %+v", a)
+	}
+	if Allocate(Standing{Closed: past(0, 400)}, given{}.from(past(0, 400))) != nil {
 		t.Error("a plan without income")
 	}
 }
@@ -124,7 +152,7 @@ func TestAllocateRows(t *testing.T) {
 			[]Debt{{ID: "home", Owed: 50_000_000, Installment: 2_500_000, Mortgage: true}}, nil, 4,
 			"home debt installment 2500000/2500000, investment invest_fifth 500000/2000000" + rest},
 	} {
-		a := Allocate(c.at, Means{Debts: c.debts, Goals: c.goals})
+		a := Allocate(c.at, given{Means: Means{Debts: c.debts, Goals: c.goals}}.from(c.at.Closed[:1]))
 		if got := lines(a); a.CurrentStep != c.step || got != c.want {
 			t.Errorf("%s: step %d\n got %s\nwant %s", name, a.CurrentStep, got, c.want)
 		}
@@ -134,7 +162,7 @@ func TestAllocateRows(t *testing.T) {
 	}
 
 	// An installment is named even when there is nothing to pay it from.
-	a := Allocate(Standing{Closed: past(1000, 1000)}, Means{Debts: []Debt{{ID: "loan", Owed: 900, Installment: 100}}})
+	a := Allocate(Standing{}, given{Means: Means{Debts: []Debt{{ID: "loan", Owed: 900, Installment: 100}}}}.from(past(1000, 1000)))
 	if got := lines(a); got != "loan debt installment 0/100 | " {
 		t.Errorf("no money: %s", got)
 	}
@@ -151,11 +179,15 @@ func TestAllocateAddsUp(t *testing.T) {
 		if r.IntN(2) == 0 {
 			s.Closed = append(s.Closed, s.Closed[0], Summary{Income: 7, Invested: some(9_000_000)})
 		}
-		m := Means{Now: Summary{Income: some(9_000_000)}, RecurringNeeds: some(3_000_000)}
+		m := Means{Cash: some(9_000_000) - 1_000_000, Now: Summary{Income: some(9_000_000), Needs: Part{Amount: some(3_000_000)},
+			Savings: Part{Amount: some(3_000_000) - 500_000}}}
 		left := map[string]int64{}
 		for id := range r.IntN(4) {
 			d := Debt{ID: fmt.Sprint("d", id), Owed: some(5_000_000), Installment: some(2_000_000), CountsAsNeed: r.IntN(2) == 0, Mortgage: r.IntN(3) == 0}
-			left[d.ID] = d.Owed
+			if !d.CountsAsNeed && d.Installment == 0 {
+				d.Bill = some(3_000_000)
+			}
+			left[d.ID] = max(d.Owed, d.Bill)
 			if d.CountsAsNeed {
 				left[d.ID] -= d.due()
 			}
@@ -172,7 +204,10 @@ func TestAllocateAddsUp(t *testing.T) {
 			m.Goals = append(m.Goals, g)
 		}
 
-		a := Allocate(s, m)
+		a := Allocate(s, given{m, some(3_000_000)}.from(s.Closed))
+		if a.Now.Suggested < 0 || a.Now.Suggested > max(0, m.Cash) || a.Now.Suggested > a.Savings.Amount || a.Now.Available > max(0, m.Cash) {
+			t.Fatalf("%d: move %+v of %d", i, a.Now, m.Cash)
+		}
 		if a.Needs.Amount+a.Wants.Amount+a.Savings.Amount != a.Income.Amount+a.NeedsShort {
 			t.Fatalf("%d: the parts of %+v do not add up", i, a)
 		}
@@ -191,5 +226,72 @@ func TestAllocateAddsUp(t *testing.T) {
 		if sums["savings"] != a.Savings.Amount || sums["wants"] != a.Wants.Amount {
 			t.Fatalf("%d: rows %v of %+v", i, sums, a)
 		}
+	}
+}
+
+func TestAllocateBill(t *testing.T) {
+	// 10 million, of which 4 are needs: 3 for wants and 3 to save.
+	closed := past(10_000_000, 4_000_000)
+	plan := func(owed int64, now Summary, paid, bought int64) *Allocation {
+		d := Debt{ID: "later", Owed: owed, Bill: 700_000, Paid: paid, Bought: bought}
+		m := Means{Now: now, Cash: 9_000_000, Charged: d.Charged(), Debts: []Debt{d}}
+		return Allocate(Standing{Debt: owed, Closed: closed}, given{Means: m}.from(closed))
+	}
+	const want = "later debt smallest_debt 700000/700000, buffer first_step 2300000/10000000 | free remainder 3000000/3000000"
+	for name, c := range map[string]struct {
+		a         *Allocation
+		suggested int64
+	}{
+		"the bill comes before the reserve": {plan(700_000, Summary{}, 0, 0), 3_000_000},
+		"paying it changes nothing":         {plan(0, Summary{Savings: Part{Amount: 700_000}}, 700_000, 0), 2_300_000},
+		"buying is for the next bill":       {plan(800_000, Summary{Savings: Part{Amount: -100_000}}, 0, 100_000), 3_000_000},
+		"paying it and buying again":        {plan(100_000, Summary{Savings: Part{Amount: 600_000}}, 700_000, 100_000), 2_300_000},
+	} {
+		if got := lines(c.a); got != want || !c.a.Rows[0].Bill || c.a.Now.Suggested != c.suggested {
+			t.Errorf("%s: move %d\n got %s\nwant %s", name, c.a.Now.Suggested, got, want)
+		}
+	}
+	// Bought and paid at once, without a bill: nothing was saved.
+	if got := (Debt{Paid: 500, Bought: 500}).Charged(); got != 0 {
+		t.Errorf("charged %d", got)
+	}
+	// An installment was paid and something was bought after it.
+	if got := (Debt{Installment: 300, Paid: 300, Bought: 100}).Charged(); got != 100 {
+		t.Errorf("charged %d next to an installment", got)
+	}
+}
+
+func TestEstimates(t *testing.T) {
+	for name, c := range map[string]struct {
+		now     Summary
+		earlier []int64
+		want    IncomeEstimate
+	}{
+		"the salary is less than before": {Summary{Income: 3_000_000, Salary: 3_000_000}, []int64{4_000_000}, IncomeEstimate{3_000_000, "recorded", 3_000_000, 4_000_000, true}},
+		"only a gift":                    {Summary{Income: 200_000}, []int64{4_000_000}, IncomeEstimate{4_000_000, "average", 200_000, 4_000_000, false}},
+		"nothing is known":               {Summary{}, nil, IncomeEstimate{Basis: "recorded"}},
+	} {
+		if got := EstimateIncome(c.now, c.earlier); got != c.want {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	whole := []Summary{{Needs: Part{Amount: 900}}, {Needs: Part{Amount: 700}}}
+	for name, c := range map[string]struct {
+		whole     []Summary
+		recurring int64
+		living    *int64
+		amount    int64
+		source    string
+	}{
+		"the average":      {whole, 100, ptr[int64](600), 800, "average"},
+		"what comes back":  {whole, 1000, nil, 1000, "recurring"},
+		"the living costs": {whole, 300, ptr[int64](600), 900, "living_cost"},
+	} {
+		if got := EstimateNeeds(c.whole, c.recurring, c.living); got.Amount != c.amount || got.Source != c.source {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	if EstimateNeeds(nil, 500, nil) != nil {
+		t.Error("needs out of nothing but the bills")
 	}
 }

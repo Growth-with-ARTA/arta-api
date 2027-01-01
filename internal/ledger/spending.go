@@ -33,11 +33,11 @@ func (s *Service) spendingAt(ctx context.Context, userID string, now time.Time) 
 		if err != nil {
 			return err
 		}
-		closed, err := closedPeriods(ctx, tx, userID, p, zone)
+		past, err := historyAt(ctx, tx, userID, p, zone)
 		if err != nil {
 			return err
 		}
-		limit := analysis.SmallLimit(closed)
+		limit := analysis.SmallLimit(past.incomes)
 		recorded, err := within(ctx, tx, userID, p, zone)
 		if err != nil {
 			return err

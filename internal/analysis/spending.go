@@ -37,14 +37,10 @@ const (
 	maxHabits   = 10
 )
 
-// SmallLimit is 1% of the average income of the closed periods, and at least
+// SmallLimit is 1% of the average income of earlier periods, and at least
 // Rp50.000.
-func SmallLimit(closed []Summary) int64 {
-	var income int64
-	for _, s := range closed {
-		income += s.Income
-	}
-	if each := average(income, len(closed)); each != nil {
+func SmallLimit(earlier []int64) int64 {
+	if each := Average(earlier); each != nil {
 		return max(leastSmall, *each/100)
 	}
 	return leastSmall

@@ -58,14 +58,15 @@ func newTool(name, description, parameters string,
 
 var tools = []tool{
 	newTool("get_overview", "Ringkasan satu periode: pendapatan, total pengeluaran, kebutuhan, keinginan, tabungan, yang belum dialokasikan, "+
-		"selisih saldo yang belum tercatat, dan yang dicatat dengan \"Saldo tetap\" (not_in_balance). Untuk periode berjalan juga total uang, total utang, dan posisi bersih saat ini.",
+		"selisih saldo yang belum tercatat, dan yang dicatat dengan \"Saldo tetap\" (not_in_balance). Gaji yang ditandai untuk periode lain dihitung di periode itu, jadi pakai ini untuk pemasukan satu periode. Untuk periode berjalan juga total uang, total utang, dan posisi bersih saat ini.",
 		onArgument, toolOverview),
 	newTool("get_account_balances", "Saldo tiap dompet dan sisa tiap utang saat ini, beserta totalnya.", noArguments, toolBalances),
 	newTool("get_spending_by_category", "Pengeluaran satu periode per kategori, termasuk biaya admin dan cicilan, "+
 		"beserta totalnya, angka periode sebelumnya, dan selisihnya (change, negatif berarti turun). Pakai ini untuk pertanyaan pengeluaran per kategori dalam satu periode.",
 		onArgument, toolSpending),
 	newTool("search_transactions", "Cari transaksi. count dan totals mencakup semua yang cocok; transactions hanya "+
-		strconv.Itoa(maxFound)+" yang terbaru. Pakai totals untuk jumlah, jangan menjumlahkan sendiri.",
+		strconv.Itoa(maxFound)+" yang terbaru. Pakai totals untuk jumlah, jangan menjumlahkan sendiri. "+
+		"Tanggalnya tanggal uang masuk atau keluar. counts_from berarti pemasukan itu baru dihitung mulai tanggal tersebut, dan counted_later adalah jumlahnya di totals; untuk pemasukan satu periode pakai get_overview.",
 		`{"type":"object","properties":{
 			"from":{"type":"string","description":"Mulai tanggal ini, YYYY-MM-DD"},
 			"to":{"type":"string","description":"Sampai dan termasuk tanggal ini, YYYY-MM-DD"},
@@ -82,9 +83,11 @@ var tools = []tool{
 		}),
 	newTool("get_ladder", "Posisi pengguna di 7 Tangga Ternak Uang: tangga saat ini, status dan progres tiap tangga.", noArguments, toolLadder),
 	newTool("get_allocation_plan", "Saran ARTA untuk membagi pendapatan satu periode: kebutuhan, keinginan, tabungan, dan rinciannya. "+
-		"Ini saran, bukan yang sudah terjadi.", noArguments, toolAllocation),
+		"Ini saran, bukan yang sudah terjadi. plan null berarti pemasukan belum ada, atau biaya hidup sebulan belum diisi di Keluarga dan pekerjaan. "+
+		"bill_due berarti tagihan kartu atau paylater periode ini yang belum lunas, dan already_paid yang sudah dibayar. Tanpa bill_due, tagihannya sudah lunas dan jangan disuruh dibayar lagi. move_now.suggested adalah yang bisa dipindahkan sekarang; jangan menyarankan lebih dari itu untuk hari ini.", noArguments, toolAllocation),
 	newTool("get_decision_plan", "Bahan untuk menyarankan apa yang didahulukan, ditunda, dilepas, atau dikurangi: pemasukan, total uang, semua tujuan yang ingin dicapai atau dibeli, untuk apa (purpose) dan yang dipakai sekarang (has_now) bila diisi, "+
 		"beserta harganya dibanding pemasukan sebulan (times_monthly_income), perkiraan kapan tercapai (plan), kebiasaan belanja (spending), cerita pengguna tentang penghasilannya ke depan (income_note), dan berapa bulan uangnya cukup bila pemasukan berhenti. "+
+		"plan_this_period adalah pembagian di rencana alokasi. Tagihan di sana (bill_due) dibayar lebih dulu, sebelum cadangan dan semua wants. "+
 		"plan berisi tiga kemungkinan, yaitu lebih berat (if_harder), seperti sekarang (if_as_now), dan lebih baik (if_better). when_saving_only_for_this berlaku bila setorannya hanya untuk satu hal itu. "+
 		"when_after_all_above_it ada bila order diisi, dan sudah termasuk menunggu semua yang di atasnya.",
 		`{"type":"object","properties":{
@@ -226,8 +229,8 @@ func toolOverview(ctx context.Context, s *Service, userID string, in toolInput) 
 	if err := s.db.QueryRowContext(ctx, `
 		SELECT coalesce(sum(amount) FILTER (WHERE type = 'income'), 0)::bigint, coalesce(sum(amount + fee) FILTER (WHERE type = 'expense'), 0)::bigint
 		FROM transactions WHERE user_id = $1 AND deleted_at IS NULL AND skip_balance
-			AND occurred_at >= $2::date::timestamp AT TIME ZONE $4 AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE $4`,
-		userID, o.Period.Start.Format(time.DateOnly), o.Period.End.Format(time.DateOnly), o.zone).Scan(&income, &spent); err != nil {
+			AND `+countedDay+` BETWEEN $3 AND $4`,
+		userID, o.zone, o.Period.Start.Format(time.DateOnly), o.Period.End.Format(time.DateOnly)).Scan(&income, &spent); err != nil {
 		return nil, err
 	}
 	if income > 0 || spent > 0 {
@@ -376,6 +379,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 		Count  int    `json:"count"`
 		Amount int64  `json:"amount"`
 		Fee    int64  `json:"fee"`
+		Later  int64  `json:"counted_later,omitempty"`
 	}
 	type found struct {
 		Date     string `json:"date"`
@@ -388,6 +392,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 		Merchant string `json:"merchant,omitempty"`
 		Note     string `json:"note,omitempty"`
 		Skips    bool   `json:"not_in_balance,omitempty"`
+		Counts   string `json:"counts_from,omitempty"`
 	}
 	if in.Type != "" && !slices.Contains([]string{"income", "expense", "transfer", adjustment}, in.Type) {
 		return nil, httpx.Invalid(map[string]string{"type": "Pakai income, expense, transfer, atau adjustment."})
@@ -410,7 +415,8 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 			return httpx.Invalid(invalid)
 		}
 
-		sums, err := tx.QueryContext(ctx, `SELECT type, count(*), sum(amount)::bigint, sum(fee)::bigint
+		sums, err := tx.QueryContext(ctx, `SELECT type, count(*), sum(amount)::bigint, sum(fee)::bigint,
+				coalesce(sum(amount) FILTER (WHERE counts_on IS NOT NULL), 0)::bigint
 			FROM transactions WHERE user_id = $1 `+where+` GROUP BY type ORDER BY type`, args...)
 		if err != nil {
 			return err
@@ -418,7 +424,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 		defer func() { _ = sums.Close() }()
 		for sums.Next() {
 			var t total
-			if err := sums.Scan(&t.Type, &t.Count, &t.Amount, &t.Fee); err != nil {
+			if err := sums.Scan(&t.Type, &t.Count, &t.Amount, &t.Fee, &t.Later); err != nil {
 				return err
 			}
 			count += t.Count
@@ -451,7 +457,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 				return err
 			}
 			list = append(list, found{day.Format(time.DateOnly), t.Type, t.Amount, t.Fee, names[t.CategoryID],
-				names[t.AccountID], names[t.ToAccountID], t.Merchant, t.Note, t.SkipBalance})
+				names[t.AccountID], names[t.ToAccountID], t.Merchant, t.Note, t.SkipBalance, t.CountsOn})
 		}
 		return nil
 	})
@@ -552,6 +558,11 @@ func toolLadder(ctx context.Context, s *Service, userID string, _ toolInput) (an
 }
 
 func toolAllocation(ctx context.Context, s *Service, userID string, _ toolInput) (any, error) {
+	return planOf(ctx, s, userID)
+}
+
+// planOf is the plan of the running period with names instead of ids.
+func planOf(ctx context.Context, s *Service, userID string) (map[string]any, error) {
 	a, err := s.allocationAt(ctx, userID, time.Now())
 	if err != nil {
 		return nil, err
@@ -570,6 +581,8 @@ func toolAllocation(ctx context.Context, s *Service, userID string, _ toolInput)
 		Reason string `json:"reason"`
 		Amount int64  `json:"amount"`
 		Needed int64  `json:"needed"`
+		Bill   bool   `json:"bill_due,omitempty"`
+		Paid   int64  `json:"already_paid,omitempty"`
 	}
 	list := make([]line, len(a.Plan.Rows))
 	for i, r := range a.Plan.Rows {
@@ -580,9 +593,9 @@ func toolAllocation(ctx context.Context, s *Service, userID string, _ toolInput)
 		if r.GoalID != nil {
 			name = "Tujuan " + names[*r.GoalID]
 		}
-		list[i] = line{r.From, name, r.Reason, r.Amount, r.Needed}
+		list[i] = line{r.From, name, r.Reason, r.Amount, r.Needed, r.Bill && r.Paid < r.Needed, r.Paid}
 	}
 	out["plan"] = map[string]any{"income_estimate": a.Plan.Income, "needs": a.Plan.Needs, "wants": a.Plan.Wants, "savings": a.Plan.Savings,
-		"needs_short": a.Plan.NeedsShort, "installments_short": a.Plan.InstallmentsShort, "rows": list}
+		"needs_short": a.Plan.NeedsShort, "installments_short": a.Plan.InstallmentsShort, "rows": list, "move_now": a.Plan.Now}
 	return out, nil
 }

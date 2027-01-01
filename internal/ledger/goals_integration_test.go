@@ -187,7 +187,7 @@ func TestEmergencyFund(t *testing.T) {
 		t.Fatalf("before a period ended = %+v", g)
 	}
 	// October and November ended; this period does not count.
-	b.post(with(b.expense(1000000), object{"occurred_at": "2026-10-20T03:00:00Z"}))
+	b.post(with(b.expense(1000000), object{"occurred_at": "2026-10-02T03:00:00Z"}))
 	b.post(with(b.expense(2000000), object{"occurred_at": "2026-11-20T03:00:00Z"}))
 	b.post(with(b.expense(8000000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-11-20T03:00:00Z"}))
 	b.post(b.expense(7777777))

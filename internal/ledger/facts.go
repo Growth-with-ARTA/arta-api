@@ -42,8 +42,8 @@ func (s *Service) ClosedPeriods(ctx context.Context, userID string, kind period.
 		today = day
 		current := kind.Around(day, month.Start.Day())
 		rows, err := tx.QueryContext(ctx, `
-			SELECT DISTINCT (occurred_at AT TIME ZONE $2)::date AS day FROM transactions
-			WHERE user_id = $1 AND deleted_at IS NULL AND occurred_at < $3::date::timestamp AT TIME ZONE $2
+			SELECT DISTINCT `+countedDay+` AS day FROM transactions
+			WHERE user_id = $1 AND deleted_at IS NULL AND `+countedDay+` < $3
 			ORDER BY day DESC`, userID, zone, current.Start.Format(time.DateOnly))
 		if err != nil {
 			return err
@@ -87,28 +87,28 @@ func (s *Service) FactsOf(ctx context.Context, userID string, kind period.Kind, 
 		if err != nil {
 			return err
 		}
-		if kind == period.Month {
-			out = factsFrom(recorded, before, names, kind, p.Days())
-			return nil
-		}
 		// Someone who began recording halfway would seem to spend far more now,
 		// also when something older was added later.
 		var first time.Time
-		if err := tx.QueryRowContext(ctx, `SELECT (coalesce(min(occurred_at) FILTER (WHERE NOT skip_balance), min(occurred_at))
-			AT TIME ZONE $2)::date FROM transactions WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT coalesce(min(`+countedDay+`) FILTER (WHERE NOT skip_balance), min(`+countedDay+`))
+			FROM transactions WHERE user_id = $1 AND deleted_at IS NULL`, userID, zone).Scan(&first); err != nil {
 			return err
 		}
-		partly := len(before) > 0 && first.After(earlier.Start.AddDate(0, 0, earlier.Days()/10))
+		partly := len(before) > 0 && begunHalfway(first, earlier)
 		if partly {
 			before = nil
 		}
-		out = factsFrom(recorded, before, names, kind, p.Days())
+		out = factsFrom(recorded, before, names, kind, p.Days(), !begunHalfway(first, p))
 		if partly {
 			out.Limits[slices.Index(out.Limits, noComparison(kind))] = fmt.Sprintf(
 				"Catatan Anda baru dimulai %s, jadi belum dibandingkan dengan %s.", dayName(first), earlierName(kind))
 		} else if len(before) > 0 && kind == period.Custom {
 			out.Limits = append(out.Limits, fmt.Sprintf("Dibandingkan dengan %s sampai %s, yang sama panjangnya.",
 				dayName(earlier.Start), dayName(earlier.End)))
+		}
+		if begunHalfway(first, p) && p.Days() >= shortest {
+			out.Limits = append(out.Limits, fmt.Sprintf(
+				"Catatan Anda baru dimulai %s, jadi angkanya belum menggambarkan seluruh periode ini dan tidak dibandingkan dengan pemasukan.", dayName(first)))
 		}
 		return nil
 	})
@@ -127,7 +127,9 @@ func noComparison(kind period.Kind) string {
 	return "Belum ada catatan di " + earlierName(kind) + ", jadi belum ada pembanding."
 }
 
-func factsFrom(recorded, before []analysis.Transaction, names map[string]string, kind period.Kind, days int) Facts {
+// factsFrom puts the figures in words. Without the whole period they are not
+// compared with the income: most of what it paid for was never written down.
+func factsFrom(recorded, before []analysis.Transaction, names map[string]string, kind period.Kind, days int, whole bool) Facts {
 	short, earlier := days < shortest, " di "+earlierName(kind)
 
 	now, unrecorded := analysis.Summarize(recorded)
@@ -139,7 +141,7 @@ func factsFrom(recorded, before []analysis.Transaction, names map[string]string,
 	}
 	figure := func(amount int64, percent *int, was int64) string {
 		text := rupiah(amount)
-		if percent != nil && !short {
+		if percent != nil && !short && whole {
 			text += fmt.Sprintf(", %d%% dari pemasukan", *percent)
 		}
 		switch {
@@ -170,6 +172,8 @@ func factsFrom(recorded, before []analysis.Transaction, names map[string]string,
 	}
 	if short {
 		out.Limits = append(out.Limits, "Kurang dari satu bulan, jadi pengeluaran tidak dibandingkan dengan pemasukan.")
+	} else if !whole {
+		// Nothing to say: what is left over was mostly never written down.
 	} else if now.Unallocated.Amount < 0 {
 		add("Belum dialokasikan", "tidak ada; uang harian yang keluar lebih banyak "+rupiah(-now.Unallocated.Amount)+" daripada yang masuk")
 	} else {

@@ -76,11 +76,7 @@ func TestSmallLimit(t *testing.T) {
 		incomes []int64
 		want    int64
 	}{{nil, 50000}, {[]int64{0}, 50000}, {[]int64{3000000}, 50000}, {[]int64{8000000, 4000000, 0}, 50000}, {[]int64{9000000, 7000000}, 80000}} {
-		var closed []Summary
-		for _, income := range c.incomes {
-			closed = append(closed, Summary{Income: income})
-		}
-		if got := SmallLimit(closed); got != c.want {
+		if got := SmallLimit(c.incomes); got != c.want {
 			t.Errorf("%v: %d, not %d", c.incomes, got, c.want)
 		}
 	}

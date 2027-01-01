@@ -77,15 +77,11 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 	}
 	now := time.Now()
 	var o *overview
-	var closed []analysis.Summary
 	var names map[string]string
 	var days int
 	var note string
 	err := s.snapshot(ctx, func(tx *sql.Tx) (err error) {
 		if o, err = s.overviewIn(ctx, tx, userID, now); err != nil {
-			return err
-		}
-		if closed, err = closedPeriods(ctx, tx, userID, o.Period, o.zone); err != nil {
 			return err
 		}
 		if names, err = namesOf(ctx, tx, userID); err != nil {
@@ -106,14 +102,11 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 		return nil, err
 	}
 
-	income, basis := o.Summary.Income, "pemasukan periode berjalan"
-	if average := analysis.AverageIncome(closed); average != nil && *average > 0 {
-		income, basis = *average, "rata-rata pemasukan periode yang sudah berakhir"
+	income, basis := o.base.income.Amount, "pemasukan periode berjalan, sama dengan di rencana alokasi"
+	if o.base.income.Basis == "average" {
+		basis = "rata-rata pemasukan periode yang sudah berakhir, karena gaji periode ini belum tercatat"
 	}
-	recorded := []int64{}
-	for _, c := range closed {
-		recorded = append(recorded, c.Income)
-	}
+	recorded := append([]int64{}, o.base.incomes...)
 	if in.Income > 0 {
 		income, basis = in.Income, "pengandaian pemasukan yang disebut pengguna, bukan catatan"
 	}
@@ -160,7 +153,13 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 		plan = planWants(ordered, course, saving, o.Period, len(in.Order) > 0)
 	}
 
-	// How long the money lasts without income, by the needs of the periods that ended.
+	// The same lines as on the screen of the plan, so that the two agree.
+	thisPeriod, err := planOf(ctx, s, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	// How long the money lasts without income, by the needs of a period.
 	health, err := s.healthAt(ctx, userID, now)
 	if err != nil {
 		return nil, err
@@ -205,7 +204,7 @@ func toolDecisions(ctx context.Context, s *Service, userID string, in toolInput)
 	return map[string]any{
 		"income": income, "income_basis": basis, "income_of_ended_periods": recorded, "income_note": note,
 		"months_money_lasts_without_income": lasts, "total_money": o.TotalMoney, "total_debt": o.TotalDebt,
-		"reserve_saved": reserve, "wants": ordered, "target_unknown": unknown, "plan": plan,
+		"plan_this_period": thisPeriod, "reserve_saved": reserve, "wants": ordered, "target_unknown": unknown, "plan": plan,
 		"spending": spending, "days_with_expenses_in_last_30": days,
 	}, nil
 }

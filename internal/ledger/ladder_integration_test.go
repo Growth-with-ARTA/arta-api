@@ -84,7 +84,7 @@ func TestLadder(t *testing.T) {
 	want(3, "met", "met", "unknown", "unknown")
 
 	// 3: there is a target without a goal for it, also from two periods.
-	b.post(with(b.expense(1500000), object{"occurred_at": "2026-10-20T03:00:00Z"}))
+	b.post(with(b.expense(1500000), object{"occurred_at": "2026-10-02T03:00:00Z"}))
 	out = want(4, "met", "met", "met", "unknown")
 	if p := out.Steps[2].Progress; p.Value != 3000000 || p.Target != 2250000 || out.Emergency.Periods != 2 || out.Emergency.Basis != "expense" {
 		t.Fatalf("fund = %+v from %+v", p, out.Emergency)

@@ -31,6 +31,7 @@ type overview struct {
 	Market     *market.Prices      `json:"market"` // null until the source answered
 
 	zone    string
+	base    baseline
 	perRole map[string]int64 // the money in the active wallets
 }
 
@@ -108,7 +109,15 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 		}
 	}
 
-	if out.Wishes, err = wishesAt(ctx, tx, userID, today, out.Period, zone); err != nil {
+	// What the user put away in the archive is not on the screen either.
+	wallets, err := accounts.query(ctx, tx, "AND archived_at IS NULL ORDER BY sort_order, created_at, id", userID)
+	if err != nil {
+		return nil, err
+	}
+	if out.base, err = baselineAt(ctx, tx, userID, out.Period, zone, out.Summary, wallets); err != nil {
+		return nil, err
+	}
+	if out.Wishes, err = wishesAt(ctx, tx, userID, today, out.base.income.Amount); err != nil {
 		return nil, err
 	}
 	for _, w := range out.Wishes.Waiting {
@@ -117,11 +126,6 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 		}
 	}
 
-	// What the user put away in the archive is not on the screen either.
-	wallets, err := accounts.query(ctx, tx, "AND archived_at IS NULL ORDER BY sort_order, created_at, id", userID)
-	if err != nil {
-		return nil, err
-	}
 	for _, w := range wallets {
 		if w.Fields.isDebt() {
 			out.TotalDebt += w.Fields.owed()
@@ -138,7 +142,7 @@ func (s *Service) overviewIn(ctx context.Context, tx *sql.Tx, userID string, now
 		}
 	}
 	out.Net = out.TotalMoney - out.TotalDebt
-	out.Goals, out.Emergency, err = goalsAt(ctx, tx, userID, today, out.Period, zone, out.perRole[analysis.RoleEmergency], out.perRole[analysis.RoleBuffer])
+	out.Goals, out.Emergency, err = goalsAt(ctx, tx, userID, today, out.Period, out.base, out.perRole[analysis.RoleEmergency], out.perRole[analysis.RoleBuffer])
 	return out, err
 }
 
@@ -159,20 +163,26 @@ func (a account) lastKnown(zone string) (time.Time, error) {
 	return compared, err
 }
 
-// within returns the transactions of a period, the newest first.
+// countedDay is the day on which a transaction counts, where the user lives.
+// Everything about a period goes by it, and everything about a balance does not.
+const countedDay = `coalesce(counts_on, (occurred_at AT TIME ZONE $2)::date)`
+
+// within returns the transactions that count in a period, the newest first.
 func within(ctx context.Context, q querier, userID string, p period.Period, zone string) ([]analysis.Transaction, error) {
 	rows, err := q.QueryContext(ctx, `
 		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), coalesce(t.category_id::text, ''), t.merchant, a.role, a.counts_as_need,
-			coalesce(b.role, ''), coalesce(b.counts_as_need, false)
+			coalesce(b.role, ''), coalesce(b.counts_as_need, false), coalesce(c.type, ''), coalesce(c.name, '')
 		FROM transactions t
 		JOIN accounts a ON a.user_id = t.user_id AND a.id = t.account_id
 		LEFT JOIN accounts b ON b.user_id = t.user_id AND b.id = t.to_account_id
 		LEFT JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id
 		WHERE t.user_id = $1 AND t.deleted_at IS NULL
-			AND t.occurred_at >= $2::date::timestamp AT TIME ZONE $4
-			AND t.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE $4
+			-- Wide enough for an income that counts later, and narrow for the index.
+			AND t.occurred_at >= ($3::date - $5::int)::timestamp AT TIME ZONE $2
+			AND t.occurred_at < ($4::date + 1)::timestamp AT TIME ZONE $2
+			AND `+countedDay+` BETWEEN $3 AND $4
 		ORDER BY t.occurred_at DESC, t.id`,
-		userID, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly), zone)
+		userID, zone, p.Start.Format(time.DateOnly), p.End.Format(time.DateOnly), maxAhead)
 	if err != nil {
 		return nil, err
 	}
@@ -180,10 +190,12 @@ func within(ctx context.Context, q querier, userID string, p period.Period, zone
 	var out []analysis.Transaction
 	for rows.Next() {
 		var t analysis.Transaction
+		var c category
 		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.CategoryID, &t.Merchant, &t.From.Role, &t.From.CountsAsNeed,
-			&t.To.Role, &t.To.CountsAsNeed); err != nil {
+			&t.To.Role, &t.To.CountsAsNeed, &c.Type, &c.Name); err != nil {
 			return nil, err
 		}
+		t.Salary = c.isSalary()
 		out = append(out, t)
 	}
 	return out, rows.Err()

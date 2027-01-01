@@ -14,8 +14,8 @@ func TestHealth(t *testing.T) {
 	b := open(setup(t), "budi")
 	b.openedLongAgo()
 	b.do(201, "POST", "/accounts", b.token, with(bank(uuid.NewString()), object{"role": "emergency", "opening_balance": 13000000}))
-	b.post(with(b.expense(2000000), object{"occurred_at": "2026-11-20T03:00:00Z"}))
-	b.post(with(b.expense(8000000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-11-20T03:00:00Z"}))
+	b.post(with(b.expense(2000000), object{"occurred_at": "2026-11-02T03:00:00Z"}))
+	b.post(with(b.expense(8000000), object{"type": "income", "category_id": b.salary, "occurred_at": "2026-11-02T03:00:00Z"}))
 
 	// Counted: the bill with its fee, and paying the card. Not: the salary, and
 	// moving money to an own wallet.

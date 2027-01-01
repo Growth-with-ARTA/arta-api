@@ -273,6 +273,7 @@ type emergencyFigures struct {
 	Basis      string `json:"basis"`   // "expense" or "income"
 	Average    *int64 `json:"average"` // per period; null before anything is known
 	Periods    int    `json:"periods"` // how many it is the average of, at most 3
+	Source     string `json:"source"`  // "income", or that of the needs; "" before anything is known
 }
 
 // target is how large the fund should be; null before anything is known.
@@ -286,7 +287,7 @@ func (f emergencyFigures) target() *int64 {
 
 // goalsAt lists the goals in the order the user should see them. The two
 // balances are those of the wallets with that role.
-func goalsAt(ctx context.Context, q querier, userID string, today time.Time, current period.Period, zone string,
+func goalsAt(ctx context.Context, q querier, userID string, today time.Time, current period.Period, base baseline,
 	emergencyBalance, bufferBalance int64) ([]goalFigures, *emergencyFigures, error) {
 	rows, err := goals.query(ctx, q, `AND status <> 'archived'
 		ORDER BY priority, sort_order NULLS LAST, deadline NULLS LAST, created_at, id`, userID)
@@ -303,7 +304,7 @@ func goalsAt(ctx context.Context, q querier, userID string, today time.Time, cur
 		g := r.Fields
 		have, target := saved[r.ID], &g.TargetAmount
 		if g.Kind == goalEmergency {
-			if fund, err = emergencyTarget(ctx, q, userID, current, zone); err != nil {
+			if fund, err = emergencyTarget(ctx, q, userID, base); err != nil {
 				return nil, nil, err
 			}
 			have, target = analysis.EmergencyFund(emergencyBalance, bufferBalance), fund.target()
@@ -350,7 +351,7 @@ func savedPerGoal(ctx context.Context, q querier, userID string) (map[string]int
 	return out, rows.Err()
 }
 
-func emergencyTarget(ctx context.Context, q querier, userID string, current period.Period, zone string) (*emergencyFigures, error) {
+func emergencyTarget(ctx context.Context, q querier, userID string, base baseline) (*emergencyFigures, error) {
 	var out emergencyFigures
 	var married, children, supports bool
 	var employment string
@@ -365,47 +366,13 @@ func emergencyTarget(ctx context.Context, q querier, userID string, current peri
 	if chosen.Valid {
 		out.Multiplier = int(chosen.Int64)
 	}
-	closed, err := closedPeriods(ctx, q, userID, current, zone)
-	if err != nil {
-		return nil, err
-	}
-	var sum int64
-	for _, s := range closed {
-		if out.Basis == "income" {
-			sum += s.Income
-		} else {
-			sum += s.Needs.Amount
-		}
-	}
-	out.Periods = len(closed)
-	// An average of nothing says nothing about how much is needed.
-	if n := int64(len(closed)); n > 0 && sum >= n {
-		average := sum / n
-		out.Average = &average
+	switch {
+	case out.Basis == "income":
+		out.Average, out.Periods, out.Source = analysis.Average(base.incomes), len(base.incomes), "income"
+	case base.needs != nil && base.needs.Amount > 0:
+		out.Average, out.Periods, out.Source = &base.needs.Amount, base.needs.Periods, base.needs.Source
 	}
 	return &out, nil
-}
-
-// closedPeriods summarizes the last three periods that ended, but none from
-// before the first transaction. What was added for the past does not count as
-// the first: the periods after it would look empty.
-func closedPeriods(ctx context.Context, q querier, userID string, current period.Period, zone string) ([]analysis.Summary, error) {
-	var first sql.NullTime
-	err := q.QueryRowContext(ctx, `SELECT (min(occurred_at) AT TIME ZONE $2)::date FROM transactions
-		WHERE user_id = $1 AND deleted_at IS NULL AND NOT skip_balance`, userID, zone).Scan(&first)
-	if err != nil || !first.Valid {
-		return nil, err
-	}
-	var out []analysis.Summary
-	for p := current.Previous(); len(out) < 3 && !p.End.Before(first.Time); p = p.Previous() {
-		recorded, err := within(ctx, q, userID, p, zone)
-		if err != nil {
-			return nil, err
-		}
-		s, _ := analysis.Summarize(recorded)
-		out = append(out, s)
-	}
-	return out, nil
 }
 
 func (s *Service) listGoals(c *gin.Context) {

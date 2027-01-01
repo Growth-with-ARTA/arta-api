@@ -3,12 +3,10 @@ package analysis
 import "testing"
 
 func TestHealth(t *testing.T) {
-	closed := []Summary{
-		{Income: 5000000, Needs: Part{Amount: 2000000}},
-		{Income: 3000000, Needs: Part{Amount: 1000000}},
-	}
+	income := IncomeEstimate{Amount: 4000000, Basis: "average"}
+	needs := &NeedsEstimate{Part: Part{Amount: 1500000}, Source: "average", Periods: 2}
 	now := Summary{Income: 4000000, Needs: Part{Amount: 900000}, Wants: Part{Amount: 100000}}
-	h := NewHealth(now, Unrecorded{Out: 20000, In: 5000}, 0, closed, 4199999, 1000000)
+	h := NewHealth(now, Unrecorded{Out: 20000, In: 5000}, 0, income, 2, needs, 4199999, 1000000)
 	if s := h.Surplus; s.Amount != 3000000 || *s.Percent != 75 {
 		t.Errorf("surplus = %+v", s)
 	}
@@ -23,14 +21,14 @@ func TestHealth(t *testing.T) {
 		t.Errorf("completeness = %d%% of %+v", *c.Percent, c)
 	}
 
-	if c := NewHealth(now, Unrecorded{}, 1, closed, 0, 0).Completeness; c.Percent != nil {
+	if c := NewHealth(now, Unrecorded{}, 1, income, 2, needs, 0, 0).Completeness; c.Percent != nil {
 		t.Errorf("complete while a wallet was never compared: %d%%", *c.Percent)
 	}
-	empty := NewHealth(Summary{}, Unrecorded{}, 0, nil, 0, 0)
+	empty := NewHealth(Summary{}, Unrecorded{}, 0, IncomeEstimate{}, 0, nil, 0, 0)
 	if empty.Surplus.Percent != nil || empty.Emergency.Months != nil || empty.Obligations.Percent != nil || empty.Completeness.Percent != nil {
 		t.Errorf("numbers out of nothing: %+v", empty)
 	}
-	if over := NewHealth(Summary{Income: 100, Needs: Part{Amount: 150}}, Unrecorded{}, 0, nil, 0, 0).Surplus; over.Amount != -50 || *over.Percent != -50 {
+	if over := NewHealth(Summary{Income: 100, Needs: Part{Amount: 150}}, Unrecorded{}, 0, IncomeEstimate{}, 0, nil, 0, 0).Surplus; over.Amount != -50 || *over.Percent != -50 {
 		t.Errorf("overspent = %+v", over)
 	}
 }

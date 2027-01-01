@@ -672,6 +672,14 @@ Diminta pengelola 2026-12-26, sebelum F9.1. Alurnya ada di [arta-app](https://gi
 
 **Selesai bila:** saat mata tertutup, tidak ada nominal milik pengguna yang terlihat atau dibacakan, dan pilihannya bertahan setelah aplikasi ditutup.
 
+## Gaji, kebutuhan, dan batas saran
+
+Disetujui pengelola 2027-01-01 ([ADR 0013](adr/0013-gaji-kebutuhan-dan-batas-saran.md)). Kedua bagian dirilis bersamaan.
+
+- [x] **arta-api**: pemasukan yang dihitung nanti, satu perkiraan pemasukan dan kebutuhan, tagihan paylater lebih dulu, dan yang bisa dipindahkan sekarang. Diuji di laptop, belum dirilis.
+- [x] **arta-app**: memilih kapan gaji dihitung, mengisi biaya hidup sebulan, menampilkan batas saran, serta teks persetujuan dan kebijakan privasi. Diuji di laptop, belum dirilis.
+- [ ] Ukur instruksi Tanya ARTA yang berubah dengan model sungguhan, setelah diizinkan pengelola.
+
 ## Usulan, belum disepakati
 
 - Impor CSV atau mutasi. Usulan terdepan setelah M9; butuh contoh berkas mutasi yang sudah disamarkan dari pengelola.

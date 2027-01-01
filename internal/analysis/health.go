@@ -20,17 +20,19 @@ type Surplus struct {
 // Reserve is how long the emergency fund lasts.
 type Reserve struct {
 	Saved   int64    `json:"saved"`
-	Average *int64   `json:"average"` // needs per period; null before anything is known
+	Average *int64   `json:"average"` // needs of a period; null before anything is known
 	Months  *float64 `json:"months"`  // one decimal, rounded down
 	Periods int      `json:"periods"` // how many the average is of, at most 3
+	Source  string   `json:"source"`  // see NeedsEstimate; "" before anything is known
 }
 
 // Obligations is what comes back every period whatever happens.
 type Obligations struct {
 	PerPeriod int64  `json:"per_period"`
-	Average   *int64 `json:"average"` // income per period; null before anything is known
+	Average   *int64 `json:"average"` // income of a period, see IncomeEstimate; null before anything is known
 	Percent   *int   `json:"percent"`
-	Periods   int    `json:"periods"`
+	Periods   int    `json:"periods"` // how many its average is of, at most 3
+	Basis     string `json:"basis"`   // "recorded" or "average"
 }
 
 // Completeness is how much of the spending was written down.
@@ -43,44 +45,30 @@ type Completeness struct {
 	Percent     *int `json:"percent"` // rounded down, so 100 means everything
 }
 
-// NewHealth works out the indicators from the running period and from closed,
-// the periods before it.
-func NewHealth(now Summary, missed Unrecorded, toReconcile int, closed []Summary, saved, obligations int64) Health {
+// NewHealth works out the indicators from the running period and from what a
+// period brings in and needs. periods is how many the average income is of.
+func NewHealth(now Summary, missed Unrecorded, toReconcile int, income IncomeEstimate, periods int, needs *NeedsEstimate, saved, obligations int64) Health {
 	spent := now.Needs.Amount + now.Wants.Amount
 	h := Health{
 		Surplus:      Surplus{Income: now.Income, Spent: spent, Amount: now.Income - spent},
-		Emergency:    Reserve{Saved: saved, Periods: len(closed)},
-		Obligations:  Obligations{PerPeriod: obligations, Periods: len(closed)},
+		Emergency:    Reserve{Saved: saved},
+		Obligations:  Obligations{PerPeriod: obligations, Periods: periods, Basis: income.Basis},
 		Completeness: Completeness{Recorded: spent, Adjusted: missed.Out + missed.In, ToReconcile: toReconcile},
 	}
 	h.Surplus.Percent = percent(h.Surplus.Amount, now.Income)
 
-	var needs, income int64
-	for _, s := range closed {
-		needs += s.Needs.Amount
-		income += s.Income
+	if needs != nil && needs.Amount > 0 {
+		months := float64(10*saved/needs.Amount) / 10
+		h.Emergency.Average, h.Emergency.Months = &needs.Amount, &months
+		h.Emergency.Periods, h.Emergency.Source = needs.Periods, needs.Source
 	}
-	if h.Emergency.Average = average(needs, len(closed)); h.Emergency.Average != nil {
-		months := float64(10*saved / *h.Emergency.Average) / 10
-		h.Emergency.Months = &months
-	}
-	if h.Obligations.Average = average(income, len(closed)); h.Obligations.Average != nil {
-		h.Obligations.Percent = percent(obligations, *h.Obligations.Average)
+	if income.Amount > 0 {
+		h.Obligations.Average, h.Obligations.Percent = &income.Amount, percent(obligations, income.Amount)
 	}
 	if all := spent + h.Completeness.Adjusted; toReconcile == 0 && all > 0 {
 		h.Completeness.Percent = Used(spent, all)
 	}
 	return h
-}
-
-// average is null when there is nothing to divide: an average of nothing says
-// nothing.
-func average(sum int64, n int) *int64 {
-	if n == 0 || sum < int64(n) {
-		return nil
-	}
-	each := sum / int64(n)
-	return &each
 }
 
 // PerPeriod spreads an amount that comes back every so many units over periods

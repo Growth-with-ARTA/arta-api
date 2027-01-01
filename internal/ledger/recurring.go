@@ -43,7 +43,7 @@ var recurrings = table[recurringInput, recurring]{
 			&r.Merchant, &r.Note, &r.Unit, &r.Every, &r.AnchorDay, &r.NextDue, &r.Deleted}
 	},
 	apply: func(in recurringInput, r *recurring, isNew bool) {
-		in.OccurredAt = nil
+		in.OccurredAt, in.CountsOn = nil, nil
 		transactions.apply(in.transactionInput, &r.transaction, isNew)
 		put(&r.Unit, in.Unit)
 		put(&r.Every, in.Every)

@@ -29,6 +29,7 @@ type transactionInput struct {
 	Fee         *int64  `json:"fee"`
 	CategoryID  *string `json:"category_id"`
 	OccurredAt  *string `json:"occurred_at"`
+	CountsOn    *string `json:"counts_on"`
 	Merchant    *string `json:"merchant"`
 	Note        *string `json:"note"`
 	SkipBalance *bool   `json:"skip_balance"`
@@ -41,6 +42,7 @@ type transaction struct {
 	Amount, Fee     int64
 	CategoryID      string // "" for a transfer or an adjustment
 	OccurredAt      string // UTC in whole seconds, so that equal moments are equal
+	CountsOn        string // the day from which an income counts; "" is the day it arrived
 	Merchant, Note  string
 	SkipBalance     bool // the balance already includes it
 	Deleted         bool
@@ -49,15 +51,18 @@ type transaction struct {
 
 const adjustment = "adjustment"
 
+// maxAhead is how many days after it arrived an income can begin to count.
+const maxAhead = 31
+
 var transactions = table[transactionInput, transaction]{
 	name:     "transactions",
 	unsorted: true,
 	columns: `type, account_id, coalesce(to_account_id::text, ''), amount, fee, coalesce(category_id::text, ''),
 		to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), merchant, note, skip_balance,
-		deleted_at IS NOT NULL, coalesce(recurring_id::text, '')`,
+		deleted_at IS NOT NULL, coalesce(recurring_id::text, ''), coalesce(to_char(counts_on, 'YYYY-MM-DD'), '')`,
 	scan: func(t *transaction) []any {
 		return []any{&t.Type, &t.AccountID, &t.ToAccountID, &t.Amount, &t.Fee, &t.CategoryID,
-			&t.OccurredAt, &t.Merchant, &t.Note, &t.SkipBalance, &t.Deleted, &t.RecurringID}
+			&t.OccurredAt, &t.Merchant, &t.Note, &t.SkipBalance, &t.Deleted, &t.RecurringID, &t.CountsOn}
 	},
 	apply: func(in transactionInput, t *transaction, _ bool) {
 		put(&t.Type, in.Type)
@@ -66,10 +71,16 @@ var transactions = table[transactionInput, transaction]{
 		put(&t.Amount, in.Amount)
 		put(&t.Fee, in.Fee)
 		putID(&t.CategoryID, in.CategoryID)
+		was := t.OccurredAt
 		put(&t.OccurredAt, in.OccurredAt)
 		if at, err := time.Parse(time.RFC3339, t.OccurredAt); err == nil {
 			t.OccurredAt = at.UTC().Format(time.RFC3339)
 		}
+		// It was chosen for the old day.
+		if t.OccurredAt != was {
+			t.CountsOn = ""
+		}
+		put(&t.CountsOn, in.CountsOn)
 		putTrimmed(&t.Merchant, in.Merchant)
 		putTrimmed(&t.Note, in.Note)
 		put(&t.SkipBalance, in.SkipBalance)
@@ -79,9 +90,9 @@ var transactions = table[transactionInput, transaction]{
 	link:  linkTransaction,
 	values: func(t transaction) ([]string, []any) {
 		return []string{"type", "account_id", "to_account_id", "amount", "fee", "category_id", "occurred_at",
-				"merchant", "note", "skip_balance", "deleted_at", "recurring_id"},
+				"merchant", "note", "skip_balance", "deleted_at", "recurring_id", "counts_on"},
 			[]any{t.Type, t.AccountID, orNull(t.ToAccountID), t.Amount, t.Fee, orNull(t.CategoryID), t.OccurredAt,
-				t.Merchant, t.Note, t.SkipBalance, nowIf(t.Deleted), orNull(t.RecurringID)}
+				t.Merchant, t.Note, t.SkipBalance, nowIf(t.Deleted), orNull(t.RecurringID), orNull(t.CountsOn)}
 	},
 	render: func(r row[transaction]) any {
 		t := r.Fields
@@ -89,7 +100,7 @@ var transactions = table[transactionInput, transaction]{
 			"id": r.ID, "version": r.Version,
 			"type": t.Type, "account_id": t.AccountID, "to_account_id": orNull(t.ToAccountID),
 			"amount": t.Amount, "fee": t.Fee, "category_id": orNull(t.CategoryID),
-			"occurred_at": t.OccurredAt, "merchant": t.Merchant, "note": t.Note,
+			"occurred_at": t.OccurredAt, "counts_on": orNull(t.CountsOn), "merchant": t.Merchant, "note": t.Note,
 			"skip_balance": t.SkipBalance, "deleted": t.Deleted,
 			"recurring_id": orNull(t.RecurringID),
 		}
@@ -173,6 +184,9 @@ func checkTransaction(t transaction, before *transaction) map[string]string {
 	case t.Fee > 0 && t.Type == "income":
 		fields["fee"] = "Pemasukan tidak memakai biaya admin."
 	}
+	if t.CountsOn != "" && t.Type != "income" {
+		fields["counts_on"] = "Hanya untuk pemasukan."
+	}
 	at, err := time.Parse(time.RFC3339, t.OccurredAt)
 	switch {
 	case err != nil:
@@ -247,6 +261,12 @@ func checkReferences(ctx context.Context, tx *sql.Tx, userID string, t transacti
 			return nil, err
 		case day.Before(opened) && !t.SkipBalance:
 			fields["occurred_at"] = "Tanggalnya sebelum dompet ini mulai dicatat."
+		}
+	}
+	if t.CountsOn != "" {
+		from, err := time.Parse(time.DateOnly, t.CountsOn)
+		if err != nil || !from.After(day) || from.After(day.AddDate(0, 0, maxAhead)) {
+			fields["counts_on"] = "Pilih tanggal sesudah uangnya masuk, paling lama 31 hari."
 		}
 	}
 	if t.CategoryID != "" {

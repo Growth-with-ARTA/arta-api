@@ -38,7 +38,16 @@ func (s *Service) ladderAt(ctx context.Context, userID string, now time.Time) (*
 		if err != nil {
 			return err
 		}
-		at, fund, err := standing(ctx, tx, userID, p, zone, wallets)
+		recorded, err := within(ctx, tx, userID, p, zone)
+		if err != nil {
+			return err
+		}
+		now, _ := analysis.Summarize(recorded)
+		base, err := baselineAt(ctx, tx, userID, p, zone, now, wallets)
+		if err != nil {
+			return err
+		}
+		at, fund, err := standing(ctx, tx, userID, p, base, wallets)
 		if err != nil {
 			return err
 		}
@@ -50,7 +59,7 @@ func (s *Service) ladderAt(ctx context.Context, userID string, now time.Time) (*
 }
 
 // standing gathers what the steps look at. wallets are the active ones.
-func standing(ctx context.Context, q querier, userID string, current period.Period, zone string, wallets []row[account]) (
+func standing(ctx context.Context, q querier, userID string, current period.Period, base baseline, wallets []row[account]) (
 	at analysis.Standing, fund *emergencyFigures, err error) {
 	for _, w := range wallets {
 		a := w.Fields
@@ -68,13 +77,11 @@ func standing(ctx context.Context, q querier, userID string, current period.Peri
 			at.Debt += owed
 		}
 	}
-	if fund, err = emergencyTarget(ctx, q, userID, current, zone); err != nil {
+	if fund, err = emergencyTarget(ctx, q, userID, base); err != nil {
 		return at, nil, err
 	}
 	at.EmergencyTarget = fund.target()
-	if at.Closed, err = closedPeriods(ctx, q, userID, current, zone); err != nil {
-		return at, nil, err
-	}
+	at.Closed = base.closed
 	at.Children, at.Education, err = education(ctx, q, userID, current)
 	return at, fund, err
 }

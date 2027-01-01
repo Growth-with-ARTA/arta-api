@@ -71,6 +71,10 @@ func (s *Service) Records(ctx context.Context, userID string) ([]Record, error) 
 		if err != nil {
 			return err
 		}
+		began, err := firstRecorded(ctx, tx, userID, zone)
+		if err != nil {
+			return err
+		}
 		for p, n := current.Previous(), 0; n < maxPeriods && !p.End.Before(since); p, n = p.Previous(), n+1 {
 			recorded, err := within(ctx, tx, userID, p, zone)
 			if err != nil {
@@ -83,7 +87,11 @@ func (s *Service) Records(ctx context.Context, userID string) ([]Record, error) 
 			if err != nil {
 				return err
 			}
-			out = append(out, periodRecord(p, recorded, before, names))
+			// Next to part of a period everything would seem to go up.
+			if began != nil && begunHalfway(*began, p.Previous()) {
+				before = nil
+			}
+			out = append(out, periodRecord(p, recorded, before, names, began != nil && begunHalfway(*began, p)))
 		}
 		return nil
 	})
@@ -131,6 +139,9 @@ func noteRecord(id string, t transaction, names map[string]string, zone string) 
 		parts = append(parts, "kategori "+names[t.CategoryID])
 	}
 	parts = append(parts, "dompet "+wallet)
+	if counts, err := time.Parse(time.DateOnly, t.CountsOn); err == nil {
+		parts = append(parts, "dihitung mulai "+dayName(counts))
+	}
 	text := strings.Join(parts, " · ")
 	if t.Merchant != "" {
 		text += "\nTempat: " + t.Merchant
@@ -157,10 +168,12 @@ func pieceName(piece analysis.Piece, names map[string]string) string {
 	return "Cicilan utang"
 }
 
-func periodRecord(p period.Period, recorded, before []analysis.Transaction, names map[string]string) Record {
+// periodRecord describes one period. When it was recorded partly, what is left
+// over and the shares of the income would be wrong, so they are left out.
+func periodRecord(p period.Period, recorded, before []analysis.Transaction, names map[string]string, partly bool) Record {
 	s, unrecorded := analysis.Summarize(recorded)
 	share := func(name string, part analysis.Part) string {
-		if part.Percent == nil {
+		if part.Percent == nil || partly {
 			return name + " " + rupiah(part.Amount)
 		}
 		return fmt.Sprintf("%s %s (%d%% dari pemasukan)", name, rupiah(part.Amount), *part.Percent)
@@ -168,7 +181,12 @@ func periodRecord(p period.Period, recorded, before []analysis.Transaction, name
 	lines := []string{
 		"Periode " + dayName(p.Start) + " sampai " + dayName(p.End) + ".",
 		"Pemasukan " + rupiah(s.Income) + ". " + share("Kebutuhan", s.Needs) + ". " + share("Keinginan", s.Wants) + ". " +
-			share("Tabungan", s.Savings) + ". " + share("Belum dialokasikan", s.Unallocated) + ".",
+			share("Tabungan", s.Savings) + ".",
+	}
+	if partly {
+		lines = append(lines, "Catatan baru dimulai di tengah periode ini, jadi angkanya belum lengkap.")
+	} else {
+		lines[1] += " " + share("Belum dialokasikan", s.Unallocated) + "."
 	}
 	if unrecorded.Out > 0 || unrecorded.In > 0 {
 		lines = append(lines, "Belum tercatat: keluar "+rupiah(unrecorded.Out)+", masuk "+rupiah(unrecorded.In)+".")
