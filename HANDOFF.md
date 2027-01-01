@@ -1,6 +1,6 @@
 # Handoff ARTA API
 
-Terakhir diperbarui: 2026-12-28. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
+Terakhir diperbarui: 2027-01-01. Perbarui file ini setiap kali sebuah fase selesai atau keadaan produksi berubah.
 
 ## Ringkas
 
@@ -8,7 +8,7 @@ Terakhir diperbarui: 2026-12-28. Perbarui file ini setiap kali sebuah fase seles
 - M1 sampai M9 selesai dan dirilis; [M9: Kebiasaan](docs/11-kebiasaan.md) pada 2026-12-26. Belum ada milestone berikutnya yang disepakati; usulannya di [roadmap](docs/10-roadmap.md#usulan-belum-disepakati). Memisahkan database ditunda.
 - Yang menunggu pengelola bertanda **[P]** di [langkah berikutnya](#langkah-berikutnya).
 - API `v0.12.1` **terpasang 2026-12-28**, tanpa migrasi: bila pengguna mengkritik bahwa gaji atau harga dianggap tetap, Tanya ARTA langsung menghitung ulang dengan tiga kemungkinan; masa tanpa gaji mendahulukan cadangan, yang bisa ditandai dari uang yang sudah ada; skema ekspor di Swagger dilengkapi. 77 dari 78 soal dengan model sungguhan.
-- `v0.12.0` **terpasang 2026-12-28** (permintaan pengelola): Tanya ARTA tidak lagi menganggap gaji dan harga tetap. `get_decision_plan` memberi tiga kemungkinan (lebih berat, seperti sekarang, lebih baik), membedakan waktu untuk satu tujuan saja dari waktu sesudah tujuan lain, dan tidak menyebut bulan di atas lima tahun ([aturannya](docs/02-domain-rules.md)). Pengguna bisa menulis "Penghasilan ke depan" (`income_note`), yang dibaca Tanya ARTA. Pencarian internet lewat `search_web` punya persetujuan sendiri dan mati sejak awal ([ADR 0012](docs/adr/0012-pencarian-internet.md)). Migrasi 24 hanya menambah tiga kolom. Tes otomatis lolos; dengan model sungguhan 76 dari 78 soal, dua kali, dan aturan memilih di antara dua barang diukur enam kali (17 dari 18). Yang meleset berganti-ganti, jadi jawaban AI tetap bisa keliru. Backup dibuat, dipulihkan sebagai uji, dan dikirim ke Drive sebelum migrasi; sesudahnya jumlah data sama, log tanpa galat, dan layanan lain tetap berjalan. Belum dicoba: pencarian internet di produksi, dan isian baru dengan akun sungguhan.
+- `v0.12.0` **terpasang 2026-12-28** (permintaan pengelola): Tanya ARTA tidak lagi menganggap gaji dan harga tetap. `get_decision_plan` memberi tiga kemungkinan (lebih berat, seperti sekarang, lebih baik), membedakan waktu untuk satu tujuan saja dari waktu sesudah tujuan lain, dan tidak menyebut bulan di atas lima tahun ([aturannya](docs/02-domain-rules.md)). Pengguna bisa menulis "Penghasilan ke depan" (`income_note`), yang dibaca Tanya ARTA. Pencarian internet lewat `search_web` punya persetujuan sendiri dan mati sejak awal ([ADR 0012](docs/adr/0012-pencarian-internet.md)). Migrasi 24 hanya menambah tiga kolom. Tes otomatis lolos; dengan model sungguhan 76 dari 78 soal, dua kali, dan aturan memilih di antara dua barang diukur enam kali (17 dari 18). Yang meleset berganti-ganti, jadi jawaban AI tetap bisa keliru. Backup dibuat, dipulihkan sebagai uji, dan dikirim ke Drive sebelum migrasi; sesudahnya jumlah data sama, log tanpa galat, dan layanan lain tetap berjalan. Sesudahnya dicoba di produksi dengan akun sungguhan (2026-12-28): pencarian internet berjalan dan angkanya cocok dengan sumbernya, dan kritik soal gaji tetap langsung dihitung ulang. Kekurangan yang ditemukan ada di [bagian tersendiri](#kekurangan-tanya-arta-yang-diketahui). Belum dicoba: "Penghasilan ke depan" yang terisi pada akun sungguhan.
 - `v0.11.0` **terpasang 2026-12-28** (permintaan pengelola): insight otomatis hanya dalam tujuh hari sesudah rentangnya berakhir dan tidak untuk waktu sebelum akun dibuat; `get_overview` menyebut catatan "Saldo tetap"; tool baru `get_decision_plan` supaya Tanya ARTA bisa menyarankan urutan keinginan, perkiraan waktunya, dan kebiasaan belanja yang bisa dikurangi; instruksi Tanya ARTA dan insight lebih singkat dan tanpa tanda baca berlebihan; nama kategori bawaan memakai "dan" untuk akun baru (akun lama tidak diubah). Tujuan punya `purpose` dan `current` (migrasi 23, hanya menambah dua kolom), dibaca Tanya ARTA, dan ada materi `knowledge/pinjaman.md`. Aplikasi `v0.11.0` butuh API ini, karena API lama menolak dua isian itu. Tes otomatis lolos. Instruksinya sudah diukur dengan model sungguhan (67 dari 68 soal, lalu empat soal terkait diulang setelah perbaikan terakhir); mengukur lagi butuh izin pengelola. Sebelum migrasi, backup dibuat dan pemulihannya diperiksa. Sesudahnya jumlah akun, dompet, transaksi, dan tujuan sama, `/health/ready` menjawab, log tanpa galat, dan container layanan lain tetap berjalan. Formulir tujuan dilihat di lebar desktop dan 360 dengan API produksi, tanpa menyimpan apa pun. Sesudahnya Tanya ARTA dicoba dengan akun sungguhan, dan pengelola memastikan APK dan TalkBack di HP.
 
 ## Posisi sekarang
@@ -69,7 +69,7 @@ Fase dan tugas lengkap: [docs/10-roadmap.md](docs/10-roadmap.md). Di tiap fase, 
 
 1. Kunci OpenRouter dibatasi USD 0,5 per pekan (pengelola, 2026-12-25), sekitar USD 2 per bulan. `AI_GLOBAL_MONTHLY_BUDGET_USD` bawaannya 5, jadi batas kunci tercapai lebih dulu. Sejak `v0.8.1` pengguna lalu mendapat pesan bahwa jatah AI habis. Setelan privasinya sudah benar; jangan diubah kembali ([alasannya](docs/06-ai-rag.md#setelan-privasi-openrouter)).
 2. Email uji "backup gagal" dari VPS sudah sampai (2026-12-25). Pemantau dijalankan dengan alamat yang tidak ada pada 2026-12-26 dan gagal seperti seharusnya; emailnya sampai ([siapa penerimanya](docs/08-deployment.md#pemberitahuan)). Pemantau lain dan milestone berikutnya dikesampingkan pengelola 2026-12-27: jangan diusulkan sampai pengelola memintanya. Setelah instruksi, tool, atau materi berubah, ukur lagi ([caranya](docs/06-ai-rag.md#jawaban)).
-3. **[P]** Pakai `v0.10.2` beberapa hari dengan catatan sungguhan: catat beberapa transaksi lewat Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
+3. **[P]** Pakai `v0.12.0` beberapa hari dengan catatan sungguhan: catat beberapa transaksi lewat Tanya ARTA, buat satu insight, dan cocokkan angkanya dengan Beranda. Bila gagal, lihat baris `ai call` dan `no insight` di `docker logs arta-arta-api-1`.
 4. Kunci terpisah untuk `RAG_EVAL_API_KEY` dibatalkan pengelola 2026-12-25. Ukur recall@5 di laptop setiap kali mesin pencari berubah ([caranya](docs/06-ai-rag.md#evaluasi)).
 5. **[P]** Masuk di web dan pastikan catatan tampil sama dengan di HP.
 6. **[P]** Isi jenis kelamin di Akun, Profil dan periode, supaya sapaannya memakai "Mas" atau "Mba".
@@ -109,10 +109,20 @@ Diisi langsung di `.env`, tidak lewat chat. Di lokal hanya `ADMIN_EMAIL` yang pe
 | F1.4 (VPS) | `ADMIN_EMAIL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | password di `DATABASE_URL`, `JWT_ACCESS_SECRET`, `TRUSTED_PROXIES`; `WEB_BASE_URL` dan `WEB_ORIGINS` setelah alamat Pages ada |
 | F5.0 (AI) | `AI_API_KEY` | |
 
+## Kekurangan Tanya ARTA yang diketahui
+
+Ditemukan 2026-12-28 pada API `v0.12.1`. Pengelola memutuskan tidak mengerjakannya saat itu, jadi kerjakan hanya bila diminta.
+
+- "Coba cek lagi" sesudah jawaban bahwa ARTA tidak bisa mencari tidak memicu `search_web`, walaupun sakelarnya sudah dinyalakan. Dugaannya, model terbawa jawaban lama di percakapan yang sama. Percakapan baru berjalan benar.
+- Harga rata-rata dari halaman toko bisa tercampur barang bekas, dan jawabannya tidak menyebutkan itu.
+- Pertanyaan tentang pilihan lain dijawab dengan varian barang yang sama, karena yang dicari hanya barang itu.
+- Perkiraan `if_as_now` pernah ditulis sebagai "paling lambat".
+- Di aplikasi, lembar formulir yang ditutup sebelum disimpan membuang isinya tanpa peringatan.
+
 ## Belum diverifikasi
 
 - SQLite aplikasi di Safari iOS.
-- Kepatuhan model sungguhan pada pertanyaan di luar 54 soal uji.
+- Kepatuhan model sungguhan pada pertanyaan di luar 78 soal uji.
 - Tulisan insight pada catatan yang beragam. Tes model sungguhan baru memakai satu kategori pengeluaran.
 - Kualitas pencarian pada catatan sungguhan. Evaluasinya memakai catatan fiktif yang dibuat orang yang sama dengan mesinnya.
 - Grafik harga di produksi dengan akun yang masuk. Yahoo Finance menjawab 200 dari VPS (2026-12-24).
