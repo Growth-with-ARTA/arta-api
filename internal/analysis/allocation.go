@@ -151,7 +151,8 @@ func Allocate(s Standing, m Means) *Allocation {
 	a.fromSavings(s, debts, m.Goals, fifth)
 	a.fromWants(m.Goals)
 
-	a.Now.Available = max(0, m.Cash-max(0, a.Needs.Amount-m.Now.Needs.Amount))
+	daily, others := a.Needs.Left(m.Now)
+	a.Now.Available = max(0, m.Cash-daily-others)
 	saved := max(0, m.Now.Savings.Amount+m.Charged)
 	a.Now.Suggested = min(a.Now.Available, max(0, a.Savings.Amount-saved))
 	return a

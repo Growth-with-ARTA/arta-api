@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"arta-api/internal/analysis"
 	"arta-api/internal/period"
 )
 
@@ -24,7 +25,13 @@ func january() situation {
 }
 
 func TestRemain(t *testing.T) {
-	needs := func(amount int64) *int64 { return &amount }
+	needs := func(amount int64) *analysis.NeedsEstimate {
+		return &analysis.NeedsEstimate{Part: analysis.Part{Amount: amount}, Source: "average"}
+	}
+	// What the user filled in, next to the data plan that comes back.
+	living := func(amount int64) *analysis.NeedsEstimate {
+		return &analysis.NeedsEstimate{Part: analysis.Part{Amount: amount + 60000}, Source: "living_cost", Recurring: 60000, Living: &amount}
+	}
 	month := func(name string, amount float64) said {
 		return said{Name: name, Amount: amount, Per: "month", Living: true}
 	}
@@ -51,7 +58,7 @@ func TestRemain(t *testing.T) {
 		{"all there is instead of it", func(s *situation) { s.needs = needs(1560000) }, remainderInput{Costs: daily, All: true}, 2140000,
 			"Bayar Paylater 900000; Kuota 60000; bensin 150000; makan 750000"},
 		{"halfway, with half of it recorded", func(s *situation) {
-			s.today, s.recorded, s.confirmed = date("2027-01-16"), 510000, 60000
+			s.today, s.now = date("2027-01-16"), analysis.Summary{Needs: analysis.Part{Amount: 510000}, Daily: 450000, Recurring: 60000}
 			s.rules[0].due = nil
 			s.rules[0].doneInPeriod = true
 		},
@@ -62,7 +69,7 @@ func TestRemain(t *testing.T) {
 		{"money for the next period", func(s *situation) { s.ahead = 3000000 }, remainderInput{}, 40000,
 			"Bayar Paylater 900000; Pemasukan yang sudah masuk untuk periode berikutnya 3000000; Kuota 60000"},
 		{"the next period, before it began", func(s *situation) {
-			s.current, s.today, s.ahead, s.needs, s.recorded = december, date("2026-12-30"), 3000000, needs(1560000), 1500000
+			s.current, s.today, s.ahead, s.needs, s.now.Needs.Amount = december, date("2026-12-30"), 3000000, needs(1560000), 1500000
 		}, remainderInput{}, 1480000, "Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup sampai akhir periode ini 60000; Kebutuhan hidup lainnya 1500000"},
 		{"the next period with the user's own costs", func(s *situation) {
 			s.current, s.today, s.ahead = december, date("2026-12-30"), 3000000
@@ -70,6 +77,35 @@ func TestRemain(t *testing.T) {
 		{"more money", func(s *situation) { s.savings = 500000 }, remainderInput{Savings: true, Extra: []said{{Name: "jual sepeda", Amount: 200000}}}, 3740000,
 			"Bayar Paylater 900000; Kuota 60000"},
 		{"too little", nil, remainderInput{Costs: []said{{Name: "HP", Amount: 5000000}}}, -1960000, "Bayar Paylater 900000; Kuota 60000; HP 5000000"},
+		{"a subscription and a gift leave the living cost alone", func(s *situation) {
+			s.needs, s.now.Needs.Amount = living(900000), 85000
+		}, remainderInput{}, 2140000, "Bayar Paylater 900000; Kuota 60000; Makan, bensin, dan kebutuhan harian lain 900000"},
+		{"food does not", func(s *situation) {
+			s.needs, s.now = living(900000), analysis.Summary{Needs: analysis.Part{Amount: 285000}, Daily: 200000}
+		}, remainderInput{}, 2340000, "Bayar Paylater 900000; Kuota 60000; Makan, bensin, dan kebutuhan harian lain 700000"},
+		{"nor to the daily needs that the user names", func(s *situation) { s.now.Needs.Amount = 85000 }, remainderInput{Costs: daily}, 2140000,
+			"Bayar Paylater 900000; Kuota 60000; bensin 150000; makan 750000"},
+		{"a bill of every three months is not paid from the food", func(s *situation) {
+			s.needs, s.rules[0].amount = living(900000), 180000
+		}, remainderInput{}, 2020000, "Bayar Paylater 900000; Kuota 180000; Makan, bensin, dan kebutuhan harian lain 900000"},
+		{"the living cost of the next period", func(s *situation) {
+			s.current, s.today, s.ahead, s.needs = december, date("2026-12-30"), 3000000, living(900000)
+			s.now = analysis.Summary{Needs: analysis.Part{Amount: 975000}, Daily: 850000, Recurring: 60000}
+		}, remainderInput{}, 2090000, "Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup sampai akhir periode ini 50000; Makan, bensin, dan kebutuhan harian lain 900000"},
+		{"the bill by another name", nil, remainderInput{Costs: []said{{Name: "paket data", Amount: 60000, Bill: true}}}, 3040000, "Bayar Paylater 900000; Kuota 60000"},
+		{"its own name goes first", nil, remainderInput{Costs: []said{{Name: "listrik", Amount: 60000, Bill: true}, {Name: "kuota", Amount: 60000, Bill: true}}}, 2980000,
+			"Bayar Paylater 900000; Kuota 60000; listrik 60000"},
+		{"another thing for the same amount", nil, remainderInput{Costs: []said{{Name: "sandal", Amount: 60000}}}, 2980000,
+			"Bayar Paylater 900000; Kuota 60000; sandal 60000"},
+		{"food for the same amount", nil, remainderInput{Costs: []said{{Name: "makan", Amount: 60000, Living: true, Bill: true}}}, 2980000,
+			"Bayar Paylater 900000; Kuota 60000; makan 60000"},
+		{"a debt for the same amount", nil, remainderInput{Costs: []said{{Name: "HP", Amount: 900000, Bill: true}}}, 2140000, "Bayar Paylater 900000; Kuota 60000; HP 900000"},
+		{"two bills for the same amount", func(s *situation) {
+			s.rules = append(s.rules, rule{name: "Musik", known: "Musik", amount: 60000, need: true, due: s.rules[0].due})
+		}, remainderInput{Costs: []said{{Name: "paket data", Amount: 60000, Bill: true}}}, 2920000, "Bayar Paylater 900000; Kuota 60000; Musik 60000; paket data 60000"},
+		{"a bill that was paid by another name", func(s *situation) {
+			s.rules[0].due, s.rules[0].doneInPeriod = nil, true
+		}, remainderInput{Costs: []said{{Name: "paket data", Amount: 60000, Bill: true}}}, 3100000, "Bayar Paylater 900000"},
 	} {
 		s := january()
 		if tt.change != nil {
@@ -90,7 +126,16 @@ func TestRemain(t *testing.T) {
 	if out.Mentioned.Total != 900000 || out.Mentioned.Living != 900000 || out.Missing != "" {
 		t.Errorf("%+v", out.Mentioned)
 	}
-	if out := remain(january(), remainderInput{}); out.Missing == "" || *out.PerDay != 3040000/31 || out.Minus[1].Day != "Jumat" {
+	if out := remain(january(), remainderInput{}); out.Missing == "" || out.PerDay != nil || *out.Before != 3040000/31 || out.Minus[1].Day != "Jumat" {
+		t.Errorf("%+v", out)
+	}
+	filled := january()
+	filled.needs = living(900000)
+	if out := remain(filled, remainderInput{}); out.Minus[2].From != fromLiving || out.Missing != "" {
+		t.Errorf("%+v", out)
+	}
+	out = remain(january(), remainderInput{Costs: append(daily, said{Name: "paket data", Amount: 60000, Bill: true})})
+	if len(out.Same) != 1 || out.Same[0] != (sameAmount{"paket data", "Kuota"}) || *out.PerDay != 2140000/31 || out.Before != nil {
 		t.Errorf("%+v", out)
 	}
 }

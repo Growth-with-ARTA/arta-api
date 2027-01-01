@@ -59,6 +59,17 @@ func EstimateNeeds(whole []Summary, recurring int64, living *int64) *NeedsEstima
 	return e
 }
 
+// Left is what a period still needs after what now says was recorded: for every
+// day, and for what comes back. The living cost that the user filled in is only
+// for food, transport and groceries, so a subscription or a gift leaves it
+// alone. Any other estimate is of all needs together, and comes back as rest.
+func (e NeedsEstimate) Left(now Summary) (daily, rest int64) {
+	if e.Source != "living_cost" {
+		return 0, max(0, e.Amount-now.Needs.Amount)
+	}
+	return max(0, *e.Living-now.Daily), max(0, e.Recurring-now.Recurring)
+}
+
 // Average is null when there is nothing to divide: an average of nothing says
 // nothing.
 func Average(amounts []int64) *int64 {

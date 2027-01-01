@@ -38,6 +38,8 @@ type Transaction struct {
 	CategoryID  string // "" for a transfer or an adjustment
 	Merchant    string
 	Salary      bool
+	Daily       bool   // food, transport and groceries, which the living cost is for
+	Recurring   bool   // made by a recurring transaction
 	From, To    Wallet // To is empty unless it is a transfer
 }
 
@@ -57,6 +59,10 @@ type Summary struct {
 
 	Invested int64 `json:"-"` // moved into investments, less what was moved out; for the 7 Tangga
 	Salary   int64 `json:"-"` // the part of the income that is a salary
+
+	// Parts of the needs; see NeedsEstimate.Left.
+	Daily     int64 `json:"-"` // food, transport and groceries
+	Recurring int64 `json:"-"` // what comes back by itself, with the payments of debts that count as needs
 }
 
 // Unrecorded is what the adjustments of a period say was never written down.
@@ -90,11 +96,18 @@ func Summarize(transactions []Transaction) (Summary, Unrecorded) {
 				s.Wants.Amount += t.Amount
 			} else {
 				s.Needs.Amount += t.Amount
+				switch {
+				case t.Recurring:
+					s.Recurring += t.Amount + t.Fee
+				case t.Daily:
+					s.Daily += t.Amount + t.Fee
+				}
 			}
 			save(t.From, -t.Amount-t.Fee)
 		case "transfer":
 			if t.To.CountsAsNeed {
 				s.Needs.Amount += t.Amount
+				s.Recurring += t.Amount
 			}
 			save(t.From, -t.Amount-t.Fee)
 			save(t.To, t.Amount)

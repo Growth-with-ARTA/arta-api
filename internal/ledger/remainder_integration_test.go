@@ -71,6 +71,39 @@ func TestMoneyLeftIsThatOfThePlan(t *testing.T) {
 	}
 }
 
+// A subscription and a gift are needs, but not what the living cost is for. Food
+// is, and so is not a bill that comes back.
+func TestLivingCostIsForFood(t *testing.T) {
+	b := open(setup(t), "budi")
+	b.openedLongAgo()
+	b.post(b.income(4000000, "2026-12-01"))
+	b.do(200, "PATCH", "/me", b.token, object{"living_cost": 800000})
+	left := func(lower int64, what string) {
+		t.Helper()
+		plan, out := b.planAt(goalsNow), b.leftAt(goalsNow, `{}`)
+		if want := 5000000 - 250000 - 800000 - lower; out.Left != want || plan.Plan.Now.Available != want+250000 {
+			t.Errorf("%s: left %d, available %d, want %d\n%+v", what, out.Left, plan.Plan.Now.Available, want, out.Minus)
+		}
+	}
+	left(0, "nothing yet")
+	named := func(name string) string {
+		return b.strings(`SELECT c.id FROM categories c JOIN users u ON u.id = c.user_id WHERE u.email = 'budi@example.com' AND c.name = $1`, name)[0]
+	}
+	b.post(with(b.spent(40000, "2026-12-10"), object{"category_id": named("Tagihan dan Langganan")}))
+	b.post(with(b.spent(25000, "2026-12-10"), object{"category_id": named("Sedekah dan Donasi")}))
+	left(65000, "a subscription and a gift")
+	b.post(b.spent(90000, "2026-12-11"))
+	left(65000, "food")
+	b.post(with(b.spent(30000, "2026-12-11"), object{"category_id": named("Transportasi")}))
+	left(65000, "transport")
+	rule := b.do(201, "POST", "/recurring", b.token, with(b.internet("2026-12-20"), object{"amount": 100000, "unit": "month", "every": 1}))
+	before := b.leftAt(goalsNow, `{}`).Left
+	b.do(201, "POST", "/recurring/"+rule["id"].(string)+"/confirm", b.token, object{"id": uuid.NewString(), "due": "2026-12-20"})
+	if after := b.leftAt(goalsNow, `{}`); before != 5000000-250000-800000-65000-100000 || after.Left != before {
+		t.Errorf("a bill: %d, then %+v", before, after)
+	}
+}
+
 // A salary that arrives in the last days counts for the period that is asked about.
 func TestMoneyLeftOfTheNextPeriod(t *testing.T) {
 	b := open(setup(t), "budi")

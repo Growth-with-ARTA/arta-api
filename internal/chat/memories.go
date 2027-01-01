@@ -200,6 +200,44 @@ func propose(arguments string, asked []string, kept []memory, wrote func(int64) 
 	return made, string(raw), err
 }
 
+// unproposed follows checking when an answer speaks of a proposal that is not there.
+const unproposed = " Jawaban menyebut usulan yang bisa disimpan, padahal tidak ada usulan. Bila pengguna menceritakan hal menetap tentang dirinya atau minta diingat, panggil " + memoryTool +
+	" sekarang, lalu tulis ulang seluruh jawaban. Bila tidak, tulis ulang tanpa kalimat itu. Jangan menyebut pemeriksaan ini."
+
+var (
+	// A sentence, with the space after it: the dots in Rp1.250.000 end nothing.
+	sentence = regexp.MustCompile(`(?s)(?:[^.!?\n]|[.!?]\S)+(?:[.!?]+(?:\s*\[\d+\])*)?[ \t]*`)
+	// The place, not an amount: "di bawah Rp40.000" is none.
+	below    = regexp.MustCompile(`(?i)di bawah(?: jawaban)?(?: ini)?\s*(?:[.,!?]|$|\b(?:untuk|supaya|agar|bila|kalau|jika|lalu|dan)\b)`)
+	suggests = regexp.MustCompile(`(?i)usul|ingat`)
+	stores   = regexp.MustCompile(`(?i)simpan`)
+	// "Usulan saya, simpan Rp500.000" is advice about money.
+	offers = regexp.MustCompile(`(?i)(?:usulan|ingat).*(?:di|ter|men?y?)simpan|(?:di|ter|men?y?)simpan.*(?:usulan|ingat)|simpan usulan`)
+)
+
+// promises returns the sentences that speak of something to save below the
+// answer. With a draft there, only those about remembering count.
+func promises(text string, drafted bool) (out []string) {
+	for _, s := range sentence.FindAllString(text, -1) {
+		if offers.MatchString(s) || below.MatchString(s) && (suggests.MatchString(s) || !drafted && stores.MatchString(s)) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// withoutPromise takes those sentences out, and says how it is instead.
+func withoutPromise(text string, drafted bool) string {
+	found := promises(text, drafted)
+	if len(found) == 0 {
+		return text
+	}
+	for _, s := range found {
+		text = strings.Replace(text, s, "", 1)
+	}
+	return strings.TrimSpace(strings.TrimSpace(text) + "\n\nHal yang perlu diingat belum tersimpan. Anda bisa menambahkannya di Akun, \"Privasi dan AI\", \"Yang ARTA tahu tentang Anda\".")
+}
+
 // remembered is the part of the instructions with what the user let ARTA keep.
 func remembered(kept []memory) string {
 	if len(kept) == 0 {

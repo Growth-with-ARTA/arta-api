@@ -23,5 +23,5 @@ Ingatan yang ditulis model sendiri bisa salah tanpa diketahui pengguna, dan isin
 
 - Persetujuan AI lama tetap berlaku: tabelnya mulai kosong, dan kartu usulan serta layarnya menyebut bahwa isinya dibaca AI sebelum pengguna menyimpannya. Ini mengikuti keputusan untuk isian tujuan (2026-12-28).
 - Paling banyak 30 hal, masing-masing 200 karakter. Nomor panjang seperti nomor kartu ditolak, tetapi hal sensitif yang ditulis dengan kata tidak bisa dikenali server.
-- Dua nama dianggap satu hal bila katanya mirip, misalnya "kuota" dan "Kuota HP". Nama yang jauh berbeda terhitung dua kali, dan terlihat sebagai dua baris di rinciannya.
-- Kepatuhan model sungguhan pada tool dan instruksi baru belum diukur.
+- Dua nama dianggap satu hal bila katanya mirip, misalnya "kuota" dan "Kuota HP". Tagihan dengan nama yang jauh berbeda dicocokkan menurut nominalnya sejak `v0.13.1`; bila nominalnya juga berbeda, ia terhitung dua kali dan terlihat sebagai dua baris di rinciannya.
+- Model bisa menyebut usulan tanpa memanggil `propose_memory`. Sejak `v0.13.1` server memintanya menulis ulang satu kali, lalu mengganti kalimatnya bila usulannya tetap tidak ada.

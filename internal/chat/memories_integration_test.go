@@ -51,6 +51,31 @@ func TestPictureOfTheMonth(t *testing.T) {
 	}
 }
 
+// An answer that speaks of a proposal without one gets another try. After that
+// the server says how it is.
+func TestProposalsAreThere(t *testing.T) {
+	e := setup(t, nil)
+	budi := e.user("budi")
+	say := func(answers ...string) object {
+		t.Helper()
+		before := len(e.sent())
+		e.respond = func(n int, w http.ResponseWriter, _ *http.Request) { write(w, answers[n-before-1]) }
+		events := e.ask(budi, uuid.NewString(), uuid.NewString(), "Ingat ya, gaji akhir bulan untuk bulan berikutnya.")
+		return events[len(events)-1].data["message"].(object)
+	}
+	const claim = "Baik. Hal itu saya usulkan, periksa di bawah jawaban."
+	got := say(text(claim)+end, call("propose_memory", `{"facts":["Gaji akhir bulan dipakai untuk bulan berikutnya."]}`), text(claim)+end)
+	if len(got["memories"].([]any)) != 1 || got["content"] != claim {
+		t.Errorf("after the second try: %v", got)
+	}
+	got = say(text(claim)+end, text(claim)+end)
+	if len(got["memories"].([]any)) != 0 || got["content"] != `Baik.
+
+Hal yang perlu diingat belum tersimpan. Anda bisa menambahkannya di Akun, "Privasi dan AI", "Yang ARTA tahu tentang Anda".` {
+		t.Errorf("without one: %v", got)
+	}
+}
+
 // The long rules about goals and loans come along only when they are needed.
 func TestRulesForDeciding(t *testing.T) {
 	e := setup(t, nil)

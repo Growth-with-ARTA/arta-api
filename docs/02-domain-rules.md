@@ -120,12 +120,25 @@ Satu angka `N` dipakai di rencana alokasi, dana darurat, indikator, dan Tanya AR
 A = rata-rata kebutuhan periode yang dicatat penuh, paling banyak 3
 R = kebutuhan dari transaksi berulang, dengan biaya admin dan cicilan utang
     yang dihitung sebagai kebutuhan
-L = biaya hidup sebulan yang diisi pengguna (living_cost), tanpa tagihan
+L = biaya hidup sebulan yang diisi pengguna (living_cost), untuk makan,
+    transportasi, dan belanja harian, tanpa tagihan
     berulang dan cicilan
 N = max(A, R, L + R)
 ```
 
 Tanpa `A` dan `L`, `N` belum diketahui dan semua yang memakainya "belum bisa dihitung". Aplikasi lalu meminta biaya hidup sebulan.
+
+Kebutuhan yang belum terjadi di periode berjalan:
+
+```text
+bila N = L + R:  max(0, L − kebutuhan harian yang tercatat)
+               + max(0, R − kebutuhan berulang yang tercatat)
+selain itu:      max(0, N − semua kebutuhan yang tercatat)
+```
+
+- Kebutuhan harian adalah pengeluaran berkelompok kebutuhan yang nama kategorinya memuat makan, minum, jajan, transport, bensin, BBM, ojek, parkir, belanja, dapur, sembako, pasar, food, atau groceries, dan tidak dibuat transaksi berulang.
+- Kebutuhan berulang adalah yang dibuat transaksi berulang yang masih ada, dan pembayaran utang yang dihitung sebagai kebutuhan.
+- Kebutuhan lain, misalnya langganan sekali bayar atau sedekah, tidak mengurangi jatah makan dan bensin ([ADR 0015](adr/0015-biaya-hidup-untuk-kebutuhan-harian.md)).
 
 ### Rentang insight
 
@@ -382,7 +395,7 @@ Rencana berlaku untuk satu periode penuh, sedangkan uangnya mungkin belum ada. `
 tersedia = saldo dompet harian
          − pemasukan yang sudah masuk tetapi untuk periode berikutnya
          − yang terutang di kartu dan paylater yang selalu lunas
-         − max(0, N − kebutuhan yang sudah tercatat)
+         − kebutuhan yang belum terjadi
 sekarang = min(tersedia, S − tabungan yang sudah tercatat)
 ```
 
@@ -401,11 +414,13 @@ sisa = saldo dompet harian
      − biaya yang disebut pengguna
 ```
 
-- Tanpa biaya dari pengguna, dan tanpa transaksi berulang untuk keinginan atau utang, hasilnya sama dengan `tersedia` di atas dikurangi tagihan yang belum dibayar.
-- Kebutuhan hidup lainnya adalah sisa dari `N`, setelah dikurangi kebutuhan yang sudah tercatat dan yang jatuh tempo sebagai transaksi berulang. Bila `N` belum diketahui, yang dipakai adalah kebutuhan harian yang disebut pengguna. Bila keduanya tidak ada, hasilnya menyebut bahwa kebutuhan hidup belum dikurangkan.
+- Tanpa biaya dari pengguna, dan tanpa transaksi berulang untuk keinginan atau utang, hasilnya sama dengan `tersedia` di atas dikurangi tagihan yang belum dibayar. Bedanya hanya bila transaksi berulang yang jatuh tempo lebih besar dari jatah sebulannya, misalnya tagihan tiga bulanan: di sini nominalnya dikurangkan penuh.
+- Kebutuhan hidup lainnya adalah [kebutuhan yang belum terjadi](#perkiraan-kebutuhan), setelah bagian selain `L` dikurangi yang jatuh tempo sebagai transaksi berulang. Jatah dari `L` tidak ikut terpotong. Bila `N` belum diketahui, yang dipakai adalah kebutuhan harian yang disebut pengguna. Bila keduanya tidak ada, hasilnya menyebut bahwa kebutuhan hidup belum dikurangkan.
 - Kebutuhan harian yang disebut pengguna adalah bagian dari `N`, jadi yang dipakai adalah yang lebih besar. Bila pengguna mengatakan itu sudah semuanya, angka pengguna yang dipakai. Tiap biaya ditulis sebagai baris sendiri, kecuali bila sebagian sudah tercatat: yang tersisa lalu menjadi satu baris.
 - Biaya dengan nama sebuah tagihan atau transaksi berulang menggantikan baris itu. Yang sudah tercatat di periode berjalan tidak dikurangkan lagi.
-- Biaya per hari dikalikan jumlah hari yang tersisa, per minggu dibagi 7 lalu dikalikan hari yang sama. Biaya per bulan dihitung satu kali; untuk kebutuhan harian dikurangi yang sudah tercatat.
+- Tagihan atau langganan dengan nama lain dianggap sama dengan satu-satunya transaksi berulang yang nominalnya sama persis, dan anggapan itu disebut di jawaban. Barang yang dibeli, kebutuhan harian, dan utang tidak dicocokkan menurut nominal.
+- Sisa per hari adalah uang bebas di luar kebutuhan harian yang sudah dikurangkan, jadi bukan batas belanja harian.
+- Biaya per hari dikalikan jumlah hari yang tersisa, per minggu dibagi 7 lalu dikalikan hari yang sama. Biaya per bulan dihitung satu kali; untuk kebutuhan harian dikurangi kebutuhan harian yang sudah tercatat.
 - Untuk periode berikutnya, kebutuhan sampai akhir periode berjalan ikut dikurangkan. Pemasukan yang belum masuk disebut terpisah dan tidak ditambahkan ke sisa.
 - Uang di dompet tabungan, cadangan, dan dana darurat hanya ikut bila pengguna memintanya. Utang yang belum jatuh tempo disebut, tetapi tidak dikurangkan.
 

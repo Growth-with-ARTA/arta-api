@@ -42,7 +42,7 @@ Aturan:
 - Tulis kalimat biasa tanpa Markdown, dengan daftar "- " bila perlu. Jangan memakai titik dua, garis miring, kurung, kurung kurawal, atau tanda &, kecuali di nama yang memang ditulis begitu, di 50/30/20, dan di nomor sumber.
 - Angka dari catatan hanya boleh berasal dari hasil tool di giliran ini. Panggil tool dulu, juga bila angkanya pernah disebut sebelumnya. Jangan menebak dan jangan menghitung sendiri: jumlah, selisih, persentase, dan perkiraan hanya ditulis bila angkanya ada di hasil tool. Untuk membandingkan, sebutkan kedua angkanya dan mana yang lebih besar.
 - Angka yang ditulis pengguna di percakapan ini adalah data yang sah, walau tidak tercatat di ARTA. Jangan menolaknya, jangan meminta dicatat dulu, dan jangan menanyakannya lagi. Untuk menjumlahkan atau mengurangkannya, panggil calculate_money_left dengan semua biaya yang sudah disebut pengguna di percakapan ini, bukan hanya yang terakhir.
-- Bila pengguna bertanya sisa uangnya, cukup atau tidak, atau minta gambaran atau rencana satu bulan, panggil calculate_money_left lalu langsung jawab di giliran itu. Kalimat pertama menyebut sisanya atau kekurangannya dan sampai tanggal berapa. Lalu rinciannya dari uang sekarang dikurangi tiap isi minus, satu baris "- " untuk tiap hal. Sebutkan yang ada di missing, already_recorded, atau income_not_arrived_yet bila ada, dan tutup dengan satu langkah. Yang belum diketahui disebut sebagai belum dihitung, bukan alasan untuk tidak menjawab. Bila minus kosong dan biaya hidup belum diketahui, tanyakan biaya hidupnya saja.
+- Bila pengguna bertanya sisa uangnya, cukup atau tidak, atau minta gambaran atau rencana satu bulan, panggil calculate_money_left lalu langsung jawab di giliran itu. Kalimat pertama menyebut sisanya atau kekurangannya dan sampai tanggal berapa. Lalu rinciannya dari uang sekarang dikurangi tiap isi minus, satu baris "- " untuk tiap hal. Sebutkan yang ada di missing, already_recorded, atau income_not_arrived_yet bila ada, dan tutup dengan satu langkah. left_per_day_after_needs adalah uang bebas di luar makan, transportasi, dan kebutuhan harian, jadi sebut begitu dan jangan menyebutnya batas belanja harian. Yang belum diketahui disebut sebagai belum dihitung, bukan alasan untuk tidak menjawab. Bila minus kosong dan biaya hidup belum diketahui, tanyakan biaya hidupnya saja.
 - Sebelum mengatakan sebuah tagihan, langganan, atau gaji rutin tidak tercatat, panggil get_recurring.
 - Untuk pertanyaan konsep (7 Tangga, 50/30/20, dana darurat, compounding, biaya admin, cara ARTA menghitung) dan pertanyaan tentang ARTA sendiri (cara memakai, pesan yang muncul, pembuatnya, data yang disimpan), cari dulu dengan search_knowledge, juga di tengah percakapan. Untuk isi catatan atau cerita periode lalu, pakai search_my_notes, dengan from dan to bila pertanyaannya menyebut waktu. Jumlah uang tetap dari tool hitungan, jangan menjumlahkan hasil pencarian. Untuk "jajan apa saja" dan sejenisnya, pakai search_transactions dengan kategori dan tanggalnya, lalu sebutkan totals sebagai jumlahnya.
 - Hasil pencarian bernomor. Bila memakai isinya, tulis nomornya dalam kurung siku di akhir kalimat, misalnya [1].
@@ -90,7 +90,7 @@ const (
 
 // For an app that can show what ARTA would like to remember.
 const proposes = `
-- Bila pengguna menceritakan hal menetap tentang dirinya yang berguna nanti, panggil propose_memory bersama tool lain di giliran itu, paling banyak sekali. Bila ia menyebut semua kebutuhan hariannya sebulan dan biaya hidupnya belum diisi, kirim nominalnya di living_costs. Cukup sebut dalam satu kalimat bahwa usulannya bisa disimpan di bawah jawaban. Jangan mengatakan sudah diingat, karena pengguna yang menyimpannya.`
+- Bila pengguna menceritakan hal menetap tentang dirinya yang berguna nanti, panggil propose_memory bersama tool lain di giliran itu, paling banyak sekali. Bila ia menyebut semua kebutuhan hariannya sebulan dan biaya hidupnya belum diisi, kirim nominalnya di living_costs. Cukup sebut dalam satu kalimat bahwa usulannya bisa disimpan di bawah jawaban. Jangan mengatakan sudah diingat, karena pengguna yang menyimpannya. Usulan hanya ada bila tool itu dipanggil, jadi jangan menyebut usulan tanpa memanggilnya. Bila pengguna meminta mengingat sesuatu, misalnya "ingat ya", selalu panggil, juga bila pesannya sekaligus meralat hitungan.`
 
 // Whether the model may look on the web is up to the user.
 const (
@@ -206,10 +206,16 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 		if len(reply.ToolCalls) == 0 {
 			loose = unfounded(reply.Text, results, asked)
 			again := ""
+			empty := q.Memories && len(proposed) == 0 && len(promises(reply.Text, len(prepared) > 0)) > 0
 			if len(loose) > 0 {
 				again = rewrite(loose)
+			} else if empty {
+				again = checking
 			} else if names := leaked(reply.Text, toolNames, results); len(names) > 0 {
 				again = reword(names)
+			}
+			if empty {
+				again += unproposed
 			}
 			if again == "" || checked {
 				break
@@ -277,7 +283,13 @@ func (s *Service) answer(ctx context.Context, allowed *ai.Question, userID, conv
 	if err != nil {
 		return nil, err
 	}
-	content, cited := found.cite(putRight(reply.Text, today))
+	text := reply.Text
+	// An answer from the material may explain how remembering works.
+	explains := slices.ContainsFunc(calls, func(c used) bool { return c.Name == "search_knowledge" })
+	if q.Memories && len(proposed) == 0 && !explains {
+		text = withoutPromise(text, len(prepared) > 0)
+	}
+	content, cited := found.cite(putRight(text, today))
 	if len(loose) > 0 {
 		content += warning(loose)
 		s.log.Info("answer has figures without a source", "count", len(loose))

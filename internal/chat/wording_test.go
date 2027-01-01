@@ -34,6 +34,33 @@ func TestLeaked(t *testing.T) {
 	}
 }
 
+func TestPromises(t *testing.T) {
+	for text, want := range map[string]int{
+		"Sisa Anda Rp1.250.000. Hal itu saya usulkan agar disimpan, silakan periksa di bawah jawaban. Tunda dulu.": 1,
+		"Usulannya ada di bawah.":                                  1,
+		"Kebiasaan itu bisa disimpan di bawah jawaban ini.":        1,
+		"Supaya saya ingat, ketuk Simpan di bawah jawaban.":        1,
+		"Usulannya bisa Anda simpan, lalu dipakai lain kali.":      0,
+		"Usulannya bisa disimpan, lalu dipakai lain kali.":         1,
+		"Usulan saya, simpan Rp500.000 ke dana darurat.":           0,
+		"Saya usulkan jajan di bawah Rp40.000 per hari.":           0,
+		"Dana darurat Anda di bawah target, jadi simpan sebagian.": 0,
+		"Ingat, Paylater jatuh tempo Senin.":                       0,
+	} {
+		if got := promises(text, false); len(got) != want {
+			t.Errorf("%q: %q", text, got)
+		}
+	}
+	const draft = "Periksa kopi Rp18.000, lalu simpan di bawah jawaban."
+	if len(promises(draft, true)) != 0 || len(promises(draft, false)) != 1 {
+		t.Error("a draft is something to save, and only when it is there")
+	}
+	got := withoutPromise("Sisa Anda Rp1.250.000.\n\nHal itu saya usulkan agar disimpan, periksa di bawah jawaban. Tunda servisnya.", false)
+	if !strings.HasPrefix(got, "Sisa Anda Rp1.250.000.\n\nTunda servisnya.\n\nHal yang perlu diingat belum tersimpan.") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestPropose(t *testing.T) {
 	asked := []string{"Makan 750rb, bensin 150rb sebulan. Gaji akhir bulan saya pakai untuk bulan depan."}
 	kept := []memory{{Content: "Anda ngekos."}}

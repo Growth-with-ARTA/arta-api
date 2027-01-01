@@ -10,7 +10,7 @@ Gaji yang masuk beberapa hari sebelum bulan yang dibiayainya bisa ditandai untuk
 
 ## Perkiraan pemasukan dan kebutuhan
 
-Bila gaji periode ini sudah masuk, ARTA memakai pemasukan yang tercatat di periode ini. Bila belum, ARTA memakai yang lebih besar dari pemasukan tercatat dan rata-rata tiga periode terakhir. Kebutuhan memakai yang terbesar dari rata-rata periode yang dicatat penuh, tagihan berulang, dan biaya hidup sebulan yang Anda isi ditambah tagihan berulang. Bulan yang baru dicatat di tengah jalan tidak ikut dirata-rata, karena angkanya terlalu kecil.
+Bila gaji periode ini sudah masuk, ARTA memakai pemasukan yang tercatat di periode ini. Bila belum, ARTA memakai yang lebih besar dari pemasukan tercatat dan rata-rata tiga periode terakhir. Kebutuhan memakai yang terbesar dari rata-rata periode yang dicatat penuh, tagihan berulang, dan biaya hidup sebulan yang Anda isi ditambah tagihan berulang. Biaya hidup itu untuk makan, transportasi, dan belanja harian, jadi hanya berkurang saat Anda mencatat ketiganya. Langganan dan sedekah dihitung terpisah. Bulan yang baru dicatat di tengah jalan tidak ikut dirata-rata, karena angkanya terlalu kecil.
 
 ## Rencana alokasi
 

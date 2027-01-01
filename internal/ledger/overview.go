@@ -171,9 +171,10 @@ const countedDay = `coalesce(counts_on, (occurred_at AT TIME ZONE $2)::date)`
 func within(ctx context.Context, q querier, userID string, p period.Period, zone string) ([]analysis.Transaction, error) {
 	rows, err := q.QueryContext(ctx, `
 		SELECT t.type, t.amount, t.fee, coalesce(c.bucket, ''), coalesce(t.category_id::text, ''), t.merchant, a.role, a.counts_as_need,
-			coalesce(b.role, ''), coalesce(b.counts_as_need, false), coalesce(c.type, ''), coalesce(c.name, '')
+			coalesce(b.role, ''), coalesce(b.counts_as_need, false), coalesce(c.type, ''), coalesce(c.name, ''), r.id IS NOT NULL
 		FROM transactions t
 		JOIN accounts a ON a.user_id = t.user_id AND a.id = t.account_id
+		LEFT JOIN recurring r ON r.user_id = t.user_id AND r.id = t.recurring_id AND r.deleted_at IS NULL
 		LEFT JOIN accounts b ON b.user_id = t.user_id AND b.id = t.to_account_id
 		LEFT JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id
 		WHERE t.user_id = $1 AND t.deleted_at IS NULL
@@ -192,10 +193,10 @@ func within(ctx context.Context, q querier, userID string, p period.Period, zone
 		var t analysis.Transaction
 		var c category
 		if err := rows.Scan(&t.Type, &t.Amount, &t.Fee, &t.Bucket, &t.CategoryID, &t.Merchant, &t.From.Role, &t.From.CountsAsNeed,
-			&t.To.Role, &t.To.CountsAsNeed, &c.Type, &c.Name); err != nil {
+			&t.To.Role, &t.To.CountsAsNeed, &c.Type, &c.Name, &t.Recurring); err != nil {
 			return nil, err
 		}
-		t.Salary = c.isSalary()
+		t.Salary, t.Daily = c.isSalary(), c.isDaily()
 		out = append(out, t)
 	}
 	return out, rows.Err()

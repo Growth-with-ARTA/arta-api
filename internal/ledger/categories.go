@@ -42,6 +42,12 @@ var salaryName = regexp.MustCompile(`(?i)\b(?:gaji|gajian|upah|salary|payroll|pa
 
 func (c category) isSalary() bool { return c.Type == "income" && salaryName.MatchString(c.Name) }
 
+// dailyName finds what the living cost of the user is for, among the needs.
+// shortcut: by the name of the category, like a salary.
+var dailyName = regexp.MustCompile(`(?i)\b(?:makan|makanan|minum|minuman|jajan|transport|transportasi|bensin|bbm|ojek|parkir|belanja|dapur|sembako|pasar|food|groceries)\b`)
+
+func (c category) isDaily() bool { return c.Type == "expense" && dailyName.MatchString(c.Name) }
+
 var categories = table[categoryInput, category]{
 	name:    "categories",
 	columns: `name, type, coalesce(bucket, ''), archived_at IS NOT NULL`,

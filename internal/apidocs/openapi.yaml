@@ -3060,7 +3060,7 @@ components:
         living_cost:
           type: [integer, "null"]
           format: int64
-          description: Biaya hidup sebulan, tanpa tagihan berulang dan cicilan. Null bila belum diisi.
+          description: Biaya hidup sebulan untuk makan, transportasi, dan belanja harian, tanpa tagihan berulang dan cicilan. Null bila belum diisi.
           examples: [2500000]
         emergency_basis:
           type: string
@@ -3523,7 +3523,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: Biaya hidup sebulan, tanpa tagihan berulang dan cicilan. 0 menghapus isinya.
+          description: Biaya hidup sebulan untuk makan, transportasi, dan belanja harian, tanpa tagihan berulang dan cicilan. 0 menghapus isinya.
           examples: [2500000]
         emergency_basis:
           type: string
@@ -5061,7 +5061,8 @@ components:
                   description: >-
                     Uang harian setelah dikurangi kebutuhan yang belum terjadi,
                     pemasukan untuk periode berikutnya, dan kartu yang selalu
-                    lunas.
+                    lunas. `living_cost` hanya berkurang oleh makan,
+                    transportasi, dan belanja harian yang tercatat.
                   examples: [1200000]
                 suggested:
                   type: integer

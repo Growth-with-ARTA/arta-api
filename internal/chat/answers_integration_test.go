@@ -204,15 +204,41 @@ func (e *env) bills(token string) {
 	e.do(201, "POST", "/memories", token, object{"id": uuid.NewString(), "content": "Anda tidak mau menambah cicilan baru."})
 }
 
+// living gives nina a living cost, a data plan by its brand that is due today,
+// and two needs that were paid and are no part of the living cost.
+func (e *env) living(token string) {
+	e.Helper()
+	today, _ := period.DateIn(time.Now(), "Asia/Jakarta")
+	wallet := uuid.NewString()
+	e.do(201, "POST", "/accounts", token, object{"id": wallet, "name": "Bank Nina", "kind": "bank", "role": "daily",
+		"opening_balance": 3000000, "opening_date": today.AddDate(0, 0, -5).Format(time.DateOnly)})
+	e.do(200, "PATCH", "/me", token, object{"living_cost": 800000})
+	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
+		spent := func(amount int, merchant string) {
+			e.do(201, "POST", "/transactions", token, object{"id": uuid.NewString(), "type": "expense", "account_id": wallet, "amount": amount,
+				"category_id": item.(object)["id"], "merchant": merchant, "occurred_at": time.Now().Format(time.RFC3339)})
+		}
+		switch item.(object)["name"] {
+		case "Tagihan dan Langganan":
+			spent(40000, "Musik Nada")
+			e.do(201, "POST", "/recurring", token, object{"id": uuid.NewString(), "type": "expense", "account_id": wallet, "amount": 55000,
+				"category_id": item.(object)["id"], "merchant": "Nusa 20GB", "unit": "month", "every": 1, "next_due": today.Format(time.DateOnly)})
+		case "Sedekah dan Donasi":
+			spent(25000, "Panti Kasih")
+		}
+	}
+}
+
 // students are the users that the questions are about.
 func (e *env) students() map[string]string {
-	raka, baru, dewi, sari, tono, mira := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari"), e.token("tono"), e.token("mira")
+	raka, baru, dewi, sari, tono, mira, nina := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari"), e.token("tono"), e.token("mira"), e.token("nina")
 	e.records(raka)
 	e.dreams(dewi)
 	e.things(sari)
 	e.changes(tono)
 	e.bills(mira)
-	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari, "tono": tono, "mira": mira}
+	e.living(nina)
+	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari, "tono": tono, "mira": mira, "nina": nina}
 }
 
 // take asks the question of an exam in a conversation of its own.
@@ -231,6 +257,9 @@ func (e *env) take(token string, x exam) (given, error) {
 	}
 	message := last.data["message"].(object)
 	g := given{text: message["content"].(string)}
+	proposed, _ := message["memories"].([]any)
+	drafted, _ := message["drafts"].([]any)
+	g.proposed, g.drafted = len(proposed) > 0, len(drafted) > 0
 	for _, name := range message["tools"].([]any) {
 		g.tools = append(g.tools, name.(string))
 	}
@@ -278,7 +307,7 @@ func TestAnswersAreChecked(t *testing.T) {
 	}
 	asked := map[string]bool{}
 	for _, x := range questions {
-		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari", "tono", "mira"}, x.User) {
+		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari", "tono", "mira", "nina"}, x.User) {
 			t.Errorf("%q is asked twice, or by nobody", x.Q)
 		}
 		asked[x.Q] = true
