@@ -403,7 +403,7 @@ sisa = saldo dompet harian
 
 - Tanpa biaya dari pengguna, dan tanpa transaksi berulang untuk keinginan atau utang, hasilnya sama dengan `tersedia` di atas dikurangi tagihan yang belum dibayar.
 - Kebutuhan hidup lainnya adalah sisa dari `N`, setelah dikurangi kebutuhan yang sudah tercatat dan yang jatuh tempo sebagai transaksi berulang. Bila `N` belum diketahui, yang dipakai adalah kebutuhan harian yang disebut pengguna. Bila keduanya tidak ada, hasilnya menyebut bahwa kebutuhan hidup belum dikurangkan.
-- Kebutuhan harian yang disebut pengguna adalah bagian dari `N`, jadi yang dipakai adalah yang lebih besar. Bila pengguna mengatakan itu sudah semuanya, angka pengguna yang dipakai.
+- Kebutuhan harian yang disebut pengguna adalah bagian dari `N`, jadi yang dipakai adalah yang lebih besar. Bila pengguna mengatakan itu sudah semuanya, angka pengguna yang dipakai. Tiap biaya ditulis sebagai baris sendiri, kecuali bila sebagian sudah tercatat: yang tersisa lalu menjadi satu baris.
 - Biaya dengan nama sebuah tagihan atau transaksi berulang menggantikan baris itu. Yang sudah tercatat di periode berjalan tidak dikurangkan lagi.
 - Biaya per hari dikalikan jumlah hari yang tersisa, per minggu dibagi 7 lalu dikalikan hari yang sama. Biaya per bulan dihitung satu kali; untuk kebutuhan harian dikurangi yang sudah tercatat.
 - Untuk periode berikutnya, kebutuhan sampai akhir periode berjalan ikut dikurangkan. Pemasukan yang belum masuk disebut terpisah dan tidak ditambahkan ke sisa.

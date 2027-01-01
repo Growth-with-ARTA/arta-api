@@ -185,7 +185,7 @@ func remain(s situation, in remainderInput) remainder {
 
 	// What the user says, each for the time that is asked about.
 	var monthly, living int64
-	var said []leftLine
+	var said, daily []leftLine // daily: the needs of every day
 	sum := mentioned{}
 	for _, c := range in.Costs {
 		each := int64(c.Amount) * int64(max(1, c.Times))
@@ -207,12 +207,14 @@ func remain(s situation, in remainderInput) remainder {
 		switch {
 		case done && !next:
 			out.Recorded = append(out.Recorded, c.Name)
-		case c.Living && c.Per == "month":
-			monthly += amount
-			sum.Living += amount
 		case c.Living:
-			living += amount
+			if c.Per == "month" {
+				monthly += amount
+			} else {
+				living += amount
+			}
 			sum.Living += amount
+			daily = append(daily, leftLine{Name: c.Name, Amount: amount, From: fromUser})
 		default:
 			said = append(said, leftLine{Name: c.Name, Amount: amount, From: fromUser})
 		}
@@ -249,18 +251,17 @@ func remain(s situation, in remainderInput) remainder {
 			lines = append(lines, leftLine{Name: "Kebutuhan hidup sampai akhir periode ini", Amount: now, From: fromUser})
 		}
 	}
-	if amount > 0 {
-		name := "Kebutuhan hidup lainnya"
-		if from == fromUser {
-			var names []string
-			for _, c := range in.Costs {
-				if c.Living && !slices.ContainsFunc(lines, func(l leftLine) bool { return l.taken && sameThing(l.known, c.Name) }) {
-					names = append(names, c.Name)
-				}
-			}
-			name = "Kebutuhan harian, yaitu " + strings.Join(names, ", ")
+	switch {
+	case from == fromUser && amount == sum.Living:
+		lines = append(lines, daily...)
+	case from == fromUser && amount > 0: // what is left of them
+		var names []string
+		for _, l := range daily {
+			names = append(names, l.Name)
 		}
-		lines = append(lines, leftLine{Name: name, Amount: amount, From: from})
+		lines = append(lines, leftLine{Name: "Sisa kebutuhan harian, yaitu " + strings.Join(names, ", "), Amount: amount, From: from})
+	case amount > 0:
+		lines = append(lines, leftLine{Name: "Kebutuhan hidup lainnya", Amount: amount, From: from})
 	}
 	if s.needs == nil && !hasNamed {
 		out.Missing = "Biaya hidup sebulan belum diketahui, jadi makan, transportasi, dan kebutuhan harian lain belum dikurangkan."

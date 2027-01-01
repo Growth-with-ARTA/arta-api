@@ -39,23 +39,23 @@ func TestRemain(t *testing.T) {
 	}{
 		{"what the records say", nil, remainderInput{}, 3040000, "Bayar Paylater 900000; Kuota 60000"},
 		{"with what the user says", nil, remainderInput{Costs: append(daily, said{Name: "kuota", Amount: 60000}, said{Name: "servis", Amount: 95000})}, 2045000,
-			"Bayar Paylater 900000; Kuota 60000; Kebutuhan harian, yaitu bensin, makan 900000; servis 95000"},
+			"Bayar Paylater 900000; Kuota 60000; bensin 150000; makan 750000; servis 95000"},
 		{"the bill by its name, for another amount", nil, remainderInput{Costs: []said{{Name: "paylater", Amount: 500000}}}, 3440000, "Bayar Paylater 500000; Kuota 60000"},
 		{"a bill that waits", nil, remainderInput{LeaveOut: []string{"paylater"}}, 3940000, "Kuota 60000"},
 		{"per day and per week", nil, remainderInput{Costs: []said{{Name: "makan", Amount: 20000, Per: "day", Living: true}, {Name: "kopi", Amount: 10000, Times: 2, Per: "week"}}},
-			2331429, "Bayar Paylater 900000; Kuota 60000; Kebutuhan harian, yaitu makan 620000; kopi 88571"},
+			2331429, "Bayar Paylater 900000; Kuota 60000; makan 620000; kopi 88571"},
 		{"the living cost that was filled in", func(s *situation) { s.needs = needs(1560000) }, remainderInput{}, 1540000,
 			"Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup lainnya 1500000"},
 		{"a part of that living cost", func(s *situation) { s.needs = needs(1560000) }, remainderInput{Costs: daily}, 1540000,
 			"Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup lainnya 1500000"},
 		{"all there is instead of it", func(s *situation) { s.needs = needs(1560000) }, remainderInput{Costs: daily, All: true}, 2140000,
-			"Bayar Paylater 900000; Kuota 60000; Kebutuhan harian, yaitu bensin, makan 900000"},
+			"Bayar Paylater 900000; Kuota 60000; bensin 150000; makan 750000"},
 		{"halfway, with half of it recorded", func(s *situation) {
 			s.today, s.recorded, s.confirmed = date("2027-01-16"), 510000, 60000
 			s.rules[0].due = nil
 			s.rules[0].doneInPeriod = true
 		},
-			remainderInput{Costs: append(daily, said{Name: "kuota", Amount: 60000})}, 2650000, "Bayar Paylater 900000; Kebutuhan harian, yaitu bensin, makan 450000"},
+			remainderInput{Costs: append(daily, said{Name: "kuota", Amount: 60000})}, 2650000, "Bayar Paylater 900000; Sisa kebutuhan harian, yaitu bensin, makan 450000"},
 		{"a bill that was paid", func(s *situation) {
 			s.settled, s.debts = []leftLine{{Name: "Paylater", Amount: 900000, known: "Paylater"}}, nil
 		}, remainderInput{Costs: []said{{Name: "paylater", Amount: 900000}}}, 3940000, "Kuota 60000"},
@@ -66,7 +66,7 @@ func TestRemain(t *testing.T) {
 		}, remainderInput{}, 1480000, "Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup sampai akhir periode ini 60000; Kebutuhan hidup lainnya 1500000"},
 		{"the next period with the user's own costs", func(s *situation) {
 			s.current, s.today, s.ahead = december, date("2026-12-30"), 3000000
-		}, remainderInput{Costs: daily}, 2081935, "Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup sampai akhir periode ini 58065; Kebutuhan harian, yaitu bensin, makan 900000"},
+		}, remainderInput{Costs: daily}, 2081935, "Bayar Paylater 900000; Kuota 60000; Kebutuhan hidup sampai akhir periode ini 58065; bensin 150000; makan 750000"},
 		{"more money", func(s *situation) { s.savings = 500000 }, remainderInput{Savings: true, Extra: []said{{Name: "jual sepeda", Amount: 200000}}}, 3740000,
 			"Bayar Paylater 900000; Kuota 60000"},
 		{"too little", nil, remainderInput{Costs: []said{{Name: "HP", Amount: 5000000}}}, -1960000, "Bayar Paylater 900000; Kuota 60000; HP 5000000"},
