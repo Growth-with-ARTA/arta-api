@@ -38,8 +38,8 @@ func TestRemain(t *testing.T) {
 		minus  string // the lines
 	}{
 		{"what the records say", nil, remainderInput{}, 3040000, "Bayar Paylater 900000; Kuota 60000"},
-		{"with what the user says", nil, remainderInput{Costs: append(daily, said{Name: "kuota", Amount: 60000}, said{Name: "oli", Amount: 80000})}, 2060000,
-			"Bayar Paylater 900000; Kuota 60000; Kebutuhan harian, yaitu bensin, makan 900000; oli 80000"},
+		{"with what the user says", nil, remainderInput{Costs: append(daily, said{Name: "kuota", Amount: 60000}, said{Name: "servis", Amount: 95000})}, 2045000,
+			"Bayar Paylater 900000; Kuota 60000; Kebutuhan harian, yaitu bensin, makan 900000; servis 95000"},
 		{"the bill by its name, for another amount", nil, remainderInput{Costs: []said{{Name: "paylater", Amount: 500000}}}, 3440000, "Bayar Paylater 500000; Kuota 60000"},
 		{"a bill that waits", nil, remainderInput{LeaveOut: []string{"paylater"}}, 3940000, "Kuota 60000"},
 		{"per day and per week", nil, remainderInput{Costs: []said{{Name: "makan", Amount: 20000, Per: "day", Living: true}, {Name: "kopi", Amount: 10000, Times: 2, Per: "week"}}},
