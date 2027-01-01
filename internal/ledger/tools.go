@@ -74,6 +74,8 @@ var tools = []tool{
 			"category":{"type":"string","description":"Nama kategori, boleh sebagian"},
 			"account":{"type":"string","description":"Nama dompet atau utang, boleh sebagian"},
 			"text":{"type":"string","description":"Kata di merchant atau catatan"}}}`, toolSearch),
+	newTool("get_recurring", "Semua transaksi berulang: tagihan, langganan, cicilan, dan pemasukan rutin, dengan nominal, tanggal dan hari berikutnya, dan yang sudah lewat tanggalnya (overdue). "+
+		"remaining adalah jumlah yang masih jatuh tempo sampai akhir periode berjalan. Pakai ini sebelum mengatakan sebuah tagihan atau langganan tidak tercatat.", noArguments, toolRecurring),
 	newTool("get_budget_status", "Anggaran periode berjalan: batas, terpakai, sisa, dan status.", noArguments, toolBudgets),
 	newTool("get_goals", "Tujuan keuangan: terkumpul, target, persentase, tenggat, dan estimasi setoran per periode.", noArguments, toolGoals),
 	newTool("get_health_indicators", "Empat indikator: surplus periode berjalan, dana darurat dalam bulan kebutuhan (emergency), "+
@@ -383,6 +385,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 	}
 	type found struct {
 		Date     string `json:"date"`
+		Day      string `json:"day"`
 		Type     string `json:"type"`
 		Amount   int64  `json:"amount"`
 		Fee      int64  `json:"fee,omitempty"`
@@ -456,7 +459,7 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 			if err != nil {
 				return err
 			}
-			list = append(list, found{day.Format(time.DateOnly), t.Type, t.Amount, t.Fee, names[t.CategoryID],
+			list = append(list, found{day.Format(time.DateOnly), period.Weekday(day), t.Type, t.Amount, t.Fee, names[t.CategoryID],
 				names[t.AccountID], names[t.ToAccountID], t.Merchant, t.Note, t.SkipBalance, t.CountsOn})
 		}
 		return nil
@@ -465,6 +468,54 @@ func toolSearch(ctx context.Context, s *Service, userID string, in toolInput) (a
 		return nil, err
 	}
 	return map[string]any{"count": count, "totals": totals, "transactions": list}, nil
+}
+
+func toolRecurring(ctx context.Context, s *Service, userID string, _ toolInput) (any, error) {
+	type item struct {
+		Name    string `json:"name"`
+		Type    string `json:"type"`
+		Amount  int64  `json:"amount"`
+		Fee     int64  `json:"fee,omitempty"`
+		Account string `json:"account"`
+		To      string `json:"to_account,omitempty"`
+		Unit    string `json:"unit"`
+		Every   int    `json:"every"`
+		Next    string `json:"next_due"`
+		Day     string `json:"day"`
+		Today   bool   `json:"due_today,omitempty"`
+		Overdue bool   `json:"overdue,omitempty"`
+	}
+	list, remaining := []item{}, map[string]int64{"income": 0, "expense": 0, "transfer": 0}
+	var p period.Period
+	err := s.snapshot(ctx, func(tx *sql.Tx) error {
+		var today time.Time
+		var err error
+		if p, today, _, err = periodAt(ctx, tx, userID, time.Now()); err != nil {
+			return err
+		}
+		names, err := namesOf(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
+		rows, err := recurrings.query(ctx, tx, "AND deleted_at IS NULL ORDER BY next_due, created_at, id", userID)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			f := r.Fields
+			due, err := time.Parse(time.DateOnly, f.NextDue)
+			if err != nil {
+				return err
+			}
+			list = append(list, item{recurringName(f.Merchant, f.Note, names[f.CategoryID], names[f.ToAccountID]), f.Type, f.Amount, f.Fee,
+				names[f.AccountID], names[f.ToAccountID], f.Unit, f.Every, f.NextDue, period.Weekday(due), due.Equal(today), due.Before(today)})
+			for ; !due.After(p.End); due = period.Next(due, f.Unit, f.Every, f.AnchorDay) {
+				remaining[f.Type] += f.Amount + f.Fee
+			}
+		}
+		return nil
+	})
+	return map[string]any{"period": p, "recurring": list, "remaining": remaining}, err
 }
 
 func toolBudgets(ctx context.Context, s *Service, userID string, _ toolInput) (any, error) {

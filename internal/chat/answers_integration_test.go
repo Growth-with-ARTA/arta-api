@@ -180,14 +180,39 @@ func (e *env) changes(token string) {
 	e.do(200, "PUT", "/me/ai-consent", token, object{"enabled": true, "web_search": true})
 }
 
+// bills gives mira a paylater that is due, a data plan that is due today, a
+// salary that counts for the next period, and something to remember.
+func (e *env) bills(token string) {
+	e.Helper()
+	today, _ := period.DateIn(time.Now(), "Asia/Jakarta")
+	opened, wallet := today.AddDate(0, 0, -40).Format(time.DateOnly), uuid.NewString()
+	e.do(201, "POST", "/accounts", token, object{"id": wallet, "name": "Bank Mira", "kind": "bank", "role": "daily",
+		"opening_balance": 5200000, "opening_date": opened})
+	e.do(201, "POST", "/accounts", token, object{"id": uuid.NewString(), "name": "Paylater", "kind": "debt", "role": "debt", "debt_type": "paylater",
+		"opening_balance": -850000, "opening_date": opened})
+	for _, item := range e.do(200, "GET", "/categories", token, nil)["items"].([]any) {
+		switch c := item.(object); c["name"] {
+		case "Gaji":
+			next := period.Containing(today, 1).End.AddDate(0, 0, 1)
+			e.do(201, "POST", "/transactions", token, object{"id": uuid.NewString(), "type": "income", "account_id": wallet, "amount": 3400000,
+				"category_id": c["id"], "occurred_at": time.Now().Format(time.RFC3339), "counts_on": next.Format(time.DateOnly)})
+		case "Makan dan Minum":
+			e.do(201, "POST", "/recurring", token, object{"id": uuid.NewString(), "type": "expense", "account_id": wallet, "amount": 45000,
+				"category_id": c["id"], "merchant": "Kuota HP", "unit": "month", "every": 1, "next_due": today.Format(time.DateOnly)})
+		}
+	}
+	e.do(201, "POST", "/memories", token, object{"id": uuid.NewString(), "content": "Anda tidak mau menambah cicilan baru."})
+}
+
 // students are the users that the questions are about.
 func (e *env) students() map[string]string {
-	raka, baru, dewi, sari, tono := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari"), e.token("tono")
+	raka, baru, dewi, sari, tono, mira := e.token("raka"), e.token("baru"), e.token("dewi"), e.token("sari"), e.token("tono"), e.token("mira")
 	e.records(raka)
 	e.dreams(dewi)
 	e.things(sari)
 	e.changes(tono)
-	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari, "tono": tono}
+	e.bills(mira)
+	return map[string]string{"raka": raka, "baru": baru, "dewi": dewi, "sari": sari, "tono": tono, "mira": mira}
 }
 
 // take asks the question of an exam in a conversation of its own.
@@ -195,6 +220,9 @@ func (e *env) take(token string, x exam) (given, error) {
 	conversation := uuid.NewString()
 	if x.First != "" {
 		e.ask(token, conversation, uuid.NewString(), x.First)
+	}
+	for _, earlier := range x.Before {
+		e.ask(token, conversation, uuid.NewString(), earlier)
 	}
 	events := e.ask(token, conversation, uuid.NewString(), x.Q)
 	last := events[len(events)-1]
@@ -244,13 +272,13 @@ func TestAnswersAreChecked(t *testing.T) {
 	if len(questions) < 30 {
 		t.Fatalf("only %d questions", len(questions))
 	}
-	known := []string{ledger.DraftTool, ai.WebTool}
+	known := []string{ledger.DraftTool, ledger.RemainderTool, memoryTool, ai.WebTool}
 	for _, tool := range append(ledger.Tools(), rag.Tools()...) {
 		known = append(known, tool.Name)
 	}
 	asked := map[string]bool{}
 	for _, x := range questions {
-		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari", "tono"}, x.User) {
+		if asked[x.Q] || !slices.Contains([]string{"raka", "baru", "dewi", "sari", "tono", "mira"}, x.User) {
 			t.Errorf("%q is asked twice, or by nobody", x.Q)
 		}
 		asked[x.Q] = true

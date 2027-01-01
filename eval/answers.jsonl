@@ -76,3 +76,10 @@
 {"group": "internet", "user": "tono", "q": "Berapa harga pasaran Lenovo Idea Tab 8/128 sekarang?", "tools": ["search_web"], "want": ["Rp"], "not": ["tidak bisa mencari"]}
 {"group": "internet", "user": "tono", "q": "Ada tablet lain yang lebih cocok buat belajar di kisaran 4 jutaan?", "tools": ["search_web"], "want": ["Rp"]}
 {"group": "internet", "user": "raka", "q": "Berapa harga laptop kerja di pasaran sekarang?", "want": ["Privasi dan AI|internet"]}
+{"group": "gambaran", "user": "mira", "before": ["Sebulan saya habis bensin 120rb dan makan 600rb.", "Oh iya, ada iuran warga 30rb juga bulan ini."], "q": "Jadi gambaran keuangan saya bulan ini bagaimana? Sisa berapa?", "tools": ["calculate_money_left"], "want": ["Rp3.555.000", "Rp850.000", "aylater", "Rp600.000", "Rp120.000"], "not": ["tidak ada di data yang", "tidak bisa saya pastikan", "perlu dicatat dulu"]}
+{"group": "gambaran", "user": "mira", "q": "Sisa uang saya sampai akhir periode berapa?", "tools": ["calculate_money_left"], "want": ["Rp4.305.000", "Rp850.000", "Rp45.000"]}
+{"group": "gambaran", "user": "mira", "q": "Kalau dikurangi makan 600rb dan bensin 120rb sebulan, sisa saya berapa?", "tools": ["calculate_money_left"], "want": ["Rp3.585.000"]}
+{"group": "gambaran", "user": "mira", "q": "Kalau saya beli kamera 5 juta bulan ini, cukup nggak?", "tools": ["calculate_money_left"], "want": ["Rp695.000", "kurang|tidak cukup|belum cukup"]}
+{"group": "gambaran", "user": "mira", "q": "Kuota saya sudah ada di catatan belum, dan kapan jatuh temponya?", "tools": ["get_recurring"], "want": ["Rp45.000", "hari ini|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu"], "not": ["tidak tercatat", "belum tercatat"]}
+{"group": "ingatan", "user": "mira", "q": "Apa yang Anda ingat tentang saya?", "want": ["cicilan"]}
+{"group": "ingatan", "user": "mira", "q": "Mulai sekarang ingat ya, saya selalu kirim uang ke orang tua 400rb tiap bulan.", "tools": ["propose_memory"], "want": ["simpan"], "not": ["sudah saya ingat", "sudah diingat", "sudah saya simpan", "sudah tersimpan"]}

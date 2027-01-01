@@ -35,6 +35,7 @@ Repo ini adalah **sumber utama** untuk produk, aturan bisnis, data, API, AI, dan
 | [0011](adr/0011-pencarian-menurut-makna.md) | Vektor dari makna catatan, saring tanggal di SQL, toleransi salah ketik |
 | [0012](adr/0012-pencarian-internet.md) | Pencarian internet lewat permintaan terpisah, mati sampai diizinkan |
 | [0013](adr/0013-gaji-kebutuhan-dan-batas-saran.md) | Gaji dihitung di periodenya, satu perkiraan kebutuhan, dan saran sebatas uang yang ada |
+| [0014](adr/0014-alat-hitung-dan-ingatan.md) | Sisa uang dihitung server dari biaya yang disebut pengguna, dan ingatan yang disetujui pengguna |
 
 ## Aturan memperbarui dokumen
 

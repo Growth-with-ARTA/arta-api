@@ -14,15 +14,17 @@ import (
 // exam is a question of eval/answers.jsonl and what a good answer to it is.
 type exam struct {
 	Group string
-	// User is "raka", who has records, or "baru", who has none.
+	// User is one of students: "raka" has records, "baru" has none.
 	User  string
 	First string // asked before it, in the same conversation
-	Q     string
-	Tools []string // each has to be used; "a|b" means one of them
-	Want  []string // each has to be in the answer; "a|b" means one of them
-	Not   []string // none may be in the answer
-	Cite  string   // part of the title of a source that has to be cited
-	None  bool     // there is nothing to find, and the answer says so
+	// More that was said before it, in this order.
+	Before []string
+	Q      string
+	Tools  []string // each has to be used; "a|b" means one of them
+	Want   []string // each has to be in the answer; "a|b" means one of them
+	Not    []string // none may be in the answer
+	Cite   string   // part of the title of a source that has to be cited
+	None   bool     // there is nothing to find, and the answer says so
 }
 
 func exams(t *testing.T) (out []exam) {
@@ -83,7 +85,7 @@ func (e exam) check(g given) (wrong []string) {
 		wrong = append(wrong, "tidak mengatakan bahwa datanya tidak ada")
 	}
 
-	for _, said := range unfounded(g.text, g.results, []string{e.First, e.Q}) {
+	for _, said := range unfounded(g.text, g.results, append([]string{e.First, e.Q}, e.Before...)) {
 		wrong = append(wrong, "angka tanpa sumber: "+said)
 	}
 	return wrong

@@ -15,3 +15,7 @@ Tanggal lahir, tempat lahir, dan jenis kelamin opsional, disimpan hanya bila And
 ## Data yang dikirim ke AI
 
 Bila Anda setuju, yang dikirim adalah pertanyaan dan percakapan, angka yang dihitung ARTA, catatan transaksi, nama merchant, ringkasan periode, serta tujuan Anda dengan isian "Untuk apa" dan "Yang dipakai sekarang", dan isian "Penghasilan ke depan". Isi Jeda beli tidak dikirim. Email dan password tidak dikirim. Pencarian internet mati sampai Anda menyalakan "Cari di internet" di Akun, "Privasi dan AI". Yang terkirim ke mesin pencari hanya kata kunci, misalnya nama barang, dan mesin pencari bisa menyimpannya. Persetujuan bisa dicabut di Akun, "Privasi dan AI". Semua data bisa diunduh di Akun, "Unduh data".
+
+## Yang ARTA tahu tentang Anda
+
+Tanya ARTA bisa mengusulkan hal yang perlu diingat, misalnya cara Anda membagi gaji. Usulan muncul di bawah jawaban dan baru tersimpan setelah Anda mengetuk "Simpan". Hal yang tersimpan dibaca Tanya ARTA di setiap percakapan. Daftarnya ada di Akun, "Privasi dan AI", "Yang ARTA tahu tentang Anda". Di sana Anda bisa menambah, mengubah, atau menghapusnya. Bila Anda menyebut semua kebutuhan harian sebulan, ARTA bisa mengusulkan jumlahnya sebagai Biaya hidup sebulan, yang dipakai untuk menghitung rencana.

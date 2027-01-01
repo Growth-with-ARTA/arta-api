@@ -30,7 +30,7 @@ const (
 	maxTitle    = 60
 )
 
-// Service implements /conversations.
+// Service implements /conversations and /memories.
 type Service struct {
 	db     *sql.DB
 	log    *slog.Logger
@@ -53,6 +53,11 @@ func (s *Service) Register(api *gin.RouterGroup, authenticate gin.HandlerFunc) {
 	g.DELETE("/:id", s.remove)
 	g.GET("/:id/messages", s.read)
 	g.POST("/:id/messages", httpx.Handle(s.log, s.ask))
+	m := api.Group("/memories", authenticate)
+	m.GET("", s.listMemories)
+	m.POST("", httpx.Handle(s.log, s.remember))
+	m.PATCH("/:id", httpx.Handle(s.log, s.changeMemory))
+	m.DELETE("/:id", s.forget)
 }
 
 type conversation struct {
@@ -68,6 +73,7 @@ type message struct {
 	Tools     []string        `json:"tools"`     // what the answer looked up
 	Citations []citation      `json:"citations"` // the sources that [n] in content points to
 	Drafts    json.RawMessage `json:"drafts"`    // each a ledger.Draft for the user to save
+	Memories  json.RawMessage `json:"memories"`  // each a proposal for the user to save
 	Cut       bool            `json:"cut"`
 	CreatedAt time.Time       `json:"created_at"`
 }
@@ -108,11 +114,15 @@ func (s *Service) rename(c *gin.Context, in struct {
 }
 
 func (s *Service) remove(c *gin.Context) {
+	s.delete(c, `DELETE FROM conversations WHERE user_id = $1 AND id = $2`)
+}
+
+// delete runs query with the user and the id in the address.
+func (s *Service) delete(c *gin.Context, query string) {
 	id, err := conversationID(c)
 	if err == nil {
 		var result sql.Result
-		result, err = s.db.ExecContext(c.Request.Context(),
-			`DELETE FROM conversations WHERE user_id = $1 AND id = $2`, auth.UserID(c), id)
+		result, err = s.db.ExecContext(c.Request.Context(), query, auth.UserID(c), id)
 		if err == nil {
 			if n, _ := result.RowsAffected(); n == 0 {
 				err = httpx.ErrNotFound
@@ -136,18 +146,18 @@ func (s *Service) read(c *gin.Context) {
 	httpx.Answer(c, s.log, http.StatusOK, gin.H{"items": items}, err)
 }
 
-const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), citations, coalesce(drafts, '[]'), cut, created_at
+const selectMessage = `SELECT id, role, content, jsonb_path_query_array(tool_calls, '$[*].name'), citations, coalesce(drafts, '[]'), coalesce(memories, '[]'), cut, created_at
 	FROM messages WHERE user_id = $1`
 
 func scanMessage(rows *sql.Rows, m *message) error {
-	var names, citations, drafts []byte
-	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &citations, &drafts, &m.Cut, &m.CreatedAt); err != nil {
+	var names, citations, drafts, memories []byte
+	if err := rows.Scan(&m.ID, &m.Role, &m.Content, &names, &citations, &drafts, &memories, &m.Cut, &m.CreatedAt); err != nil {
 		return err
 	}
 	if err := json.Unmarshal(citations, &m.Citations); err != nil {
 		return err
 	}
-	m.Drafts = drafts
+	m.Drafts, m.Memories = drafts, memories
 	return json.Unmarshal(names, &m.Tools)
 }
 
@@ -185,6 +195,8 @@ type question struct {
 	// Drafts is true when the app can show drafts. An older one would leave the
 	// user looking for them.
 	Drafts bool `json:"drafts"`
+	// Memories is true when the app can show what ARTA proposes to remember.
+	Memories bool `json:"memories"`
 }
 
 func (q *question) check() error {

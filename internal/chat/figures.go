@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"arta-api/internal/ledger"
 )
 
 const months = `(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*`
@@ -82,6 +84,18 @@ func numbersIn(v any, into *[]float64) {
 	}
 }
 
+// inResults tells whether a tool of this answer gave exactly this amount.
+func inResults(amount int64, results []string) bool {
+	return slices.ContainsFunc(results, func(result string) bool {
+		var numbers []float64
+		var v any
+		if json.Unmarshal([]byte(result), &v) == nil {
+			numbersIn(v, &numbers)
+		}
+		return slices.Contains(numbers, float64(amount))
+	})
+}
+
 // unfounded returns the figures of an answer that are in no result of a tool
 // and that the user did not write. One that the model worked out by itself is
 // among them, even when the sum is right.
@@ -110,8 +124,19 @@ const checking = "[Pemeriksaan ARTA] "
 
 func rewrite(figures []string) string {
 	return checking + "Angka ini tidak ada di hasil tool: " + strings.Join(figures, "; ") +
-		". Tulis ulang seluruh jawaban untuk pertanyaan terakhir. Salin angkanya persis dari hasil tool, panggil tool bila datanya belum dibaca, atau hilangkan angka itu. Jangan menyebut pemeriksaan ini."
+		". Tulis ulang seluruh jawaban untuk pertanyaan terakhir. Bila angkanya hasil menjumlahkan atau mengurangkan biaya yang disebut pengguna, panggil " + ledger.RemainderTool +
+		" dan pakai hasilnya. Selain itu salin angkanya persis dari hasil tool, panggil tool bila datanya belum dibaca, atau hilangkan angka itu. Jangan menyebut pemeriksaan ini."
 }
+
+// reword asks for an answer without the names that only ARTA itself uses.
+func reword(names []string) string {
+	return checking + "Jawaban menyebut nama kolom atau tool: " + strings.Join(names, ", ") +
+		". Tulis ulang seluruh jawaban dengan kata biasa, dengan angka yang sama. Jangan menyebut pemeriksaan ini."
+}
+
+// warned finds what warning added, which the model must not read again: it would
+// take the word of ARTA over that of the user and refuse their figure.
+var warned = regexp.MustCompile(`\n\nPeriksa lagi [^\n]*, karena angka itu tidak ada di data yang dibaca ARTA\.$`)
 
 // warning goes below an answer that kept such figures.
 func warning(figures []string) string {

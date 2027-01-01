@@ -180,7 +180,7 @@ type event struct {
 func (e *env) ask(token, conversation, id, content string) []event {
 	e.Helper()
 	res := e.send(context.Background(), "POST", "/conversations/"+conversation+"/messages", token,
-		object{"id": id, "content": content, "drafts": true})
+		object{"id": id, "content": content, "drafts": true, "memories": true})
 	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "text/event-stream" {
 		raw, _ := io.ReadAll(res.Body)
 		e.Fatalf("ask = %d %s", res.StatusCode, raw)

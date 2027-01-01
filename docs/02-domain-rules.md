@@ -388,6 +388,27 @@ sekarang = min(tersedia, S − tabungan yang sudah tercatat)
 
 Keduanya tidak pernah di bawah 0. Belanja baru dengan kartu atau paylater tidak mengurangi "tabungan yang sudah tercatat", dan belanja yang langsung dilunasi di periode yang sama tidak menambahnya. Pembayaran kartu yang selalu lunas juga tidak dihitung sebagai tabungan di sini.
 
+### Sisa uang menurut percakapan
+
+Dipakai Tanya ARTA lewat `calculate_money_left`. Periodenya yang berjalan, atau yang berikutnya bila itu yang ditanyakan.
+
+```text
+sisa = saldo dompet harian
+     − pemasukan yang sudah masuk tetapi untuk periode berikutnya (hanya untuk periode berjalan)
+     − tagihan kartu, paylater, dan pinjaman online yang belum dibayar
+     − transaksi berulang yang jatuh tempo sampai akhir periode itu
+     − kebutuhan hidup lainnya
+     − biaya yang disebut pengguna
+```
+
+- Tanpa biaya dari pengguna, dan tanpa transaksi berulang untuk keinginan atau utang, hasilnya sama dengan `tersedia` di atas dikurangi tagihan yang belum dibayar.
+- Kebutuhan hidup lainnya adalah sisa dari `N`, setelah dikurangi kebutuhan yang sudah tercatat dan yang jatuh tempo sebagai transaksi berulang. Bila `N` belum diketahui, yang dipakai adalah kebutuhan harian yang disebut pengguna. Bila keduanya tidak ada, hasilnya menyebut bahwa kebutuhan hidup belum dikurangkan.
+- Kebutuhan harian yang disebut pengguna adalah bagian dari `N`, jadi yang dipakai adalah yang lebih besar. Bila pengguna mengatakan itu sudah semuanya, angka pengguna yang dipakai. Tiap biaya ditulis sebagai baris sendiri, kecuali bila sebagian sudah tercatat: yang tersisa lalu menjadi satu baris.
+- Biaya dengan nama sebuah tagihan atau transaksi berulang menggantikan baris itu. Yang sudah tercatat di periode berjalan tidak dikurangkan lagi.
+- Biaya per hari dikalikan jumlah hari yang tersisa, per minggu dibagi 7 lalu dikalikan hari yang sama. Biaya per bulan dihitung satu kali; untuk kebutuhan harian dikurangi yang sudah tercatat.
+- Untuk periode berikutnya, kebutuhan sampai akhir periode berjalan ikut dikurangkan. Pemasukan yang belum masuk disebut terpisah dan tidak ditambahkan ke sisa.
+- Uang di dompet tabungan, cadangan, dan dana darurat hanya ikut bila pengguna memintanya. Utang yang belum jatuh tempo disebut, tetapi tidak dikurangkan.
+
 ## Compounding
 
 Simulasi, bukan saldo dan bukan janji.

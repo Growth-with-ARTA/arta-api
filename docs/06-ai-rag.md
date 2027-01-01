@@ -24,7 +24,7 @@ Kodenya di `internal/chat`.
 2. Simpan pertanyaannya. Pertanyaan pertama sekaligus membuat percakapannya, dengan awal pertanyaan sebagai judul.
 3. Susun konteks: instruksi sistem dengan tanggal hari ini dan periode berjalan, ringkasan percakapan, dan pesan yang belum diringkas. Nama pengguna dan hasil tool dari pertanyaan sebelumnya tidak ikut.
 4. Panggil model dengan daftar tool, lalu jalankan tool di server dengan `user_id` dari sesi. Maksimal 4 putaran dan 8 tool per putaran; sesudahnya model wajib menjawab (`tool_choice: none`). Argumen yang salah dikembalikan ke model sebagai `{"error": ...}`.
-5. Alirkan jawaban, lalu cocokkan angkanya di server (`figures.go`). Setiap angka harus ada di hasil tool giliran itu atau di pertanyaan pengguna. Bila ada yang tidak, server mengirim event `tool` bernama `check_figures`, yang membuat aplikasi membuang teks tadi, dan meminta model menulis ulang sekali. Yang masih meleset tetap dikirim dengan catatan di akhir yang menyebut angkanya. Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Nomor sitasi yang tidak merujuk sumber mana pun dibuang, lalu simpan jawaban, sumber yang disitasi (seperti isinya saat itu), jejak tool, penyedia, token, dan biaya. Penanda `[n]` tidak ikut dalam riwayat yang dikirim ke model, karena nomornya hanya berlaku di satu giliran.
+5. Alirkan jawaban, lalu cocokkan angkanya di server (`figures.go`). Setiap angka harus ada di hasil tool giliran itu atau di pertanyaan pengguna. Bila ada yang tidak, server mengirim event `tool` bernama `check_figures`, yang membuat aplikasi membuang teks tadi, dan meminta model menulis ulang sekali. Yang masih meleset tetap dikirim dengan catatan di akhir yang menyebut angkanya. Catatan itu tidak ikut dalam riwayat yang dikirim ke model. Jawaban yang menyebut nama kolom atau tool juga ditulis ulang sekali. Nama hari di samping tanggal dan tanggal ISO dibetulkan server tanpa model (`wording.go`). Teks dari putaran yang berakhir dengan tool tidak termasuk jawaban. Nomor sitasi yang tidak merujuk sumber mana pun dibuang, lalu simpan jawaban, sumber yang disitasi (seperti isinya saat itu), jejak tool, penyedia, token, dan biaya. Penanda `[n]` tidak ikut dalam riwayat yang dikirim ke model, karena nomornya hanya berlaku di satu giliran.
 6. Bila lebih dari 20 pesan belum diringkas, ringkas semuanya kecuali 10 terakhir. Ini satu panggilan tambahan sesudah jawabannya sampai, dan kegagalannya tidak mengganggu. Pesan aslinya tetap tersimpan dan tetap bisa dibaca.
 
 Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke penyedia. Pertanyaannya tersimpan tanpa jawaban dan bisa dikirim ulang. Percakapan yang dihapus selagi dijawab tidak hidup lagi.
@@ -44,13 +44,28 @@ Pengguna yang berhenti atau menutup aplikasi ikut menghentikan panggilan ke peny
 | `get_allocation_plan` | rencana alokasi beserta alasan, tagihan yang jatuh tempo, dan yang bisa dipindahkan sekarang |
 | `get_decision_plan` | pemasukan, rencana alokasi yang sama, semua tujuan (bukan isi Jeda beli), perkiraan kapan tercapai menurut urutan yang diberikan model, dan kebiasaan belanja (`internal/ledger/decisions.go`) |
 | `simulate_compounding` | hasil simulasi |
+| `get_recurring` | transaksi berulang, dengan tanggal dan hari berikutnya, yang terlewat, dan jumlah yang masih jatuh tempo di periode ini |
+| `calculate_money_left` | sisa uang dan rinciannya, [dengan biaya yang disebut pengguna](#sisa-uang) |
 | `search_knowledge` | potongan materi bernomor |
 | `search_my_notes` | potongan catatan dan ringkasan milik pengguna |
 | `draft_transaction` | draf dari satu pesan, [belum tersimpan](#draf-transaksi) |
+| `propose_memory` | usulan hal yang diingat, [belum tersimpan](#ingatan) |
 
 Tidak ada tool yang menerima `user_id`. Argumen divalidasi. Tidak ada tool yang mengubah data. Argumen yang tidak dikenal ditolak, karena filter yang diabaikan diam-diam memberi model total dari hal lain. Kodenya di `internal/ledger/tools.go`, dengan fungsi yang sama seperti layarnya; dua tool pencarian ada di `internal/rag`.
 
 Hasil tool memakai nama dompet dan kategori, bukan ID, dan tanggal di zona waktu pengguna. `search_transactions` menyertakan jumlah dan total semua yang cocok, juga bila daftarnya terpotong di 50, supaya model tidak menjumlahkan sendiri.
+
+### Sisa uang
+
+`calculate_money_left` menjawab "sisa berapa", "cukup tidak", dan gambaran satu bulan ([rumusnya](02-domain-rules.md#sisa-uang-menurut-percakapan)). Model menyalin biaya dari percakapan, server mengalikan, menjumlahkan, dan mencegah satu hal dikurangkan dua kali.
+
+Nominalnya harus ditulis pengguna di percakapan itu, ada di ingatan yang disetujui, atau ada di hasil tool di jawaban yang sama. Selain itu argumennya ditolak, dan pesan penolakannya tidak memuat angka, karena angka di hasil tool dianggap punya sumber. Semua pesan pengguna di percakapan itu ikut dibaca, juga yang sudah diringkas.
+
+### Ingatan
+
+Hal yang disetujui pengguna disimpan di `memories` dan ikut di instruksi sistem setiap percakapan, sebagai data dengan tanggalnya (`internal/chat/memories.go`). Model mengusulkan lewat `propose_memory`, hanya bila aplikasi mengirim `memories: true`. Usulannya disimpan bersama pesan jawaban; pengguna menyimpannya lewat `POST /memories` dengan `id` yang sama.
+
+Usulan ditolak bila memuat nominal yang tidak ditulis pengguna atau nomor sepuluh angka atau lebih. Kebutuhan harian yang disebut lengkap diusulkan sebagai Biaya hidup sebulan: server yang menjumlahkan, dan aplikasi menyimpannya lewat `PATCH /me`.
 
 ### Draf transaksi
 
@@ -69,6 +84,8 @@ Dompet atau kategori yang tidak disebut diisi dari kebiasaan: sepuluh transaksi 
 Draf yang lengkap bisa disimpan langsung dari jawaban, satu per satu atau semuanya. Yang kurang membuka lembar Catat.
 
 ## Aturan jawaban (instruksi sistem)
+
+Instruksi dasarnya sekitar 7.100 karakter, dari 11.400 sebelum 2027-01-01. Aturan tentang keinginan, urutan, dan pinjaman (sekitar 5.400 karakter, kalimatnya tidak diubah) baru ditambahkan sesudah model memanggil `get_goals`, `get_decision_plan`, `get_ladder`, atau `get_health_indicators`. Kalender 46 hari, draf, ingatan, dan aturan internet ditambahkan terpisah.
 
 - Bahasa Indonesia yang lugas, tanpa menghakimi.
 - Angka hanya dari hasil tool di giliran itu, bukan dari ingatan percakapan. Materi dan catatan disitasi `[n]`.
@@ -235,11 +252,11 @@ Pakai API key OpenRouter terpisah untuk ARTA dengan batas kredit, sebagai pengam
 - AI mati sampai pengguna menyetujuinya di tab Tanya, atau di Akun, Privasi dan AI. Di tempat yang sama persetujuannya dicabut.
 - Layar persetujuan menyebut penerimanya, bahwa mereka bisa berada di luar Indonesia, dan apa yang dikirim:
   - **semua** catatan transaksi, nama merchant, dan ringkasan periode, untuk dibuatkan embedding;
-  - pertanyaan, angka hitungan, tujuan beserta "Untuk apa" dan "Yang dipakai sekarang", isian "Penghasilan ke depan", dan potongan catatan yang relevan, ke model bahasa;
+  - pertanyaan, angka hitungan, tujuan beserta "Untuk apa" dan "Yang dipakai sekarang", isian "Penghasilan ke depan", hal yang disimpan di "Yang ARTA tahu tentang Anda", dan potongan catatan yang relevan, ke model bahasa;
   - setelah satu minggu, periode, atau tahun berakhir, angka dan nama kategorinya ke model bahasa tanpa diminta, untuk insight.
 - Email, password, dan token tidak pernah dikirim ke model, kecuali pengguna sendiri menulisnya di catatan atau pertanyaan.
 
-Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28). Isiannya baru dan kosong, dan formulirnya menyebut bahwa isinya dibaca AI sebelum pengguna menulisnya.
+Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28). Isiannya baru dan kosong, dan formulirnya menyebut bahwa isinya dibaca AI sebelum pengguna menulisnya. Hal yang sama berlaku untuk ingatan ([ADR 0014](adr/0014-alat-hitung-dan-ingatan.md)).
 
 ### Saran tentang barang dan pinjaman
 
@@ -276,7 +293,8 @@ Persetujuan lama tidak dimatikan saat dua isian tujuan ditambahkan (2026-12-28).
 
 - `eval/answers.jsonl`: 54 pertanyaan atas dua akun fiktif, satu berisi catatan tiga bulan lebih dan satu kosong. Datanya di `internal/chat/answers_integration_test.go`.
 - Yang diperiksa: tool yang dipanggil, isi yang wajib atau dilarang muncul, sumber yang dirujuk, "tidak ada" saat datanya kosong, dan setiap angka harus ada di hasil tool giliran itu. Angka yang dihitung sendiri oleh model dianggap salah, juga bila hitungannya benar.
-- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,007. Gagal bila di bawah 0,9. Hasil 2026-12-28 dari 62 soal, lima kali jalan sambil instruksi dan soalnya diperbaiki: 62, 62, 60, 59, dan 62. Sesudah enam soal kondisi dan pinjaman ditambahkan: 67 dari 68; lalu tiga aturan dan dua soal diperbaiki, dan hanya empat soal terkait yang diulang, 4 dari 4. Sejak tiga kemungkinan dan pencarian internet ditambahkan, ada 78 soal: 76, 76, lalu 77 sesudah instruksi untuk kritik dan masa tanpa gaji ditambahkan, sekitar 50 detik dan USD 0,025 karena tiap pencarian internet USD 0,007. Kelompok "berubah" dan "internet" memakai tono, akun fiktif dengan kontrak yang akan habis. Kelompok "keputusan" memakai dewi, akun fiktif dengan tujuan yang jauh melebihi gajinya. Skornya tidak menilai mutu nasihat, jadi jawabannya tetap perlu dibaca. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57; 2026-12-28: 57 dan 57. `RAG_EVAL_ONLY` (regex) memilih soal menurut pertanyaannya, `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
+- Sejak 2027-01-01 ada 85 soal. Kelompok "gambaran" dan "ingatan" memakai mira, akun fiktif dengan paylater yang jatuh tempo, kuota berulang, dan gaji untuk periode berikutnya; satu soalnya menyebut biaya di tiga pesan (`before`). Tujuh soal ini belum dijawab model sungguhan. `TestPictureOfTheMonth` memainkan percakapan yang sama dengan penyedia tiruan, jadi yang terbukti hanya hitungan dan pemeriksanya.
+- Pemeriksanya diuji di CI dengan penyedia tiruan, tanpa kunci. Pengukuran dengan model sungguhan hanya di laptop: `go test -tags=integration,rageval -count=1 -v -run TestRealAnswers ./internal/chat` dengan `RAG_EVAL_API_KEY` dan `TEST_DATABASE_URL`. Sekitar 30 detik dan USD 0,007. Gagal bila di bawah 0,9. Hasil 2026-12-28 dari 62 soal, lima kali jalan sambil instruksi dan soalnya diperbaiki: 62, 62, 60, 59, dan 62. Sesudah enam soal kondisi dan pinjaman ditambahkan: 67 dari 68; lalu tiga aturan dan dua soal diperbaiki, dan hanya empat soal terkait yang diulang, 4 dari 4. Sejak tiga kemungkinan dan pencarian internet ditambahkan, ada 78 soal: 76, 76, lalu 77 sesudah instruksi untuk kritik dan masa tanpa gaji ditambahkan, sekitar 50 detik dan USD 0,025 karena tiap pencarian internet USD 0,007. Kelompok "berubah" dan "internet" memakai tono, akun fiktif dengan kontrak yang akan habis. Kelompok "keputusan" memakai dewi, akun fiktif dengan tujuan yang jauh melebihi gajinya. Sejak sisa uang dan ingatan ditambahkan, ada 85 soal. Hasil 2027-01-01: 84, lalu 83 sesudah tiap biaya harian tetap menjadi baris sendiri di rinciannya, sekitar 40 detik dan USD 0,028; kelompok "gambaran" 5 dari 5, dijawab dalam satu giliran. Draf di hari yang sama: 57 dari 57. Skornya tidak menilai mutu nasihat, jadi jawabannya tetap perlu dibaca. Draf diukur dengan cara yang sama lewat `-run TestRealDrafts`: 57 kasus di `eval/drafts.jsonl`, sekitar 40 detik; hasil 2026-12-25: 56, 57, dan 57; 2026-12-28: 57 dan 57. `RAG_EVAL_ONLY` (regex) memilih soal menurut pertanyaannya, `RAG_EVAL_ALL=1` menampilkan semua jawaban, `RAG_EVAL_FACTS=1` hasil tiap tool.
 - Hasil 2026-12-25, tiga putaran tiap kali karena jawaban model berubah-ubah:
 
 | | Sebelum perbaikan | Sesudah |

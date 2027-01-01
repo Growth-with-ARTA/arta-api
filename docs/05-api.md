@@ -179,9 +179,11 @@ Contoh respons `/analysis/ladder` (dipotong):
 | GET | `/conversations` | yang terakhir dipakai lebih dulu |
 | PATCH | `/conversations/{id}` | mengganti `title`, 1 sampai 60 karakter; urutan daftarnya tidak berubah |
 | DELETE | `/conversations/{id}` | menghapus permanen beserta pesannya |
-| GET, POST | `/conversations/{id}/messages` | POST `{id, content}` menjawab secara streaming |
+| GET, POST | `/conversations/{id}/messages` | POST `{id, content}` menjawab secara streaming. `drafts` dan `memories` bernilai true bila aplikasi bisa menampilkan draf dan usulan ingatan |
+| GET, POST | `/memories` | hal yang disetujui pengguna untuk diingat Tanya ARTA. POST `{id, content}`; `id` dari usulan, dan mengirimnya lagi tidak menggandakan. Lebih dari 30 dijawab 409 `memories_full` |
+| PATCH, DELETE | `/memories/{id}` | mengganti `content`, atau menghapusnya permanen |
 
-Tidak ada `POST /conversations`: klien membuat UUID percakapan, dan pertanyaan pertama membuatnya. Mengirim pertanyaan dengan `id` yang sama lagi tidak menggandakannya. Membaca, mengganti nama, dan menghapus tidak butuh persetujuan AI.
+Tidak ada `POST /conversations`: klien membuat UUID percakapan, dan pertanyaan pertama membuatnya. Mengirim pertanyaan dengan `id` yang sama lagi tidak menggandakannya. Membaca, mengganti nama, dan menghapus tidak butuh persetujuan AI, begitu juga semua alamat `/memories`.
 
 Streaming memakai Server-Sent Events:
 
@@ -193,7 +195,7 @@ event: token
 data: {"text": "Bulan ini "}
 
 event: done
-data: {"message": {"id": "...", "role": "assistant", "content": "...", "tools": ["get_spending_by_category"], "citations": [], "cut": false, "created_at": "..."}}
+data: {"message": {"id": "...", "role": "assistant", "content": "...", "tools": ["get_spending_by_category"], "citations": [], "drafts": [], "memories": [], "cut": false, "created_at": "..."}}
 
 event: error
 data: {"code": "ai_failed", "message": "..."}
