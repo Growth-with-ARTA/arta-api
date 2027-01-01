@@ -792,6 +792,145 @@ paths:
                 error:
                   code: market_unavailable
                   message: Grafik harga belum bisa diambil. Coba lagi sebentar lagi.
+  /api/v1/memories:
+    get:
+      tags: [conversations]
+      operationId: listMemories
+      summary: Yang diingat Tanya ARTA
+      description: Dari yang paling lama. Hanya berisi yang disimpan pengguna sendiri.
+      security:
+        - accessToken: []
+      responses:
+        "200":
+          description: Semua yang diingat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Memory"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "500":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [conversations]
+      operationId: createMemory
+      summary: Simpan hal yang perlu diingat
+      description: >-
+        Dikirim ke penyedia AI di setiap pertanyaan, selama AI disetujui.
+        Usulan dari jawaban disimpan dengan `id` usulannya; mengirimnya lagi
+        mengembalikan yang sudah tersimpan. Spasi berlebih dirapikan.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, content]
+              properties:
+                id:
+                  $ref: "#/components/schemas/ClientId"
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Nomor sepuluh angka atau lebih ditolak.
+                  examples: ["Gaji akhir bulan dipakai untuk bulan berikutnya."]
+      responses:
+        "200":
+          description: Sudah tersimpan sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "201":
+          description: Tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "409":
+          description: Sudah ada 30 hal yang diingat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: memories_full
+                  message: Paling banyak 30 hal yang diingat. Hapus yang sudah tidak berlaku dulu.
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/memories/{id}:
+    patch:
+      tags: [conversations]
+      operationId: changeMemory
+      summary: Ubah hal yang diingat
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  examples: ["Gaji tanggal 25 dipakai untuk bulan berikutnya."]
+      responses:
+        "200":
+          description: Isi barunya
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "500":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [conversations]
+      operationId: deleteMemory
+      summary: Lupakan satu hal
+      description: Tidak bisa dikembalikan. Percakapan yang pernah menyebutnya tetap ada.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RowId"
+      responses:
+        "204":
+          description: Terhapus
+        "401":
+          $ref: "#/components/responses/SignedOut"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Error"
   /api/v1/conversations:
     get:
       tags: [conversations]
@@ -957,6 +1096,12 @@ paths:
                   description: >-
                     Aplikasi bisa menampilkan `drafts`. Tanpa ini ARTA
                     mengarahkan pengguna ke lembar Catat.
+                memories:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Aplikasi bisa menampilkan `memories`. Tanpa ini ARTA tidak
+                    mengusulkan hal yang perlu diingat.
       responses:
         "200":
           description: Aliran jawaban
@@ -972,7 +1117,7 @@ paths:
                 data: {"text":"Rp18.000 untuk makan."}
 
                 event: done
-                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"citations":[],"drafts":[],"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
+                data: {"message":{"id":"7f1c2a9e-0000-4000-8000-000000000041","role":"assistant","content":"Rp18.000 untuk makan.","tools":["get_spending_by_category"],"citations":[],"drafts":[],"memories":[],"cut":false,"created_at":"2026-12-24T03:00:00Z"}}
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2991,7 +3136,7 @@ components:
           examples: [true]
     Export:
       type: object
-      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, insights, conversations, messages, rag_chunks]
+      required: [exported_at, profile, accounts, categories, recurring, transactions, budgets, goals, goal_entries, reconciliations, ai_usage, insights, conversations, messages, memories, rag_chunks]
       properties:
         exported_at:
           type: string
@@ -3249,6 +3394,10 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/Draft"
+              memories:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemoryProposal"
         insights:
           type: array
           description: Insight per periode, dengan angka yang dikirim ke model (`data`) dan tulisannya (`content`).
@@ -3291,6 +3440,26 @@ components:
                 type: string
                 format: date-time
                 examples: ["2026-12-26T03:00:00Z"]
+        memories:
+          type: array
+          description: Yang disimpan pengguna untuk diingat Tanya ARTA.
+          items:
+            type: object
+            required: [id, content, created_at, updated_at]
+            properties:
+              id:
+                $ref: "#/components/schemas/ClientId"
+              content:
+                type: string
+                examples: ["Gaji akhir bulan dipakai untuk bulan berikutnya."]
+              created_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-24T03:00:00Z"]
+              updated_at:
+                type: string
+                format: date-time
+                examples: ["2026-12-24T03:00:00Z"]
         rag_chunks:
           type: array
           description: >-
@@ -5094,6 +5263,41 @@ components:
           type: [integer, "null"]
           description: Bagian dari `income`, dibulatkan. Null bila belum ada pemasukan.
           examples: [20]
+    Memory:
+      type: object
+      required: [id, content, updated_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        content:
+          type: string
+          examples: ["Gaji akhir bulan dipakai untuk bulan berikutnya."]
+        updated_at:
+          type: string
+          format: date-time
+          examples: ["2026-12-24T03:00:00Z"]
+    MemoryProposal:
+      type: object
+      description: >-
+        Usulan yang belum tersimpan. `fact` disimpan lewat `POST /memories`
+        dengan `id` dan `content` yang sama, `living_cost` lewat `PATCH /me`
+        sebagai `living_cost`.
+      required: [id, kind, content, amount]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        kind:
+          type: string
+          enum: [fact, living_cost]
+          examples: [fact]
+        content:
+          type: string
+          examples: ["Gaji akhir bulan dipakai untuk bulan berikutnya."]
+        amount:
+          type: [integer, "null"]
+          format: int64
+          description: Hanya untuk `living_cost`, jumlah kebutuhan harian yang disebut pengguna.
+          examples: [null]
     Conversation:
       type: object
       required: [id, title, updated_at]
@@ -5111,7 +5315,7 @@ components:
           examples: ["2026-12-24T03:00:00Z"]
     Message:
       type: object
-      required: [id, role, content, tools, citations, drafts, cut, created_at]
+      required: [id, role, content, tools, citations, drafts, memories, cut, created_at]
       properties:
         id:
           type: string
@@ -5141,6 +5345,11 @@ components:
           description: Transaksi yang disiapkan jawaban ini, paling banyak lima per permintaan model. Belum tersimpan.
           items:
             $ref: "#/components/schemas/Draft"
+        memories:
+          type: array
+          description: Hal yang diusulkan jawaban ini untuk diingat. Belum tersimpan.
+          items:
+            $ref: "#/components/schemas/MemoryProposal"
         cut:
           type: boolean
           description: Jawabannya terpotong di batas panjang.

@@ -50,6 +50,11 @@ func DateIn(now time.Time, zone string) (time.Time, error) {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC), nil
 }
 
+var weekdays = [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
+
+// Weekday is the name of a day, in Indonesian.
+func Weekday(day time.Time) string { return weekdays[day.Weekday()] }
+
 // MarshalJSON writes {"start": "2026-12-25", "end": "2027-01-24"}.
 func (p Period) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{

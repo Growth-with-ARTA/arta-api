@@ -680,6 +680,14 @@ Disetujui pengelola 2027-01-01 ([ADR 0013](adr/0013-gaji-kebutuhan-dan-batas-sar
 - [x] **arta-app**: memilih kapan gaji dihitung, mengisi biaya hidup sebulan, menampilkan batas saran, serta teks persetujuan dan kebijakan privasi. Diuji di laptop, belum dirilis.
 - [ ] Ukur instruksi Tanya ARTA yang berubah dengan model sungguhan, setelah diizinkan pengelola.
 
+## Tanya ARTA yang mengerti dan ingat
+
+Diminta pengelola 2027-01-01 ([ADR 0014](adr/0014-alat-hitung-dan-ingatan.md)). API dirilis lebih dulu, lalu aplikasi.
+
+- [x] **arta-api**: sisa uang dari biaya yang disebut pengguna, transaksi berulang dan nama hari, ingatan yang disetujui, instruksi yang lebih pendek, dan tujuh soal baru. Diuji di laptop dengan penyedia tiruan, belum dirilis.
+- [ ] **arta-app**: kartu usulan, layar "Yang ARTA tahu tentang Anda", serta teks persetujuan dan kebijakan privasi.
+- [ ] Ukur dengan model sungguhan atas data fiktif, setelah diizinkan pengelola. Sebelum itu belum terbukti bahwa model menjawab gambaran satu bulan dalam satu giliran.
+
 ## Usulan, belum disepakati
 
 - Impor CSV atau mutasi. Usulan terdepan setelah M9; butuh contoh berkas mutasi yang sudah disamarkan dari pengelola.

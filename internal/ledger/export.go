@@ -64,8 +64,11 @@ func (s *Service) everything(ctx context.Context, userID string) (gin.H, error) 
 				'id', id, 'conversation_id', conversation_id, 'role', role, 'content', content,
 				'created_at', created_at, 'tool_calls', tool_calls, 'cut', cut, 'model', model, 'provider', provider,
 				'tokens_in', tokens_in, 'tokens_out', tokens_out, 'cost_usd', cost_usd,
-				'citations', citations, 'drafts', coalesce(drafts, '[]')) ORDER BY position), '[]')
+				'citations', citations, 'drafts', coalesce(drafts, '[]'), 'memories', coalesce(memories, '[]')) ORDER BY position), '[]')
 			FROM messages WHERE user_id = $1`,
+		"memories": `SELECT coalesce(json_agg(json_build_object(
+				'id', id, 'content', content, 'created_at', created_at, 'updated_at', updated_at) ORDER BY created_at, id), '[]')
+			FROM memories WHERE user_id = $1`,
 		// The search index, without the vectors.
 		"rag_chunks": `SELECT coalesce(json_agg(json_build_object(
 				'source_type', source_type, 'source_id', source_id, 'title', title, 'content', content,

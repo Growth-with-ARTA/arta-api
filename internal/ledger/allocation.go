@@ -31,80 +31,97 @@ func (s *Service) allocation(c *gin.Context) {
 func (s *Service) allocationAt(ctx context.Context, userID string, now time.Time) (*allocation, error) {
 	var out *allocation
 	err := s.snapshot(ctx, func(tx *sql.Tx) error {
-		p, today, zone, err := periodAt(ctx, tx, userID, now)
+		m, err := meansAt(ctx, tx, userID, now)
 		if err != nil {
 			return err
 		}
-		recorded, err := within(ctx, tx, userID, p, zone)
-		if err != nil {
-			return err
-		}
-		wallets, err := accounts.query(ctx, tx, "AND archived_at IS NULL", userID)
-		if err != nil {
-			return err
-		}
-		means := analysis.Means{}
-		means.Now, _ = analysis.Summarize(recorded)
-		base, err := baselineAt(ctx, tx, userID, p, zone, means.Now, wallets)
-		if err != nil {
-			return err
-		}
-		means.Income, means.Needs = base.income, base.needs
-		at, _, err := standing(ctx, tx, userID, p, base, wallets)
-		if err != nil {
-			return err
-		}
-		moved, err := movedOnDebts(ctx, tx, userID, p, zone)
-		if err != nil {
-			return err
-		}
-		for _, w := range wallets {
-			a := w.Fields
-			if a.Role == analysis.RoleDaily {
-				means.Cash += a.balance()
-			}
-			if !a.isDebt() {
-				continue
-			}
-			d := analysis.Debt{ID: w.ID, Owed: a.owed(), Installment: base.payments[w.ID],
-				CountsAsNeed: a.CountsAsNeed, Mortgage: a.DebtType == "mortgage",
-				Paid: moved[w.ID].paid, Bought: moved[w.ID].bought}
-			if d.Installment == 0 && !a.CountsAsNeed && !a.PaidInFull && slices.Contains(billed, a.DebtType) {
-				d.Bill = max(0, d.Paid-d.Bought-a.balance())
-			}
-			if a.PaidInFull {
-				means.Cash -= a.owed()
-			} else {
-				means.Debts = append(means.Debts, d)
-			}
-			switch {
-			case a.CountsAsNeed:
-			case a.PaidInFull:
-				// Its spending counted already, so paying it is no saving either.
-				means.Charged += d.Bought - d.Paid
-			default:
-				means.Charged += d.Charged()
-			}
-		}
-		ahead, err := incomeAhead(ctx, tx, userID, p, zone)
-		if err != nil {
-			return err
-		}
-		means.Cash -= ahead
-		listed, _, err := goalsAt(ctx, tx, userID, today, p, base, at.Emergency, at.Buffer)
-		if err != nil {
-			return err
-		}
-		for _, g := range listed {
-			if g.fields.Status == "active" && g.fields.Kind != goalEmergency {
-				means.Goals = append(means.Goals, analysis.Goal{ID: g.GoalID, Priority: g.fields.Priority,
-					Left: max(0, *g.Target-g.Saved), PerPeriod: g.PerPeriod})
-			}
-		}
-		out = &allocation{p, len(base.incomes), means.Now, analysis.Allocate(at, means)}
+		out = &allocation{m.period, len(m.base.incomes), m.Now, analysis.Allocate(m.at, m.Means)}
 		return nil
 	})
 	return out, err
+}
+
+// means is what a plan divides, with where it came from.
+type means struct {
+	analysis.Means
+	period  period.Period
+	today   time.Time
+	zone    string
+	base    baseline
+	at      analysis.Standing
+	wallets []row[account]
+	daily   int64 // in the wallets for every day, all of it
+	ahead   int64 // the part of daily that is for a later period
+}
+
+func meansAt(ctx context.Context, tx *sql.Tx, userID string, now time.Time) (*means, error) {
+	m := &means{}
+	var err error
+	if m.period, m.today, m.zone, err = periodAt(ctx, tx, userID, now); err != nil {
+		return nil, err
+	}
+	recorded, err := within(ctx, tx, userID, m.period, m.zone)
+	if err != nil {
+		return nil, err
+	}
+	if m.wallets, err = accounts.query(ctx, tx, "AND archived_at IS NULL", userID); err != nil {
+		return nil, err
+	}
+	m.Now, _ = analysis.Summarize(recorded)
+	if m.base, err = baselineAt(ctx, tx, userID, m.period, m.zone, m.Now, m.wallets); err != nil {
+		return nil, err
+	}
+	m.Income, m.Needs = m.base.income, m.base.needs
+	if m.at, _, err = standing(ctx, tx, userID, m.period, m.base, m.wallets); err != nil {
+		return nil, err
+	}
+	moved, err := movedOnDebts(ctx, tx, userID, m.period, m.zone)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range m.wallets {
+		a := w.Fields
+		if a.Role == analysis.RoleDaily {
+			m.daily += a.balance()
+		}
+		if !a.isDebt() {
+			continue
+		}
+		d := analysis.Debt{ID: w.ID, Owed: a.owed(), Installment: m.base.payments[w.ID],
+			CountsAsNeed: a.CountsAsNeed, Mortgage: a.DebtType == "mortgage",
+			Paid: moved[w.ID].paid, Bought: moved[w.ID].bought}
+		if d.Installment == 0 && !a.CountsAsNeed && !a.PaidInFull && slices.Contains(billed, a.DebtType) {
+			d.Bill = max(0, d.Paid-d.Bought-a.balance())
+		}
+		if a.PaidInFull {
+			m.Cash -= a.owed()
+		} else {
+			m.Debts = append(m.Debts, d)
+		}
+		switch {
+		case a.CountsAsNeed:
+		case a.PaidInFull:
+			// Its spending counted already, so paying it is no saving either.
+			m.Charged += d.Bought - d.Paid
+		default:
+			m.Charged += d.Charged()
+		}
+	}
+	if m.ahead, err = incomeAhead(ctx, tx, userID, m.period, m.zone); err != nil {
+		return nil, err
+	}
+	m.Cash += m.daily - m.ahead
+	listed, _, err := goalsAt(ctx, tx, userID, m.today, m.period, m.base, m.at.Emergency, m.at.Buffer)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range listed {
+		if g.fields.Status == "active" && g.fields.Kind != goalEmergency {
+			m.Goals = append(m.Goals, analysis.Goal{ID: g.GoalID, Priority: g.fields.Priority,
+				Left: max(0, *g.Target-g.Saved), PerPeriod: g.PerPeriod})
+		}
+	}
+	return m, nil
 }
 
 // billed are the kinds of debt that ask for everything at once, unless the user

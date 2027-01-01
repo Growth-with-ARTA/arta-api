@@ -77,6 +77,7 @@ func fill(e *env, name string) *books {
 		`INSERT INTO rag_chunks (user_id, source_type, source_id, title, content, content_hash, embedding_model, embedding, meaning_hash)
 			SELECT id, 'note', gen_random_uuid()::text, 'Catatan', 'kopi', '', 'test', array_fill(0, ARRAY[1024])::vector, ''
 			FROM users WHERE email = $1`,
+		`INSERT INTO memories (user_id, id, content) SELECT id, gen_random_uuid(), 'Anda ngekos.' FROM users WHERE email = $1`,
 		`INSERT INTO embedding_jobs (user_id) SELECT id FROM users WHERE email = $1`,
 		`INSERT INTO insight_attempts (user_id, kind, period_start, attempts) SELECT id, 'month', '2026-11-01', 1 FROM users WHERE email = $1`,
 		`INSERT INTO insights (user_id, period_start, period_end, data, content, model, provider, tokens_in, tokens_out, cost_usd)
