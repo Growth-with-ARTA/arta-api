@@ -81,7 +81,7 @@ func TestToolsSayWhatTheScreensSay(t *testing.T) {
 	if out, raw := b.look("budi", "get_overview", "{}"); out["not_in_balance"] != nil {
 		t.Errorf("overview = %s", raw)
 	}
-	b.post(with(b.expense(4000), object{"skip_balance": true}))
+	b.post(with(b.expense(4000), object{"skip_balance": true, "occurred_at": today}))
 	if out, raw := b.look("budi", "get_overview", "{}"); out["not_in_balance"] == nil || out["not_in_balance"].(object)["expense"] != 4000.0 ||
 		out["total_money"] != overview["total_money"] {
 		t.Errorf("overview = %s", raw)
