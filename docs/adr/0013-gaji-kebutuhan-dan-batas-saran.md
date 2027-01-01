@@ -1,6 +1,6 @@
 # ADR 0013: Gaji, kebutuhan, dan batas saran
 
-Status: diterima, 2027-01-01. Belum dirilis.
+Status: diterima, 2027-01-01. Dirilis di `v0.13.0`.
 
 ## Konteks
 

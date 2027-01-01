@@ -1,6 +1,6 @@
 # ADR 0014: Alat hitung dan ingatan Tanya ARTA
 
-Status: diterima, 2027-01-01. Belum dirilis.
+Status: diterima, 2027-01-01. Dirilis di `v0.13.0`.
 
 ## Konteks
 
