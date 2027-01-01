@@ -15,6 +15,7 @@ func TestPutRight(t *testing.T) {
 		"Belanja Jumat 26 Des dan Minggu 27 Des.":  "Belanja Sabtu 26 Des dan Minggu 27 Des.",
 		"Kamis tanggal 2 Januari":                  "Sabtu tanggal 2 Januari",
 		"Minggu 28 Des sampai 3 Jan belanja naik.": "Minggu 28 Des sampai 3 Jan belanja naik.",
+		"## Sisa\n**Rp1.000** #1":                  "Sisa\nRp1.000 #1",
 		"minggu 2 Jan":                             "minggu 2 Jan",
 		"Senin 31 Feb 2027":                        "Senin 31 Feb 2027",
 		"Tanggal 2027-01-04 dan kode 2027-13-45.":  "Tanggal 4 Jan 2027 dan kode 2027-13-45.",

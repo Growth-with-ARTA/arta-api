@@ -85,6 +85,8 @@ Draf yang lengkap bisa disimpan langsung dari jawaban, satu per satu atau semuan
 
 ## Aturan jawaban (instruksi sistem)
 
+Instruksi dasarnya sekitar 7.100 karakter, dari 11.400 sebelum 2027-01-01. Aturan tentang keinginan, urutan, dan pinjaman (sekitar 5.400 karakter, kalimatnya tidak diubah) baru ditambahkan sesudah model memanggil `get_goals`, `get_decision_plan`, `get_ladder`, atau `get_health_indicators`. Kalender 46 hari, draf, ingatan, dan aturan internet ditambahkan terpisah.
+
 - Bahasa Indonesia yang lugas, tanpa menghakimi.
 - Angka hanya dari hasil tool di giliran itu, bukan dari ingatan percakapan. Materi dan catatan disitasi `[n]`.
 - "Bulan ini" berarti periode berjalan. Teks biasa tanpa Markdown.

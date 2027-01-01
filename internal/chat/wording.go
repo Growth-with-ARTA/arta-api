@@ -18,12 +18,14 @@ var (
 	isoDay = regexp.MustCompile(`\b(\d{4})-(\d{2})-(\d{2})\b`)
 	// With a capital: "minggu 3" is a week. A name before a range can be one too.
 	dayOfDate = regexp.MustCompile(`\b(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)(,? (?:tanggal )?)(\d{1,2}) (` + strings.Join(monthNames[:], "|") + `)([a-z]*)((?: \d{4})?)( sampai| hingga| ?-)?`)
+	heading   = regexp.MustCompile(`(?m)^#{1,6} +`)
 	fieldName = regexp.MustCompile(`\b[a-z]+(?:_[a-z0-9]+)+\b`)
 )
 
-// putRight corrects what needs no model: a date as people write it, and the
-// name of the day that a date has.
+// putRight corrects what needs no model: Markdown, which the app shows as it
+// is, a date as people write it, and the name of the day that a date has.
 func putRight(text string, today time.Time) string {
+	text = heading.ReplaceAllString(strings.ReplaceAll(text, "**", ""), "")
 	text = isoDay.ReplaceAllStringFunc(text, func(found string) string {
 		day, err := time.Parse(time.DateOnly, found)
 		if err != nil {

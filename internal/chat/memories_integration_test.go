@@ -51,6 +51,30 @@ func TestPictureOfTheMonth(t *testing.T) {
 	}
 }
 
+// The long rules about goals and loans come along only when they are needed.
+func TestRulesForDeciding(t *testing.T) {
+	e := setup(t, nil)
+	budi := e.user("budi")
+	const rule = "Aturan untuk keinginan, urutan, dan pinjaman"
+	for tool, want := range map[string]bool{"get_goals": true, "get_spending_by_category": false} {
+		before := len(e.sent())
+		e.respond = func(n int, w http.ResponseWriter, _ *http.Request) {
+			if n == before+1 {
+				write(w, call(tool, "{}"))
+				return
+			}
+			write(w, text("**Baik.**"), end)
+		}
+		events := e.ask(budi, uuid.NewString(), uuid.NewString(), "Apa dulu?")
+		if got := events[len(events)-1].data["message"].(object)["content"]; got != "Baik." {
+			t.Errorf("content = %v", got)
+		}
+		if sent := e.sent()[before:]; strings.Contains(sent[0], rule) || strings.Contains(sent[1], rule) != want {
+			t.Errorf("%s: the rules are in the wrong request", tool)
+		}
+	}
+}
+
 // What ARTA proposes is nothing until the user saves it. Then it is in every
 // conversation, and of nobody else.
 func TestMemories(t *testing.T) {
